@@ -389,7 +389,46 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   03/05) : des classes écrites dans les gabarits n'y sont pas (`sr-only`,
   `border-accent-red`, `opacity-50`, `text-white`, `h-24`…), donc sans effet.
   Recompiler (`scripts/build_css.sh`) change le rendu à plusieurs endroits : à faire avec
-  captures avant/après.
+  captures avant/après. Décision JP du 21/11 : le suivi n'est **pas** bloqué par une
+  calibration invalide ; le `:class` mort du bouton « Démarrer le suivi » est retiré
+  avec le lot de fiabilité (ci-dessous), avant toute recompilation.
+- **Lot de fiabilité issu de l'audit Gemini du 21/11** (à attaquer en premier) : arrêt du
+  Pico quand `motor_service` s'arrête, fermeture de fin de nuit perdue si `cimier_service`
+  redémarre pendant l'attente du parking, suivi de la Lune figé, option `legacy` de
+  `cimier.switch_reader.api` qui empêche `cimier_service` de démarrer, erreur SPI lue
+  comme 0°, Django sans rechargement automatique, prochains horaires cimier recalculés
+  toutes les minutes (4 à 5 s de gel du `tick()` mesurés sur le terrain le 06/11). Détail,
+  constats vérifiés et critères : spec `docs/superpowers/specs/2026-11-21-lot-fiabilite-audit.md`.
+- **Résidus mineurs de l'audit du 21/11**, vérifiés mais sans urgence :
+  - deux fils de `motor_service` (mouvement continu, boucle principale) écrivent le même
+    `motor_status.tmp`, et `json.dumps` d'un dict modifié en parallèle peut lever une
+    `RuntimeError` non attrapée (`services/ipc_manager.py:135`) ; statut faux < 50 ms ;
+  - `motor_service` au repos ne réécrit plus `motor_status.json` → `/api/health/` répond
+    « stale » (503) après 10 s, fausse alerte sur la page Système ;
+  - `web/hardware/views.py:213` recalcule le méridien déjà publié par
+    `command_handlers.py:705` (doublon, pas de bug d'heure d'été : `get_site_tz_offset()`
+    est recalculé à chaque requête) ; latitude/longitude figées à l'import de
+    `core/config/config.py` (changer de site demande un redémarrage de Django) ;
+  - `AutomationView.post` écrit `config.json` par son propre `_write_atomic`, sans
+    rafraîchir `.config.lastgood.json` ;
+  - noms d'objets et de sessions injectés en `innerHTML` (`session.js:598`), rendu des
+    champs de configuration par `x-html` : pas de faille (API sans authentification sur
+    le réseau local), mais un `<` dans un nom casse l'affichage ;
+  - simulation seulement : `MoteurRP2040.rotation(..., force_direction=-1)` avance la
+    position simulée dans le mauvais sens (`moteur_rp2040.py:357` ajoute `angle_deg`
+    positif) ; fausse les essais en dev de l'anticipation méridien ;
+  - option `gpio` de `motor_driver.type` inerte (le driver GPIO n'existe plus) ;
+    `CLAUDE.md` décrit encore `core/hardware/moteur.py` ;
+  - code mort confirmé : `drawTimer`, `initTimer`, `drawArrowHead`, `drawCompassLegend`,
+    `CIMIER_PHASE_LABELS` (`dashboard.js`), `core/hardware/encoder_reader.py`,
+    `calibration_moteur.py`, `_verifier_arret_anticipe`, `_add_time_component`,
+    `test_motor_pins`, `UPDATE_LOG_FILE`, stubs 501 `ParkView`/`EndSessionView`,
+    `scripts/migrate_to_v6.4.sh`, `requirements.txt`, `web/requirements.txt` — une passe de
+    suppression isolée, avec accord de JP.
+  - Faux positifs de l'audit, à ne pas reprendre : `request_stop()` du RP2040 sans verrou
+    série (voulu, sinon le STOP attend la fin du MOVE) ; « troncature avant `flock` »
+    (fenêtre de quelques µs, le lecteur relit 50 ms plus tard) ; `DEBUG=False` sous
+    `runserver` casserait le service des fichiers statiques (pas de whitenoise).
 - **Angle horaire décalé de +82 s** (`convertir_j2000_vers_jnow` passe par CIRS, alors que
   l'angle horaire attend TETE) : le méridien affiché est environ 82 s trop tôt et
   l'azimut décalé de 0,2 à 0,35°. Corriger retarde d'autant la bascule de la coupole ;
@@ -424,3 +463,8 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   abaques sont bonnes, seul le moment du retournement posait problème.
 - Inclinomètre sur l'axe AD (retiré en 6.26.1, remplacé par le côté du pied ASIAIR).
 - Facteurs d'échelle séparés par sens de rotation (24/10) : la correction finale suffit.
+- Refontes proposées par l'audit Gemini du 21/11 (lots 2 à 5) : découpage de
+  `cimier_service.py` et de `dashboard.js` en modules, module IPC unifié, retrait
+  d'admin/auth/DRF, gunicorn, réunification du CSS. Des milliers de lignes réécrites sur
+  un système distant pour aucun bug corrigé ; on reprend un point quand on touche le
+  fichier.
