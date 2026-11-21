@@ -391,3 +391,25 @@ class TestSchemaRefinements:
         schema = build_config_schema(tmpl)
         sans_aide = [f["path"] for s in schema for f in s["fields"] if not f["help"]]
         assert sans_aide == [], f"Champs sans info-bulle : {sans_aide}"
+
+
+class TestOptionsProposees:
+    """La page Configuration ne propose que des valeurs que les services acceptent."""
+
+    def test_switch_reader_api_rpc_seulement(self):
+        from core.config.config_resilience import ENUM_REGISTRY, HELP_REGISTRY
+
+        # ShellySwitchReader lève ValueError pour toute autre valeur que « rpc ».
+        assert ENUM_REGISTRY["cimier.switch_reader.api"] == ["rpc"]
+        assert "legacy" not in HELP_REGISTRY["cimier.switch_reader.api"]
+
+    def test_motor_shelly_api_garde_legacy(self):
+        from core.config.config_resilience import ENUM_REGISTRY
+
+        assert ENUM_REGISTRY["cimier.motor_shelly.api"] == ["legacy", "rpc"]
+
+    def test_motor_driver_type_rp2040_seulement(self):
+        from core.config.config_resilience import ENUM_REGISTRY, HELP_REGISTRY
+
+        assert ENUM_REGISTRY["motor_driver.type"] == ["rp2040"]
+        assert "gpio" not in HELP_REGISTRY["motor_driver.type"]

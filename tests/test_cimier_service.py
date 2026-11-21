@@ -1263,6 +1263,75 @@ class TestSchedulerIpcEnrichmentPhase4:
         assert last_status["next_close_at"] == next_close.isoformat()
         assert scheduler.compute_calls == 1
 
+    def _service_cadence(self, ipc_manager, next_open=None, next_close=None):
+        cfg = self._make_config(mode="full")
+        scheduler = self._make_scheduler_stub(next_open=next_open, next_close=next_close)
+        scheduler.mode_change = False
+        scheduler.refresh_mode_from_config = lambda path: scheduler.mode_change
+        clock = MockClock(start=1000.0)
+        service = CimierService(
+            cimier_config=cfg,
+            power_switch=NoopPowerSwitch(),
+            ipc_manager=ipc_manager,
+            scheduler=scheduler,  # type: ignore[arg-type]
+            clock=clock,
+            sleep=clock.sleep,
+        )
+        return service, scheduler, clock
+
+    def test_prochains_horaires_pas_recalcules_chaque_minute(
+        self, ipc_manager: RecordingIpcManager
+    ) -> None:
+        """Audit 21/11 : 4 à 5 s de calcul astropy par minute gelaient tick()."""
+        from datetime import datetime, timedelta, timezone
+
+        futur = datetime.now(timezone.utc) + timedelta(hours=6)
+        service, scheduler, clock = self._service_cadence(ipc_manager, futur, futur)
+        service.tick()
+        clock.advance(60)
+        service.tick()
+        assert scheduler.compute_calls == 1
+        assert ipc_manager.history[-1]["next_open_at"] == futur.isoformat()
+
+    def test_prochains_horaires_recalcules_apres_15_min(
+        self, ipc_manager: RecordingIpcManager
+    ) -> None:
+        from datetime import datetime, timedelta, timezone
+
+        futur = datetime.now(timezone.utc) + timedelta(hours=6)
+        service, scheduler, clock = self._service_cadence(ipc_manager, futur, futur)
+        service.tick()
+        for _ in range(15):
+            clock.advance(60)
+            service.tick()
+        assert scheduler.compute_calls == 2
+
+    def test_prochains_horaires_recalcules_si_mode_change(
+        self, ipc_manager: RecordingIpcManager
+    ) -> None:
+        from datetime import datetime, timedelta, timezone
+
+        futur = datetime.now(timezone.utc) + timedelta(hours=6)
+        service, scheduler, clock = self._service_cadence(ipc_manager, futur, futur)
+        service.tick()
+        scheduler.mode_change = True
+        clock.advance(60)
+        service.tick()
+        assert scheduler.compute_calls == 2
+
+    def test_prochains_horaires_recalcules_si_horaire_depasse(
+        self, ipc_manager: RecordingIpcManager
+    ) -> None:
+        from datetime import datetime, timedelta, timezone
+
+        passe = datetime.now(timezone.utc) - timedelta(seconds=1)
+        futur = datetime.now(timezone.utc) + timedelta(hours=6)
+        service, scheduler, clock = self._service_cadence(ipc_manager, passe, futur)
+        service.tick()
+        clock.advance(60)
+        service.tick()
+        assert scheduler.compute_calls == 2
+
     def test_status_payload_next_triggers_null_when_mode_manual(
         self, ipc_manager: RecordingIpcManager
     ) -> None:

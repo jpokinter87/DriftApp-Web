@@ -1017,8 +1017,25 @@ class TestFermetureUneFoisParMatin:
         # Redémarrage des services 20 min plus tard, cimier rouvert pour un essai.
         now[0] += timedelta(minutes=20)
         relance = self._sched(etat, now)
-        assert relance.maybe_trigger(CIMIER_STATE_OPEN).trigger == "skip:cooldown"
+        # Pas de nouvelle séquence de fin de nuit (arrêt du suivi + parking) ; la
+        # fermeture déjà déclenchée, jamais confirmée, est reprise (cf.
+        # TestFermetureRepriseApresRedemarrage).
+        assert relance.maybe_trigger(CIMIER_STATE_OPEN).trigger != "close"
         assert relance._motor_ipc.calls == []
+
+    def test_fermeture_confirmee_rien_a_reprendre(self, tmp_path):
+        """Cimier vu fermé avant le redémarrage, rouvert ensuite pour un essai :
+        rien n'est renvoyé (scénario du 22/10)."""
+        etat = tmp_path / "cimier_scheduler_state.json"
+        now = [datetime(2026, 10, 22, 7, 7, tzinfo=timezone.utc)]
+        sched = self._sched(etat, now)
+        sched.maybe_trigger(CIMIER_STATE_OPEN)
+        now[0] += timedelta(minutes=1)
+        sched.maybe_trigger(CIMIER_STATE_CLOSED)
+        now[0] += timedelta(minutes=20)
+        relance = self._sched(etat, now)
+        assert relance.maybe_trigger(CIMIER_STATE_OPEN).trigger == "skip:cooldown"
+        assert relance._cimier_ipc.commands == []
 
     def test_matin_suivant_ferme_de_nouveau(self, tmp_path):
         etat = tmp_path / "cimier_scheduler_state.json"
@@ -1056,3 +1073,104 @@ class TestFermetureUneFoisParMatin:
         sched.maybe_trigger(CIMIER_STATE_OPEN)
         now[0] += timedelta(seconds=PARKING_WAIT_TIMEOUT_S)
         assert sched.maybe_trigger(CIMIER_STATE_OPEN).trigger == "close_after_parking"
+
+
+# ----------------------------------------------------------------------
+# Audit 21/11 : un redémarrage de cimier_service pendant l'attente du parking
+# ou pendant les relances perdait la fermeture (cooldown 12 h gardé sur disque,
+# fermeture en attente seulement en mémoire) → cimier ouvert au lever du jour.
+# ----------------------------------------------------------------------
+
+
+class TestFermetureRepriseApresRedemarrage:
+    def _sched(self, state_file, now, motor=None, **overrides):
+        alt_values = iter([-10.0, -5.0])
+        return CimierScheduler(
+            automation_config=_automation(close_retry_interval_minutes=5, **overrides),
+            site_config=_site(),
+            weather_provider=FakeWeatherProvider(),
+            cimier_ipc=FakeCimierIpc(),
+            motor_ipc=motor or FakeMotorIpc(parked=False),
+            clock=lambda: now[0],
+            sun_altitude_fn=lambda *a, **kw: next(alt_values, -5.0),
+            sun_direction_fn=lambda *a, **kw: "rising",
+            state_file=state_file,
+        )
+
+    def test_redemarrage_pendant_l_attente_du_parking(self, tmp_path):
+        etat = tmp_path / "etat.json"
+        now = [datetime(2026, 11, 21, 6, 0, tzinfo=timezone.utc)]
+        assert self._sched(etat, now).maybe_trigger(CIMIER_STATE_OPEN).trigger == "close"
+
+        now[0] += timedelta(minutes=1)
+        motor = FakeMotorIpc(parked=True)
+        relance = self._sched(etat, now, motor)
+        relance.maybe_trigger(CIMIER_STATE_OPEN)  # arrivée au parking constatée
+        now[0] += timedelta(seconds=20)
+        assert relance.maybe_trigger(CIMIER_STATE_OPEN).trigger == "close_after_parking"
+        assert [c["action"] for c in relance._cimier_ipc.commands] == ["close"]
+        assert motor.calls == []  # la coupole n'est pas relancée
+
+    def test_redemarrage_pendant_les_relances(self, tmp_path):
+        etat = tmp_path / "etat.json"
+        now = [datetime(2026, 11, 21, 6, 0, tzinfo=timezone.utc)]
+        sched = self._sched(etat, now, FakeMotorIpc(parked=True))
+        sched.maybe_trigger(CIMIER_STATE_OPEN)
+        for _ in range(2):
+            now[0] += timedelta(minutes=1)
+            sched.maybe_trigger(CIMIER_STATE_OPEN)
+        now[0] += timedelta(minutes=5)
+        assert sched.maybe_trigger(CIMIER_STATE_OPEN).trigger == "close_retry"
+
+        now[0] += timedelta(minutes=1)
+        relance = self._sched(etat, now, FakeMotorIpc(parked=True))
+        assert relance.maybe_trigger(CIMIER_STATE_OPEN).trigger != "close_retry"  # 1 min < 5
+        now[0] += timedelta(minutes=4)
+        assert relance.maybe_trigger(CIMIER_STATE_OPEN).trigger == "close_retry"
+        assert relance._close_retry_count == 2
+
+    def test_suivi_relance_apres_redemarrage_annule(self, tmp_path):
+        etat = tmp_path / "etat.json"
+        now = [datetime(2026, 11, 21, 6, 0, tzinfo=timezone.utc)]
+        sched = self._sched(etat, now)
+        sched.maybe_trigger(CIMIER_STATE_OPEN)
+        now[0] += timedelta(minutes=1)
+        sched.maybe_trigger(CIMIER_STATE_OPEN)  # suivi arrêté constaté
+
+        now[0] += timedelta(minutes=1)
+        relance = self._sched(etat, now, FakeMotorIpc(parked=False, tracking=True))
+        relance.maybe_trigger(CIMIER_STATE_OPEN)
+        now[0] += timedelta(seconds=PARKING_WAIT_TIMEOUT_S)
+        relance.maybe_trigger(CIMIER_STATE_OPEN)
+        assert relance._cimier_ipc.commands == []
+
+    def test_ancien_fichier_a_une_cle(self, tmp_path):
+        etat = tmp_path / "etat.json"
+        etat.write_text(json.dumps({"last_close_trigger_utc": "2026-11-21T06:00:00+00:00"}))
+        now = [datetime(2026, 11, 21, 6, 30, tzinfo=timezone.utc)]
+        sched = self._sched(etat, now)
+        assert sched.maybe_trigger(CIMIER_STATE_OPEN).trigger == "skip:cooldown"
+        assert sched._cimier_ipc.commands == []
+
+    def test_ouverture_gardee_apres_redemarrage(self, tmp_path):
+        """Mode full : cimier refermé (pluie, main) puis service redémarré → pas
+        de seconde ouverture automatique dans la fenêtre de 12 h."""
+        etat = tmp_path / "etat.json"
+        now = [datetime(2026, 11, 21, 17, 30, tzinfo=timezone.utc)]
+
+        def sched():
+            return CimierScheduler(
+                automation_config=_automation(),
+                site_config=_site(),
+                weather_provider=FakeWeatherProvider(),
+                cimier_ipc=FakeCimierIpc(),
+                motor_ipc=FakeMotorIpc(),
+                clock=lambda: now[0],
+                sun_altitude_fn=lambda *a, **kw: -15.0,
+                sun_direction_fn=lambda *a, **kw: "descending",
+                state_file=etat,
+            )
+
+        assert sched().maybe_trigger(CIMIER_STATE_CLOSED).trigger == "open"
+        now[0] += timedelta(hours=1)
+        assert sched().maybe_trigger(CIMIER_STATE_CLOSED).trigger == "skip:cooldown"

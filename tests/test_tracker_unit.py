@@ -236,6 +236,23 @@ class TestRechercherObjet:
             assert session.ra_deg is not None
             assert session.dec_deg is not None
 
+    def test_lune_recalculee_a_chaque_mise_a_jour(self, session):
+        """Lune : marquée planète, position recalculée à l'instant de chaque mise à jour."""
+        from datetime import datetime, timedelta, timezone
+        from unittest.mock import patch
+
+        success, _ = session._rechercher_objet("Lune")
+        assert success is True
+        assert session.is_planet is True
+
+        t = datetime(2026, 11, 21, 22, 0, tzinfo=timezone.utc)
+        with patch.object(
+            session._ephemerides, "get_planet_position", return_value=(10.0, 5.0)
+        ) as gp:
+            session._calculate_current_coords(t)
+            session._calculate_current_coords(t + timedelta(hours=1))
+        assert [c.args[1] for c in gp.call_args_list] == [t, t + timedelta(hours=1)]
+
     def test_rechercher_objet_coords_manuelles(self, session):
         """Coordonnées fournies → utilisées telles quelles, catalogue non consulté."""
         from unittest.mock import patch

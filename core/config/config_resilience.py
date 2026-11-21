@@ -33,13 +33,13 @@ ADVANCED_SECTIONS = {
 ENUM_REGISTRY: dict[str, list] = {
     "cimier.automation.mode": ["manual", "semi", "full"],
     "logging.level": ["DEBUG", "INFO", "WARNING", "ERROR"],
-    "motor_driver.type": ["gpio", "rp2040"],
+    "motor_driver.type": ["rp2040"],
     "cimier.switch_reader.type": ["shelly_uni", "noop"],
     "cimier.power_switch.type": ["shelly_gen1", "shelly_gen2", "noop"],
     "cimier.rain_heater_switch.type": ["shelly_gen1", "shelly_gen2", "noop"],
     "cimier.weather_provider.type": ["noop", "shelly_rain"],
     "cimier.motor_shelly.api": ["legacy", "rpc"],
-    "cimier.switch_reader.api": ["legacy", "rpc"],
+    "cimier.switch_reader.api": ["rpc"],
     # Indices relais/entrées Shelly (0/1).
     "cimier.motor_shelly.relay_motor": [0, 1],
     "cimier.motor_shelly.relay_dir": [0, 1],
@@ -114,8 +114,8 @@ HELP_REGISTRY: dict[str, str] = {
     ),
     # --- motor_driver ---
     "motor_driver.type": (
-        "Mode de pilotage du moteur. « gpio » : le motor_service pilote le driver "
-        "DM556T directement via GPIO. « rp2040 » : commandes série vers le Pi Pico."
+        "Mode de pilotage du moteur : « rp2040 », commandes série vers le Pi Pico "
+        "(seul mode disponible, le pilotage GPIO direct a été retiré)."
     ),
     "motor_driver.delay_us": (
         "Vitesse des PETITS déplacements (< 3°) : corrections de suivi, fin des "
@@ -242,7 +242,7 @@ HELP_REGISTRY: dict[str, str] = {
         "Hôte/IP du Shelly Uni+ lisant les microswitches HAUT/BAS du cimier."
     ),
     "cimier.switch_reader.api": (
-        "Protocole d'accès au Shelly Uni+ : « rpc » (Gen 2+) ou « legacy » (Gen 1)."
+        "Protocole d'accès au Shelly Uni+ : « rpc » (Gen 2, seul protocole pris en charge)."
     ),
     "cimier.switch_reader.open_input_id": (
         "Index de l'entrée Shelly Uni+ du microswitch d'ouverture (HAUT) : 0 ou 1."

@@ -7,7 +7,7 @@ Wants=time-sync.target motor_service.service
 [Service]
 Type=simple
 WorkingDirectory=/home/slenk/DriftApp/web
-ExecStart=/home/slenk/DriftApp/.venv/bin/python /home/slenk/DriftApp/web/manage.py runserver 0.0.0.0:8000
+ExecStart=/home/slenk/DriftApp/.venv/bin/python /home/slenk/DriftApp/web/manage.py runserver --noreload 0.0.0.0:8000
 
 # Politique de redemarrage - toujours redemarrer en cas d'echec
 Restart=on-failure

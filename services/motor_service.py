@@ -849,6 +849,12 @@ class MotorService:
         self._notify_systemd("STOPPING=1")
         self._notify_systemd("STATUS=Arrêt en cours")
 
+        # Arrêter tout mouvement avant de fermer le port série : sinon le Pico
+        # termine le MOVE en cours (mouvement continu de 360°, GOTO) seul.
+        self.continuous_handler.stop()
+        if self.moteur:
+            self.moteur.request_stop()
+
         if self.tracking_handler.session:
             self.tracking_handler.session.stop()
 
@@ -864,6 +870,11 @@ class MotorService:
         """Gestionnaire de signaux pour arrêt propre."""
         logger.info(f"Signal {signum} reçu - Arrêt en cours...")
         self.running = False
+        # Interrompt un mouvement bloquant de la boucle principale (GOTO,
+        # correction) : sans cela, l'arrêt attendait la fin du mouvement.
+        self.feedback_controller.request_stop()
+        if self.moteur:
+            self.moteur.request_stop()
 
 
 def main():

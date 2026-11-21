@@ -8,15 +8,28 @@ dataclass `core.config.config_loader.CimierConfig` qui décrit la section
 from django.apps import AppConfig
 
 
+def doit_initialiser_config(environ, argv) -> bool:
+    """Vrai dans le seul processus qui sert les requêtes.
+
+    Sous `runserver` avec rechargement automatique (dev), le processus parent
+    ne fait que surveiller les fichiers : seul l'enfant (`RUN_MAIN=true`)
+    initialise. Avec `--noreload` (production) ou hors `runserver`, il n'y a
+    qu'un processus.
+    """
+    if "runserver" in argv and "--noreload" not in argv:
+        return environ.get("RUN_MAIN") == "true"
+    return True
+
+
 class CimierAppConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "cimier"
 
     def ready(self):
         import os
+        import sys
 
-        # Évite le double-run de l'autoreloader Django en dev.
-        if os.environ.get("RUN_MAIN") == "true" or not os.environ.get("RUN_MAIN"):
+        if doit_initialiser_config(os.environ, sys.argv):
             try:
                 from core.config.config_resilience import ensure_config_ready
                 from core.config.config_status_writer import write_config_status

@@ -14,7 +14,7 @@ import json
 import logging
 import threading
 import time
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -763,3 +763,31 @@ class TestStopPendantMouvementBloquant:
 
         assert time.monotonic() - debut < 2.0
         assert service.ipc.read_command()["id"] == "stop-1"
+
+
+class TestArretDuServiceStoppeLeMoteur:
+    """Un arrêt du service (SIGTERM, OTA) ne doit pas laisser le Pico finir un MOVE."""
+
+    def test_signal_handler_demande_l_arret_moteur(self, motor_service):
+        motor_service.moteur = MagicMock()
+        motor_service.feedback_controller = MagicMock()
+
+        motor_service.signal_handler(15, None)
+
+        assert motor_service.running is False
+        motor_service.moteur.request_stop.assert_called_once()
+        motor_service.feedback_controller.request_stop.assert_called_once()
+
+    def test_cleanup_stoppe_avant_de_fermer_le_port(self, motor_service):
+        ordre = []
+        moteur = MagicMock()
+        moteur.request_stop.side_effect = lambda: ordre.append("stop")
+        moteur.nettoyer.side_effect = lambda: ordre.append("nettoyer")
+        motor_service.moteur = moteur
+
+        with patch.object(
+            motor_service.continuous_handler, "stop", side_effect=lambda: ordre.append("continu")
+        ):
+            motor_service.cleanup()
+
+        assert ordre == ["continu", "stop", "nettoyer"]

@@ -203,6 +203,20 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   ou que l'erreur revient, le lanceur est ailleurs (service utilisateur systemd,
   `/etc/xdg/…`) : lui demander `grep -rl firefox ~/.config /etc/xdg 2>/dev/null`.
 
+### Lot de fiabilité de l'audit du 21/11 (6.32.0)
+- **Ouvert le** 21/11/2026, livré en 6.32.0 : arrêt du Pico quand `motor_service`
+  s'arrête, fermeture de fin de nuit gardée après un redémarrage de `cimier_service`,
+  Lune/planètes recalculées pendant le suivi, erreur SPI de l'encodeur plus prise pour 0°,
+  option `legacy` de `switch_reader.api` retirée, suivi non bloqué par la calibration,
+  Django en `--noreload`, prochains horaires cimier recalculés au quart d'heure.
+- **État** : 1860 tests verts, bandeau vu en dev (Chrome headless). Rien vu sur le Pi.
+- **Prochaine étape** : après la MàJ, dans le zip de nuit : `driftapp_web` en un seul
+  processus (`ps`), lectures pluie toutes les 5 s sans trou de 9-10 s chaque minute
+  (`rain_read` dans `logs/cimier/`), compte à rebours ouverture/fermeture toujours juste.
+  À l'occasion d'un « Redémarrer les services » pendant un GOTO : la coupole s'arrête.
+- **Réf.** : spec `docs/superpowers/specs/2026-11-21-lot-fiabilite-audit.md`, plan
+  `docs/superpowers/plans/2026-11-21-lot-fiabilite-audit.md`.
+
 ## En attente d'un événement
 
 ### Capteur 45° : remplacement du microswitch par un capteur optique ou inductif
@@ -390,15 +404,8 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   `border-accent-red`, `opacity-50`, `text-white`, `h-24`…), donc sans effet.
   Recompiler (`scripts/build_css.sh`) change le rendu à plusieurs endroits : à faire avec
   captures avant/après. Décision JP du 21/11 : le suivi n'est **pas** bloqué par une
-  calibration invalide ; le `:class` mort du bouton « Démarrer le suivi » est retiré
-  avec le lot de fiabilité (ci-dessous), avant toute recompilation.
-- **Lot de fiabilité issu de l'audit Gemini du 21/11** (à attaquer en premier) : arrêt du
-  Pico quand `motor_service` s'arrête, fermeture de fin de nuit perdue si `cimier_service`
-  redémarre pendant l'attente du parking, suivi de la Lune figé, option `legacy` de
-  `cimier.switch_reader.api` qui empêche `cimier_service` de démarrer, erreur SPI lue
-  comme 0°, Django sans rechargement automatique, prochains horaires cimier recalculés
-  toutes les minutes (4 à 5 s de gel du `tick()` mesurés sur le terrain le 06/11). Détail,
-  constats vérifiés et critères : spec `docs/superpowers/specs/2026-11-21-lot-fiabilite-audit.md`.
+  calibration invalide ; le `:class` mort du bouton « Démarrer le suivi » a été retiré
+  en 6.32.0, la recompilation ne réactivera donc aucun blocage.
 - **Résidus mineurs de l'audit du 21/11**, vérifiés mais sans urgence :
   - deux fils de `motor_service` (mouvement continu, boucle principale) écrivent le même
     `motor_status.tmp`, et `json.dumps` d'un dict modifié en parallèle peut lever une

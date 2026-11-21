@@ -152,6 +152,22 @@ class TestRechercher:
             assert "ra_deg" in result
             assert "dec_deg" in result
 
+    def test_planet_flagged_and_computed_in_utc(self, populated_catalogue):
+        """La session ne recalcule une planète que si `is_planet` est vrai ; l'heure
+        passée aux éphémérides est l'UTC, pas l'heure locale naïve."""
+        from unittest.mock import patch
+
+        with patch(
+            "core.observatoire.PlanetaryEphemerides.get_planet_position",
+            return_value=(10.0, 5.0),
+        ) as gp:
+            result = populated_catalogue.rechercher("Lune", utiliser_api=False)
+
+        assert result["is_planet"] is True
+        when = gp.call_args.args[1]
+        assert when.tzinfo is not None
+        assert when.utcoffset().total_seconds() == 0
+
 
 # =============================================================================
 # Sauvegarde cache

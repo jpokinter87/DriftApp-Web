@@ -106,14 +106,38 @@ class TestReadAngle:
         with pytest.raises(RuntimeError, match="Démon encodeur non trouvé"):
             daemon_reader.read_angle(timeout_ms=50)
 
-    def test_read_angle_with_spi_status(self, daemon_reader, temp_json_file):
-        """read_angle accepte le statut SPI avec warning."""
-        data = {"angle": 45.0, "ts": time.time(), "status": "SPI OK"}
+    def test_read_angle_spi_error_raises_instead_of_zero(self, daemon_reader, temp_json_file):
+        """En erreur SPI, ems22d publie angle=0.0 : ce n'est pas une position."""
+        data = {"angle": 0.0, "ts": time.time(), "status": "SPI ERROR [Errno 5]"}
         write_json_data(temp_json_file, data)
 
-        angle = daemon_reader.read_angle()
+        with pytest.raises(RuntimeError, match="SPI ERROR"):
+            daemon_reader.read_angle(timeout_ms=50)
 
-        assert angle == pytest.approx(45.0)
+    def test_read_angle_unknown_status_raises_after_timeout(self, daemon_reader, temp_json_file):
+        """Un statut inconnu ne doit pas boucler à l'infini."""
+        data = {"angle": 10.0, "ts": time.time(), "status": "INIT"}
+        write_json_data(temp_json_file, data)
+
+        t0 = time.time()
+        with pytest.raises(RuntimeError, match="INIT"):
+            daemon_reader.read_angle(timeout_ms=50)
+        assert time.time() - t0 < 1.0
+
+    def test_read_angle_recovers_when_status_back_to_ok(self, daemon_reader, temp_json_file):
+        """Erreur SPI passagère : l'angle revenu à OK pendant le délai est rendu."""
+        write_json_data(temp_json_file, {"angle": 0.0, "ts": time.time(), "status": "SPI ERROR x"})
+        calls = {"n": 0}
+        real_read_raw = daemon_reader.read_raw
+
+        def read_raw_puis_ok():
+            calls["n"] += 1
+            if calls["n"] == 3:
+                write_json_data(temp_json_file, {"angle": 45.0, "ts": time.time(), "status": "OK"})
+            return real_read_raw()
+
+        daemon_reader.read_raw = read_raw_puis_ok
+        assert daemon_reader.read_angle(timeout_ms=500) == pytest.approx(45.0)
 
 
 # =============================================================================

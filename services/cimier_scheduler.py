@@ -34,7 +34,9 @@ Une seule fermeture par matin (terrain 22/10/2026, 6.24.1) : la condition
 d'essai le matin était refermée dans la minute, de nouveau après chaque
 redémarrage des services (mémoire perdue). L'heure du dernier déclenchement
 est gardée sur disque (``state_file``) : la fenêtre ``retrigger_cooldown_hours``
-survit aux redémarrages. Sans trace de déclenchement (premier matin, fichier
+survit aux redémarrages. La fermeture en attente (attente du parking, relances)
+et la dernière ouverture y sont gardées aussi (audit 21/11) : un redémarrage
+pendant l'attente ne perd plus la fermeture du matin. Sans trace de déclenchement (premier matin, fichier
 illisible), un Pi redémarré à l'aube ferme toujours. La fermeture différée est
 annulée si un suivi redémarre après l'arrêt constaté : l'opérateur a repris la
 main.
@@ -49,7 +51,7 @@ import logging
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Callable, Optional
+from typing import Any, Callable, Dict, Optional
 
 import json
 from pathlib import Path
@@ -93,6 +95,18 @@ class SchedulerDecision:
     timestamp_utc: datetime
 
 
+def _date(etat: Dict[str, Any], cle: str) -> Optional[datetime]:
+    """Date ISO de l'état gardé, ou None (absente ou illisible)."""
+    valeur = etat.get(cle)
+    if not valeur:
+        return None
+    try:
+        return datetime.fromisoformat(valeur)
+    except (TypeError, ValueError) as exc:
+        logger.warning("scheduler_event=state_read_failed key=%s exc=%s", cle, exc)
+        return None
+
+
 class CimierScheduler:
     """Logic pure, injectable, testable offline."""
 
@@ -116,17 +130,20 @@ class CimierScheduler:
         self._clock = clock or (lambda: datetime.now(timezone.utc))
         self._sun_altitude_fn = sun_altitude_fn
         self._sun_direction_fn = sun_direction_fn
-        self._last_open_trigger_ts: Optional[datetime] = None
         self._state_file = Path(state_file) if state_file is not None else None
-        self._last_close_trigger_ts: Optional[datetime] = self._lire_dernier_declenchement()
+        etat = self._lire_etat()
+        self._last_open_trigger_ts: Optional[datetime] = _date(etat, "last_open_trigger_utc")
+        self._last_close_trigger_ts: Optional[datetime] = _date(etat, "last_close_trigger_utc")
         # Suivi vu arrêté depuis le déclenchement : sa reprise annule la fermeture.
-        self._suivi_arrete_vu = False
+        self._suivi_arrete_vu = bool(etat.get("suivi_arrete_vu", False))
         # Fermeture auto en attente de confirmation (retry, cf. docstring module).
-        self._close_pending_since: Optional[datetime] = None
-        self._last_close_attempt_ts: Optional[datetime] = None
-        self._close_retry_count = 0
+        self._close_pending_since: Optional[datetime] = _date(etat, "close_pending_since_utc")
+        self._last_close_attempt_ts: Optional[datetime] = _date(etat, "last_close_attempt_utc")
+        self._close_retry_count = int(etat.get("close_retry_count", 0) or 0)
         # Première vue de la coupole au parking depuis la fermeture différée.
+        # Non gardée : après un redémarrage, l'attente au parking repart de zéro.
         self._parked_seen_at: Optional[datetime] = None
+        self._etat_ecrit = self._etat()
 
     def refresh_mode_from_config(self, config_path: Path) -> bool:
         """Hot-reload du mode auto depuis data/config.json.
@@ -175,6 +192,15 @@ class CimierScheduler:
         return True
 
     def maybe_trigger(self, current_cimier_state: str) -> SchedulerDecision:
+        """Voir ``_maybe_trigger`` ; garde l'état sur disque s'il a changé."""
+        decision = self._maybe_trigger(current_cimier_state)
+        etat = self._etat()
+        if etat != self._etat_ecrit:
+            self._ecrire_etat(etat)
+            self._etat_ecrit = etat
+        return decision
+
+    def _maybe_trigger(self, current_cimier_state: str) -> SchedulerDecision:
         """Évalue les conditions et émet open/close si nécessaire.
 
         Trois modes (v6.0 Phase 4) :
@@ -261,7 +287,6 @@ class CimierScheduler:
                         return SchedulerDecision("skip:cooldown", alt_now, direction, now)
                     self._trigger_close()
                     self._last_close_trigger_ts = now
-                    self._ecrire_dernier_declenchement(now)
                     return SchedulerDecision("close", alt_now, direction, now)
 
         return SchedulerDecision("skip:state", alt_now, direction, now)
@@ -518,24 +543,39 @@ class CimierScheduler:
     # Helpers
     # ------------------------------------------------------------------
 
-    def _lire_dernier_declenchement(self) -> Optional[datetime]:
+    def _etat(self) -> Dict[str, Any]:
+        """Champs gardés sur disque (ISO 8601 UTC pour les dates)."""
+
+        def iso(ts: Optional[datetime]) -> Optional[str]:
+            return ts.isoformat() if ts is not None else None
+
+        return {
+            "last_close_trigger_utc": iso(self._last_close_trigger_ts),
+            "last_open_trigger_utc": iso(self._last_open_trigger_ts),
+            "close_pending_since_utc": iso(self._close_pending_since),
+            "last_close_attempt_utc": iso(self._last_close_attempt_ts),
+            "close_retry_count": self._close_retry_count,
+            "suivi_arrete_vu": self._suivi_arrete_vu,
+        }
+
+    def _lire_etat(self) -> Dict[str, Any]:
         if self._state_file is None:
-            return None
+            return {}
         try:
             data = json.loads(self._state_file.read_text())
-            return datetime.fromisoformat(data["last_close_trigger_utc"])
         except FileNotFoundError:
-            return None
-        except (OSError, ValueError, KeyError, TypeError) as exc:
+            return {}
+        except (OSError, ValueError) as exc:
             logger.warning("scheduler_event=state_read_failed exc=%s", exc)
-            return None
+            return {}
+        return data if isinstance(data, dict) else {}
 
-    def _ecrire_dernier_declenchement(self, ts: datetime) -> None:
+    def _ecrire_etat(self, etat: Dict[str, Any]) -> None:
         if self._state_file is None:
             return
         try:
             tmp = self._state_file.with_suffix(".tmp")
-            tmp.write_text(json.dumps({"last_close_trigger_utc": ts.isoformat()}))
+            tmp.write_text(json.dumps(etat))
             tmp.replace(self._state_file)
         except OSError as exc:
             logger.warning("scheduler_event=state_write_failed exc=%s", exc)

@@ -127,6 +127,9 @@ LOG_FILE_NAME = "cimier_service.log"
 
 # Heure du dernier déclenchement de la fermeture de fin de nuit (6.24.1) :
 # survit aux redémarrages, cf. docstring de services/cimier_scheduler.py.
+# Prochains horaires d'ouverture/fermeture : recalcul au plus tous les quarts
+# d'heure hors changement de mode ou horaire dépassé (audit 21/11).
+NEXT_TRIGGERS_REFRESH_S = 15 * 60
 SCHEDULER_STATE_FILE = Path(__file__).resolve().parents[1] / "data" / "cimier_scheduler_state.json"
 # Dernière erreur de cycle, gardée jusqu'à acquittement depuis le dashboard
 # (Django efface le fichier). Sur disque : survit à un redémarrage du Pi.
@@ -285,6 +288,7 @@ class CimierService:
         # Phase 4 : prochains horaires de trigger (pour countdown UI dashboard).
         # Mis à jour dans tick() après maybe_trigger, lus dans _publish_status().
         self._last_next_open_at: Optional[Any] = None  # datetime UTC ou None
+        self._last_next_triggers_ts: Optional[float] = None  # horloge monotone
         self._last_next_close_at: Optional[Any] = None  # datetime UTC ou None
         if self._scheduler is None:
             if site_config is None:
@@ -468,9 +472,12 @@ class CimierService:
                 # fix UX) — évite à l'utilisateur d'avoir à redémarrer
                 # cimier_service après un POST /api/cimier/automation/.
                 # Pas critique si ça échoue (mode courant gardé).
+                mode_change = False
                 try:
                     if hasattr(self._scheduler, "refresh_mode_from_config"):
-                        self._scheduler.refresh_mode_from_config(self._config_path)
+                        mode_change = bool(
+                            self._scheduler.refresh_mode_from_config(self._config_path)
+                        )
                 except Exception as exc:  # noqa: BLE001
                     logger.warning("cimier_event=mode_refresh_exception exc=%s", exc)
                 # Relecture des butées : après un redémarrage, aucun cycle ne
@@ -487,19 +494,24 @@ class CimierService:
                 except Exception as exc:  # noqa: BLE001 — robustesse runtime, on log et on continue
                     logger.error("cimier_event=scheduler_exception exc=%s", exc)
                 # Phase 4 : prochains horaires de trigger pour countdown UI.
-                # Calculé 1× par scheduler_interval (gated comme maybe_trigger).
+                # Calcul coûteux (4 à 5 s par appel sur le Pi, mesuré le 06/11) :
+                # refait seulement quand il a pu changer (_next_triggers_due).
                 # compute_next_triggers est défensif (retourne (None, None) sur exception).
                 try:
-                    if hasattr(self._scheduler, "compute_next_triggers"):
+                    if hasattr(self._scheduler, "compute_next_triggers") and (
+                        self._next_triggers_due(now_mono, mode_change)
+                    ):
                         next_open, next_close = self._scheduler.compute_next_triggers(
                             datetime.now(timezone.utc)
                         )
                         self._last_next_open_at = next_open
                         self._last_next_close_at = next_close
+                        self._last_next_triggers_ts = now_mono
                 except Exception as exc:  # noqa: BLE001
                     logger.error("cimier_event=compute_next_triggers_exception exc=%s", exc)
                     self._last_next_open_at = None
                     self._last_next_close_at = None
+                    self._last_next_triggers_ts = None
                 self._last_scheduler_check_ts = now_mono
 
         # 1. Cooldown : republier remaining_quiet_s ; si expiré, débloquer.
@@ -549,6 +561,19 @@ class CimierService:
     # ------------------------------------------------------------------
     # Exécution d'une commande (synchrone)
     # ------------------------------------------------------------------
+
+    def _next_triggers_due(self, now_mono: float, mode_change: bool) -> bool:
+        """Recalculer les prochains horaires : premier calcul, mode changé, un
+        horaire dépassé, ou NEXT_TRIGGERS_REFRESH_S écoulées."""
+        if self._last_next_triggers_ts is None or mode_change:
+            return True
+        if (now_mono - self._last_next_triggers_ts) >= NEXT_TRIGGERS_REFRESH_S:
+            return True
+        maintenant = datetime.now(timezone.utc)
+        return any(
+            t is not None and t <= maintenant
+            for t in (self._last_next_open_at, self._last_next_close_at)
+        )
 
     def execute_command(self, command: Dict[str, Any]) -> None:
         """Exécute une commande complète (cycle ou stop). Synchrone.

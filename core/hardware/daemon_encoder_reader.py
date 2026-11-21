@@ -136,9 +136,14 @@ class DaemonEncoderReader:
                             f"stale={self._stale_count} angle={angle:.1f}"
                         )
                     return angle
-                elif status.startswith("SPI"):
+
+                # Erreur SPI (ems22d publie alors angle=0.0) ou statut inconnu :
+                # ce n'est pas une position. On relit jusqu'au délai, sans boucler
+                # à vide.
+                if elapsed_ms > timeout_ms:
                     self.logger.warning(f"Démon encodeur: {status}")
-                    return angle
+                    raise RuntimeError(f"Encodeur indisponible (statut {status})")
+                time.sleep(0.01)
 
             except json.JSONDecodeError as e:
                 if elapsed_ms > timeout_ms:

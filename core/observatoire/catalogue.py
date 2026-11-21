@@ -8,7 +8,7 @@ incluant la recherche locale, la recherche en ligne via SIMBAD
 
 import json
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Any
 
@@ -277,7 +277,7 @@ class GestionnaireCatalogue:
 
                 # Calculer la position actuelle de la planète
                 pos = PlanetaryEphemerides.get_planet_position(
-                    identifiant, datetime.now(), lat, lon
+                    identifiant, datetime.now(timezone.utc), lat, lon
                 )
 
                 if pos:
@@ -287,6 +287,7 @@ class GestionnaireCatalogue:
                         "ra_deg": ra_deg,
                         "dec_deg": dec_deg,
                         "type": "planet",
+                        "is_planet": True,
                     }
             except Exception:
                 pass
