@@ -408,11 +408,21 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   `curl -s localhost:8000/api/health/update/check/` dans `~/DriftApp`. Pistes :
   réseau/DNS, `.git` pas à `slenk` (`Permission denied`, `dubious ownership`), dépôt pas
   sur `main` ou état local bloquant.
-- **Prochaine étape** : selon la photo, débloquer le Pi (mise à jour à la main par
-  `scripts/update_driftapp.sh` si le fetch passe). Puis chantier « bouton muet » : tout
+- **22/11, cause (photo de Serge)** : objet git **vide** `.git/objects/a9/bd37b1…` = commit
+  6.31.8 (`a9bd37b`, 07/11), pointé par `origin/main`. Téléchargé par une vérification le
+  07/11 puis coupure brutale du Pi (LED rouge du 13/11 ?) avant écriture sur la SD.
+  `git status` et `git fetch` échouent (« le fichier objet … est vide », « sortie d'index
+  de pack invalide »). Réparation testée sur une copie en 6.31.3 avec la même panne :
+  `find .git/objects -type f -empty -print -delete`, `git update-ref
+  refs/remotes/origin/main HEAD`, `git fetch origin main` → fetch OK, `git fsck` propre,
+  pull jusqu'à 6.32.1. Envoyée à Serge le 22/11.
+- **Prochaine étape** : retour de Serge (fetch sans erreur, 6.32.1 proposée par ↻ MAJ).
+  Puis chantier « bouton muet » : tout
   échec de vérification s'affiche dans le journal du dashboard avec sa raison (HTTP,
   `error`, fetch échoué : `fetch_success=false` passe aujourd'hui pour « Systeme a jour »),
-  test côté vue. Pas de revérification périodique : la vérification au lancement suffit
+  test côté vue. À proposer avec : la vérification répare seule ce cas (objets vides
+  effacés, `origin/main` ramené sur `HEAD` si illisible), le Pi subissant des coupures.
+  Pas de revérification périodique : la vérification au lancement suffit
   (décision JP du 22/11).
 
 ## Plus tard
