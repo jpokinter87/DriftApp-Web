@@ -393,6 +393,27 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
 - **Reste à valider** : détection sous vraie pluie (et pluie fine), plus de « wet » au
   démarrage du matin avec la plaque chauffante, puis clore.
 
+### Mise à jour non proposée sur le Pi, bouton ↻ MAJ muet (22/11)
+- **Ouvert le** 22/11/2026. Serge est en **6.31.3** (dernière mise à jour réussie le 05/11,
+  `update.log` propre) : 6.31.4 à 6.32.1 jamais proposées. Le bouton ↻ MAJ du dashboard ne
+  fait rien, même pas « Systeme a jour ».
+- **État** : dépôt GitHub public, `origin/main` en 6.32.1, règle de décision saine
+  (`web/health/update_checker.py:check_for_updates` : fetch réussi, retard > 0, version
+  distante supérieure). Le silence complet = la vérification échoue côté Pi : HTTP 500
+  (`check_update` renvoie `error`), `result.error` ou exception JS, que
+  `checkForUpdates` (`web/static/js/dashboard.js:3076`) avale en `console.warn`. La
+  vérification automatique n'a lieu qu'au chargement de la page (`dashboard.js:3427`),
+  le kiosque reste ouvert des jours. Aucune trace dans le zip du 06/11.
+- **Demandé à Serge (22/11)** : photo de `git status -sb | head -5`, `git fetch origin main`,
+  `curl -s localhost:8000/api/health/update/check/` dans `~/DriftApp`. Pistes :
+  réseau/DNS, `.git` pas à `slenk` (`Permission denied`, `dubious ownership`), dépôt pas
+  sur `main` ou état local bloquant.
+- **Prochaine étape** : selon la photo, débloquer le Pi (mise à jour à la main par
+  `scripts/update_driftapp.sh` si le fetch passe). Puis chantier « bouton muet » : tout
+  échec de vérification s'affiche dans le journal du dashboard avec sa raison (HTTP,
+  `error`, fetch échoué : `fetch_success=false` passe aujourd'hui pour « Systeme a jour »),
+  test côté vue ; et revérification périodique pour le kiosque (à trancher avec JP).
+
 ## Plus tard
 
 - **Une correction de suivi sur deux ne bouge pas la coupole** (nuit du 27/10 : 52 sur
