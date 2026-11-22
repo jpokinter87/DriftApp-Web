@@ -29,8 +29,10 @@ ne rien envoyer soi-même.
   suivi) ; regrouper le reste en « corrections internes », sans détail.
 - Ce qu'il faut observer : section « À valider sur le terrain » de `docs/chantiers.md`,
   traduite en « ce que tu devrais voir » et « si tu vois autre chose, note l'heure ».
-- Rappeler comment appliquer la mise à jour si ce n'est pas automatique (bouton de la
-  page Système), et qu'un redémarrage du service moteur fait bouger la coupole.
+- Rappeler comment appliquer la mise à jour : bouton « ↻ MAJ » en haut à droite du
+  **dashboard** (il ne vérifie seul qu'à l'ouverture de la page, et le kiosque reste
+  ouvert des jours ; rien sur la page Système), et qu'un redémarrage du service moteur
+  fait bouger la coupole.
 
 **Compte rendu de nuit** : partir du verdict de `/analyse-nuit`. Ce qui s'est bien passé
 d'abord, puis chaque anomalie en une ligne (heure, ce qui s'est vu, cause en mots
