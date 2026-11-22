@@ -412,7 +412,8 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   `scripts/update_driftapp.sh` si le fetch passe). Puis chantier « bouton muet » : tout
   échec de vérification s'affiche dans le journal du dashboard avec sa raison (HTTP,
   `error`, fetch échoué : `fetch_success=false` passe aujourd'hui pour « Systeme a jour »),
-  test côté vue ; et revérification périodique pour le kiosque (à trancher avec JP).
+  test côté vue. Pas de revérification périodique : la vérification au lancement suffit
+  (décision JP du 22/11).
 
 ## Plus tard
 
