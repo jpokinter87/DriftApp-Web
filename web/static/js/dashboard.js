@@ -3076,15 +3076,11 @@ let updateData = null;
 async function checkForUpdates(showUpToDate = false) {
     try {
         const response = await fetch('/api/health/update/check/');
-        if (!response.ok) {
-            console.warn('Update check failed:', response.status);
-            return;
-        }
+        // Tout échec se voit dans le journal (22/11 : bouton MAJ muet pendant 17 jours)
+        const result = await response.json().catch(() => ({}));
 
-        const result = await response.json();
-
-        if (result.error) {
-            console.warn('Update check error:', result.error);
+        if (!response.ok || result.error) {
+            log(result.error || `Vérification des mises à jour impossible (HTTP ${response.status})`, 'warning');
             return;
         }
 
@@ -3100,7 +3096,7 @@ async function checkForUpdates(showUpToDate = false) {
             }
         }
     } catch (error) {
-        console.warn('Update check exception:', error);
+        log(`Vérification des mises à jour impossible (${error.message})`, 'warning');
     }
 }
 

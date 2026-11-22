@@ -8,6 +8,8 @@ from pathlib import Path
 from unittest.mock import patch, MagicMock
 import subprocess
 
+import pytest
+
 
 class TestGetLocalVersion:
     """Tests pour get_local_version."""
@@ -390,3 +392,101 @@ class TestCheckForUpdatesIncludesNewFields:
         assert result["update_available"] is True
         assert result["files_changed"] == ["data/config.json", "web/views.py"]
         assert result["config_files_affected"] == ["data/config.json"]
+
+
+# =============================================================================
+# Réparation du dépôt (Pi de Serge, 22/11) : objet vide sous origin/main après
+# une coupure brutale, chaque git fetch échouait.
+# =============================================================================
+
+
+OBJET_VIDE = "a9bd37b19bdbb93a657cfb4e6e628d2d7adcbc1c"
+
+
+def _git(repo, *args):
+    return subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+
+
+@pytest.fixture
+def depot(tmp_path, monkeypatch):
+    _git(tmp_path, "init", "-q", "-b", "main")
+    (tmp_path / "f.txt").write_text("x")
+    _git(tmp_path, "add", "f.txt")
+    _git(tmp_path, "commit", "-q", "-m", "init")
+    _git(tmp_path, "update-ref", "refs/remotes/origin/main", "HEAD")
+    monkeypatch.setattr("web.health.update_checker.PROJECT_ROOT", tmp_path)
+    return tmp_path
+
+
+def _corrompre(depot):
+    objet = depot / ".git" / "objects" / OBJET_VIDE[:2] / OBJET_VIDE[2:]
+    objet.parent.mkdir(exist_ok=True)
+    objet.write_bytes(b"")
+    (depot / ".git" / "refs" / "remotes" / "origin" / "main").write_text(OBJET_VIDE + "\n")
+    return objet
+
+
+class TestRepairGitObjects:
+    def test_objet_vide_sous_origin_main_repare(self, depot):
+        from web.health.update_checker import repair_git_objects
+
+        objet = _corrompre(depot)
+
+        reparations = repair_git_objects()
+
+        assert not objet.exists()
+        assert _git(depot, "rev-parse", "origin/main") == _git(depot, "rev-parse", "HEAD")
+        assert len(reparations) == 2
+
+    def test_depot_sain_rien_a_reparer(self, depot):
+        from web.health.update_checker import repair_git_objects
+
+        origin_avant = _git(depot, "rev-parse", "origin/main")
+
+        assert repair_git_objects() == []
+        assert _git(depot, "rev-parse", "origin/main") == origin_avant
+
+
+class TestCheckForUpdatesRepare:
+    @patch("web.health.update_checker.get_remote_version", return_value="6.32.2")
+    @patch("web.health.update_checker.get_local_version", return_value="6.31.3")
+    @patch("web.health.update_checker.count_commits_behind", return_value=4)
+    @patch("web.health.update_checker.get_commit_messages", return_value=[])
+    @patch("web.health.update_checker.get_files_changed", return_value=[])
+    @patch("web.health.update_checker.repair_git_objects", return_value=["origin/main"])
+    @patch("web.health.update_checker.fetch_remote", side_effect=[False, True])
+    def test_fetch_relance_apres_reparation(self, mock_fetch, *_):
+        from web.health.update_checker import check_for_updates
+
+        result = check_for_updates()
+
+        assert mock_fetch.call_count == 2
+        assert result["fetch_success"] is True
+        assert result["update_available"] is True
+        assert "error" not in result
+
+    @patch("web.health.update_checker.repair_git_objects", return_value=[])
+    @patch("web.health.update_checker.fetch_remote", return_value=False)
+    def test_fetch_echoue_sans_reparation_erreur_visible(self, mock_fetch, _repair):
+        from web.health.update_checker import check_for_updates
+
+        result = check_for_updates()
+
+        assert mock_fetch.call_count == 1
+        assert result["update_available"] is False
+        assert "GitHub injoignable" in result["error"]
+
+    @patch("web.health.update_checker.repair_git_objects")
+    @patch("web.health.update_checker.fetch_remote", return_value=True)
+    def test_fetch_ok_aucune_reparation(self, _fetch, mock_repair):
+        from web.health.update_checker import check_for_updates
+
+        check_for_updates()
+
+        mock_repair.assert_not_called()

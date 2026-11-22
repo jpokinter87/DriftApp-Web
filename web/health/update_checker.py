@@ -89,6 +89,46 @@ def fetch_remote() -> bool:
         return False
 
 
+def repair_git_objects() -> list[str]:
+    """Répare ce qu'une coupure brutale du Pi laisse dans le dépôt (22/11).
+
+    Un objet téléchargé mais pas encore écrit sur la carte SD reste un fichier
+    vide : git ne le lit plus, et si `origin/main` pointe dessus, chaque
+    `git fetch` échoue. On efface les objets libres vides (déjà illisibles),
+    puis on ramène `origin/main` sur `HEAD` s'il ne se lit plus ; le fetch
+    suivant le remet à jour.
+
+    Returns:
+        Liste des réparations faites (vide si le dépôt est sain).
+    """
+    repaired = []
+    try:
+        for obj in sorted((PROJECT_ROOT / ".git" / "objects").glob("??/*")):
+            if obj.is_file() and obj.stat().st_size == 0:
+                obj.unlink()
+                repaired.append(f"objet vide {obj.parent.name}{obj.name}")
+        lisible = subprocess.run(
+            ["git", "rev-parse", "--verify", "--quiet", "origin/main^{commit}"],
+            cwd=PROJECT_ROOT,
+            capture_output=True,
+            timeout=10,
+        )
+        if lisible.returncode != 0:
+            subprocess.run(
+                ["git", "update-ref", "refs/remotes/origin/main", "HEAD"],
+                cwd=PROJECT_ROOT,
+                capture_output=True,
+                timeout=10,
+                check=True,
+            )
+            repaired.append("origin/main ramené sur HEAD")
+    except (subprocess.SubprocessError, OSError) as e:
+        logger.warning(f"Réparation du dépôt git interrompue: {e}")
+    for r in repaired:
+        logger.warning(f"Dépôt git réparé : {r}")
+    return repaired
+
+
 def get_remote_commit() -> str:
     """
     Obtient le hash court de origin/main.
@@ -268,8 +308,10 @@ def check_for_updates() -> dict:
             - commit_messages: list[str] (si mise à jour dispo)
             - fetch_success: bool
     """
-    # Fetch les dernières références
+    # Fetch les dernières références ; en cas d'échec, réparer le dépôt et réessayer
     fetch_success = fetch_remote()
+    if not fetch_success and repair_git_objects():
+        fetch_success = fetch_remote()
 
     local_commit = get_local_commit()
     remote_commit = get_remote_commit()
@@ -296,6 +338,11 @@ def check_for_updates() -> dict:
         "remote_version": remote_ver,
         "fetch_success": fetch_success,
     }
+
+    if not fetch_success:
+        result["error"] = (
+            "Vérification des mises à jour impossible : GitHub injoignable ou dépôt du Pi illisible"
+        )
 
     # Ajouter les détails de la mise à jour si dispo
     if update_available:

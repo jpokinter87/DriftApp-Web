@@ -217,6 +217,19 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
 - **Réf.** : spec `docs/superpowers/specs/2026-11-21-lot-fiabilite-audit.md`, plan
   `docs/superpowers/plans/2026-11-21-lot-fiabilite-audit.md`.
 
+### Vérification des mises à jour robuste (6.32.2)
+- **Ouvert le** 22/11/2026, livré en 6.32.2 : si le `git fetch` échoue, la vérification
+  efface les objets git vides et ramène `origin/main` sur `HEAD` s'il est illisible, puis
+  réessaie ; tout échec restant s'écrit dans le journal du dashboard (avant : bouton ↻ MAJ
+  muet). Pas de revérification périodique (décision JP).
+- **État** : cause de l'incident = objet vide `a9bd37b…` (6.31.8) sous `origin/main` après
+  une coupure, Pi bloqué en 6.31.3 du 05/11 au 22/11. Réparé à la main par Serge le 22/11
+  (`find .git/objects -type f -empty -delete`, `update-ref`, `fetch`) : OK. Échec visible
+  vérifié en dev (fetch rendu impossible, message dans le journal).
+- **Prochaine étape** : rien à provoquer. Lors de la prochaine coupure suivie d'un blocage,
+  `logs/web/django_*.log` doit montrer « Dépôt git réparé » et la MAJ être proposée.
+- **Réf.** : `docs/superpowers/specs/2026-11-22-maj-verification-robuste.md`.
+
 ## En attente d'un événement
 
 ### Capteur 45° : remplacement du microswitch par un capteur optique ou inductif
@@ -392,38 +405,6 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   chauffante contre le réseau de détection (3/11).
 - **Reste à valider** : détection sous vraie pluie (et pluie fine), plus de « wet » au
   démarrage du matin avec la plaque chauffante, puis clore.
-
-### Mise à jour non proposée sur le Pi, bouton ↻ MAJ muet (22/11)
-- **Ouvert le** 22/11/2026. Serge est en **6.31.3** (dernière mise à jour réussie le 05/11,
-  `update.log` propre) : 6.31.4 à 6.32.1 jamais proposées. Le bouton ↻ MAJ du dashboard ne
-  fait rien, même pas « Systeme a jour ».
-- **État** : dépôt GitHub public, `origin/main` en 6.32.1, règle de décision saine
-  (`web/health/update_checker.py:check_for_updates` : fetch réussi, retard > 0, version
-  distante supérieure). Le silence complet = la vérification échoue côté Pi : HTTP 500
-  (`check_update` renvoie `error`), `result.error` ou exception JS, que
-  `checkForUpdates` (`web/static/js/dashboard.js:3076`) avale en `console.warn`. La
-  vérification automatique n'a lieu qu'au chargement de la page (`dashboard.js:3427`),
-  le kiosque reste ouvert des jours. Aucune trace dans le zip du 06/11.
-- **Demandé à Serge (22/11)** : photo de `git status -sb | head -5`, `git fetch origin main`,
-  `curl -s localhost:8000/api/health/update/check/` dans `~/DriftApp`. Pistes :
-  réseau/DNS, `.git` pas à `slenk` (`Permission denied`, `dubious ownership`), dépôt pas
-  sur `main` ou état local bloquant.
-- **22/11, cause (photo de Serge)** : objet git **vide** `.git/objects/a9/bd37b1…` = commit
-  6.31.8 (`a9bd37b`, 07/11), pointé par `origin/main`. Téléchargé par une vérification le
-  07/11 puis coupure brutale du Pi (LED rouge du 13/11 ?) avant écriture sur la SD.
-  `git status` et `git fetch` échouent (« le fichier objet … est vide », « sortie d'index
-  de pack invalide »). Réparation testée sur une copie en 6.31.3 avec la même panne :
-  `find .git/objects -type f -empty -print -delete`, `git update-ref
-  refs/remotes/origin/main HEAD`, `git fetch origin main` → fetch OK, `git fsck` propre,
-  pull jusqu'à 6.32.1. Envoyée à Serge le 22/11.
-- **Prochaine étape** : retour de Serge (fetch sans erreur, 6.32.1 proposée par ↻ MAJ).
-  Puis chantier « bouton muet » : tout
-  échec de vérification s'affiche dans le journal du dashboard avec sa raison (HTTP,
-  `error`, fetch échoué : `fetch_success=false` passe aujourd'hui pour « Systeme a jour »),
-  test côté vue. À proposer avec : la vérification répare seule ce cas (objets vides
-  effacés, `origin/main` ramené sur `HEAD` si illisible), le Pi subissant des coupures.
-  Pas de revérification périodique : la vérification au lancement suffit
-  (décision JP du 22/11).
 
 ## Plus tard
 
