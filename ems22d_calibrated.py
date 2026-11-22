@@ -54,6 +54,10 @@ SPI_MODE = 0
 SWITCH_GPIO = 27  # GPIO connecté au microswitch SS-5GL
 SWITCH_CALIB_ANGLE = 45  # Angle auquel se recale la couronne
 SWITCH_DEBOUNCE_SEC = 2.0  # Délai minimum entre calibrations (anti-rebond)
+# Une fois calibré, un front n'est accepté qu'à cette distance de 45° au plus (22/11) :
+# ailleurs c'est un faux positif du capteur optique, pas un passage sur la cible. La
+# dérive mesurée entre deux passages reste sous 0,5°. « Forcer à 45° » n'y est pas soumis.
+SWITCH_WINDOW_DEG = 3.0
 
 COUNTS_PER_REV = 1024
 # Mesuré sur 4 tours complets entre deux passages du microswitch (24/10/2026,
@@ -249,7 +253,13 @@ class EMS22Daemon:
             now = time.time()
             time_since_last_calib = now - self.last_calibration_time
 
-            if time_since_last_calib < SWITCH_DEBOUNCE_SEC:
+            ecart = (SWITCH_CALIB_ANGLE - angle + 180.0) % 360.0 - 180.0
+
+            if self.calibrated and abs(ecart) > SWITCH_WINDOW_DEG:
+                logger.info(
+                    f"front ignoré | angle={angle:.2f}° ecart={ecart:+.2f}° (hors ±{SWITCH_WINDOW_DEG}°)"
+                )
+            elif time_since_last_calib < SWITCH_DEBOUNCE_SEC:
                 logger.info(
                     f"⏭️  Rebond ignoré (délai={time_since_last_calib:.2f}s < {SWITCH_DEBOUNCE_SEC}s)"
                 )

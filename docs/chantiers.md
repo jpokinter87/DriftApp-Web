@@ -283,6 +283,11 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   2,2 kΩ → anode 1, noir → cathode 2 ; collecteur 4 → broche 13, émetteur 3 → broche 14,
   10 kΩ broches 13-17 conservée) : masses séparées, niveau bas ≈ 0,2 V, ≈ 4 mA dans la
   LED. Aucun changement de code. Schéma mis à jour : `docs/schema_capteur_45_E3Z-D61.pdf`.
+- **22/11, faux positifs** : idée de Serge, ne plus écouter le capteur hors calibration et
+  parking. Livré en 6.32.1 sous forme de fenêtre : une fois calibré, un front à plus de ±3°
+  de 45° est ignoré et journalisé (`front ignoré | angle=… ecart=…`). À vérifier dans le
+  zip : pas de `front ignoré` pendant les passages réels sur la cible ; les éventuels
+  `front ignoré` ailleurs disent où le capteur voit de faux positifs.
 - **Prochaine étape** : Serge se procure un PC817 et une 2,2 kΩ, monte selon le schéma,
   vérifie l'isolement (aucune continuité entre les fils du capteur et les broches
   13/14/17), puis broche 13 ↔ 14 : ≈ 3,3 V sans cible, < 0,4 V cible devant (ou

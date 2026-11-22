@@ -115,3 +115,56 @@ def test_switch_recalage_logs_source_switch(daemon_module, caplog, monkeypatch):
 
     assert angle == daemon_module.SWITCH_CALIB_ANGLE
     assert "recalage | source=switch avant=43.20° ecart=+1.80°" in caplog.text
+
+
+# Fenêtre de ±3° autour de 45° (22/11) : une fois calibré, un front loin de 45° est un
+# faux positif du capteur optique, pas un passage sur la cible.
+
+
+@pytest.fixture
+def daemon_calibre(daemon_module, monkeypatch):
+    monkeypatch.setattr(daemon_module, "open_header_gpiochip", lambda _lgpio: (15, 7))
+    daemon = daemon_module.EMS22Daemon()
+    daemon.handle_request("CALIB")
+    daemon.apply_pending_forced_calibration(45.0)
+    daemon.last_calibration_time = 0  # hors anti-rebond
+    daemon.switch_last_state = 1
+    daemon_module.lgpio.gpio_read.return_value = 0  # front descendant
+    return daemon
+
+
+def test_front_loin_de_45_ignore_une_fois_calibre(daemon_calibre, daemon_module, caplog):
+    horodatage = daemon_calibre.last_calibration_at
+    with caplog.at_level("INFO", logger=daemon_module.logger.name):
+        angle = daemon_calibre.process_switch(120.0)
+
+    assert angle == 120.0
+    assert daemon_calibre.last_calibration_at == horodatage
+    assert "front ignoré | angle=120.00°" in caplog.text
+    assert "recalage | source=switch" not in caplog.text
+
+
+@pytest.mark.parametrize("angle", [43.2, 47.9])
+def test_front_dans_la_fenetre_recale(daemon_calibre, daemon_module, angle):
+    assert daemon_calibre.process_switch(angle) == daemon_module.SWITCH_CALIB_ANGLE
+
+
+def test_front_juste_hors_fenetre_ignore(daemon_calibre):
+    assert daemon_calibre.process_switch(48.5) == 48.5
+
+
+def test_front_accepte_partout_tant_que_non_calibre(daemon_module, monkeypatch):
+    monkeypatch.setattr(daemon_module, "open_header_gpiochip", lambda _lgpio: (15, 7))
+    daemon = daemon_module.EMS22Daemon()
+    daemon.switch_last_state = 1
+    daemon_module.lgpio.gpio_read.return_value = 0
+
+    assert daemon.process_switch(200.0) == daemon_module.SWITCH_CALIB_ANGLE
+    assert daemon.calibrated is True
+
+
+def test_forcer_45_hors_fenetre_toujours_possible(daemon_calibre, daemon_module):
+    daemon_calibre.handle_request("CALIB")
+    assert (
+        daemon_calibre.apply_pending_forced_calibration(120.0) == daemon_module.SWITCH_CALIB_ANGLE
+    )
