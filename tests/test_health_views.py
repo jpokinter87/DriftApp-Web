@@ -401,7 +401,10 @@ class TestCheckForUpdatesLogic:
 class TestCheckUpdate:
     def test_check_update_success(self, api_client, health_ipc):
         mock_result = {"update_available": False, "local_version": "5.4.0"}
-        with patch("web.health.update_checker.check_for_updates", return_value=mock_result):
+        # La vue routée est health.views (app "health") : son import relatif charge
+        # health.update_checker, pas web.health.update_checker. Patcher l'autre nom
+        # laissait passer un vrai git fetch, rouge en CI dès qu'un push suivait.
+        with patch("health.update_checker.check_for_updates", return_value=mock_result):
             response = api_client.get("/api/health/update/check/")
             assert response.status_code == 200
             assert response.data["update_available"] is False
