@@ -15,6 +15,7 @@ urlpatterns = [
     path("ipc/", views.ipc_status, name="ipc_status"),
     path("diagnostic/", views.diagnostic, name="diagnostic_api"),
     path("config_status/", views.config_status_view, name="config_status"),
+    path("hardware_check/", views.hardware_check, name="hardware_check"),
     # Endpoints de mise à jour
     path("update/check/", views.check_update, name="update_check"),
     path("update/apply/", views.apply_update, name="update_apply"),

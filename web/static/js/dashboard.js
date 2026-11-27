@@ -469,6 +469,58 @@ async function refreshConfigBanner() {
     } catch (e) { /* silencieux */ }
 }
 
+// Bandeau contrôle du matériel (27/11) : filet après une mise à jour du système du Pi.
+// Vérifié au chargement ; en panne, revérifié toutes les 30 s (un démon encore en
+// démarrage ne laisse pas un faux rouge). Panne = rouge non fermable ; changement du
+// système sans panne = orange, fermable pour cet événement.
+let hardwareBannerLogged = '';
+async function refreshHardwareBanner() {
+    let data;
+    try {
+        const resp = await fetch('/api/health/hardware_check/');
+        data = await resp.json();
+    } catch (e) {
+        return;
+    }
+    const banner = document.getElementById('hardware-banner');
+    const msg = document.getElementById('hardware-banner-msg');
+    const closeBtn = document.getElementById('hardware-banner-close');
+    if (!banner || !msg) return;
+
+    if (data.message && data.message !== hardwareBannerLogged) {
+        hardwareBannerLogged = data.message;
+        log(data.message, data.etat === 'panne' ? 'error' : 'warning');
+    }
+    if (data.etat === 'panne') {
+        msg.textContent = data.message;
+        banner.classList.add('is-error');
+        if (closeBtn) closeBtn.style.display = 'none';
+        banner.style.display = 'flex';
+        window.scrollTo({ top: 0 });
+        setTimeout(refreshHardwareBanner, 30000);
+        return;
+    }
+    if (data.etat === 'changement') {
+        let dismissed = null;
+        try { dismissed = localStorage.getItem('hardwareBannerDismissed'); } catch (e) { /* */ }
+        if (dismissed !== data.evenement_id) {
+            msg.textContent = data.message;
+            banner.classList.remove('is-error');
+            if (closeBtn) {
+                closeBtn.style.display = '';
+                closeBtn.onclick = () => {
+                    try { localStorage.setItem('hardwareBannerDismissed', data.evenement_id); } catch (e) { /* */ }
+                    banner.style.display = 'none';
+                };
+            }
+            banner.style.display = 'flex';
+            window.scrollTo({ top: 0 });
+            return;
+        }
+    }
+    banner.style.display = 'none';
+}
+
 // Initialisation
 document.addEventListener('DOMContentLoaded', () => {
     try {
@@ -478,6 +530,7 @@ document.addEventListener('DOMContentLoaded', () => {
         initCompass();
         startPolling();
         refreshConfigBanner();
+        refreshHardwareBanner();
         log('Interface initialisée');
     } catch (e) {
         console.error('Erreur initialisation:', e);

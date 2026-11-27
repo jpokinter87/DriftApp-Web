@@ -178,6 +178,34 @@
     </div>
 </section>
 
+<!-- ═══ Section Contrôle du matériel (27/11) ═══
+     Empreinte relevée par /api/health/hardware_check/ et comparée à la dernière
+     connue bonne : filet après une mise à jour du système du Pi. -->
+<section class="panel panel-astro mb-4" id="hardware-check"
+         x-data="{ hw: null,
+                   lignes: [['encodeur', 'Encodeur'], ['capteur_45', 'Capteur 45°'], ['pico', 'Pico (moteur)']],
+                   async init() { try { this.hw = await (await fetch('/api/health/hardware_check/')).json(); } catch (e) { this.hw = { etat: 'erreur', message: 'Contrôle impossible' }; } } }">
+    <h2 class="section-title section-title-fire mb-3">Contrôle du matériel</h2>
+    <p class="text-sm text-obs-text-muted" x-show="hw && hw.etat === 'inactif'">Inactif hors Raspberry Pi (simulation).</p>
+    <p class="text-sm mb-2" x-show="hw && hw.message" x-text="hw && hw.message"
+       :class="hw && hw.etat === 'panne' ? 'text-accent-red' : 'text-accent-amber'"></p>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3" x-show="hw && hw.empreinte">
+        <div class="bg-obs-dark rounded-button border border-obs-border p-3 font-mono text-xs">
+            <div class="flex justify-between py-1"><span class="text-obs-text-muted">Noyau</span>
+                <span x-text="hw?.empreinte?.noyau ?? '—'"></span></div>
+            <div class="flex justify-between py-1"><span class="text-obs-text-muted">Contrôleur GPIO</span>
+                <span x-text="hw?.empreinte?.controleur_gpio ?? '—'"></span></div>
+        </div>
+        <div class="bg-obs-dark rounded-button border border-obs-border p-3 font-mono text-xs">
+            <template x-for="[cle, nom] in lignes" :key="cle">
+                <div class="flex justify-between py-1"><span class="text-obs-text-muted" x-text="nom"></span>
+                    <span x-text="hw?.empreinte?.[cle] === true ? '✓ répond' : hw?.empreinte?.[cle] === false ? '✗ ne répond pas' : '—'"
+                          :class="hw?.empreinte?.[cle] === true ? 'text-accent-green' : hw?.empreinte?.[cle] === false ? 'text-accent-red' : 'text-obs-text-muted'"></span></div>
+            </template>
+        </div>
+    </div>
+</section>
+
 <!-- ═══ Section Fichiers IPC ═══ -->
 <section class="panel panel-astro mb-4">
     <h2 class="section-title section-title-fire mb-3">Fichiers IPC (temps réel)</h2>

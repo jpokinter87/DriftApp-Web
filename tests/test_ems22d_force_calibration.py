@@ -168,3 +168,35 @@ def test_forcer_45_hors_fenetre_toujours_possible(daemon_calibre, daemon_module)
     assert (
         daemon_calibre.apply_pending_forced_calibration(120.0) == daemon_module.SWITCH_CALIB_ANGLE
     )
+
+
+# Contrôle du matériel au démarrage (27/11) : le démon dit quel contrôleur GPIO il a ouvert.
+
+
+def test_publie_le_controleur_gpio(daemon_module, monkeypatch, tmp_path):
+    monkeypatch.setattr(daemon_module, "open_header_gpiochip", lambda _lgpio: (15, 7))
+    monkeypatch.setattr(daemon_module, "JSON_OUT", tmp_path / "ems22.json")
+    monkeypatch.setattr(daemon_module, "WRITE_TMP", tmp_path / "ems22.tmp")
+    daemon = daemon_module.EMS22Daemon()
+
+    daemon.publish(45.0, 500)
+
+    import json
+
+    assert json.loads((tmp_path / "ems22.json").read_text())["gpio_chip"] == "gpiochip15"
+
+
+def test_publie_gpio_null_sans_controleur(daemon_module, monkeypatch, tmp_path):
+    def introuvable(_lgpio):
+        raise RuntimeError("contrôleur GPIO introuvable")
+
+    monkeypatch.setattr(daemon_module, "open_header_gpiochip", introuvable)
+    monkeypatch.setattr(daemon_module, "JSON_OUT", tmp_path / "ems22.json")
+    monkeypatch.setattr(daemon_module, "WRITE_TMP", tmp_path / "ems22.tmp")
+    daemon = daemon_module.EMS22Daemon()
+
+    daemon.publish(45.0, 500)
+
+    import json
+
+    assert json.loads((tmp_path / "ems22.json").read_text())["gpio_chip"] is None

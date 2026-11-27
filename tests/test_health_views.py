@@ -648,3 +648,48 @@ class TestShutdownPi:
         assert response.status_code == 500
         assert response.data["success"] is False
         assert "Raspberry Pi" in response.data["error"]
+
+
+# =============================================================================
+# Contrôle du matériel au démarrage (27/11)
+# =============================================================================
+
+
+class TestHardwareCheck:
+    @pytest.fixture
+    def pi(self, tmp_path, monkeypatch, health_ipc):
+        from django.conf import settings
+
+        port = tmp_path / "ttyACM0"
+        port.touch()
+        config = tmp_path / "config.json"
+        config.write_text(json.dumps({"motor_driver": {"serial": {"port": str(port)}}}))
+        monkeypatch.setattr(settings, "DRIFTAPP_CONFIG", config)
+        (tmp_path / "ems22_position.json").write_text(
+            json.dumps({"ts": time.time(), "status": "OK", "gpio_chip": "gpiochip15"})
+        )
+        monkeypatch.setattr(
+            "core.hardware.hardware_detector.HardwareDetector.is_raspberry_pi",
+            staticmethod(lambda: True),
+        )
+        return tmp_path
+
+    def test_hors_pi_inactif(self, api_client, monkeypatch):
+        monkeypatch.setattr(
+            "core.hardware.hardware_detector.HardwareDetector.is_raspberry_pi",
+            staticmethod(lambda: False),
+        )
+        response = api_client.get("/api/health/hardware_check/")
+        assert response.status_code == 200
+        assert response.json()["etat"] == "inactif"
+
+    def test_sur_pi_reference_puis_panne(self, api_client, pi):
+        r = api_client.get("/api/health/hardware_check/").json()
+        assert r["etat"] == "ok"
+        assert r["empreinte"]["capteur_45"] is True
+        assert (pi / "hardware_reference.json").exists()
+
+        (pi / "ttyACM0").unlink()
+        r = api_client.get("/api/health/hardware_check/").json()
+        assert r["etat"] == "panne"
+        assert r["pannes"] == ["pico"]

@@ -118,6 +118,16 @@
           aria-label="Fermer ce message">&times;</button>
 </div>
 
+<!-- ═══ Bandeau contrôle du matériel (27/11) ═══
+     /api/health/hardware_check/ : rouge (non fermable) si un élément qui marchait ne
+     répond plus, orange (fermable) après une mise à jour du système sans panne.
+     Vanilla JS (refreshHardwareBanner). -->
+<div id="hardware-banner" class="config-banner" style="display:none;" role="status" aria-live="polite">
+  <span id="hardware-banner-msg" class="flex-1"></span>
+  <button id="hardware-banner-close" type="button" class="config-banner-close"
+          aria-label="Fermer ce message">&times;</button>
+</div>
+
 <!-- ═══ Main 2-Column Grid ═══ -->
 <div x-data class="dashboard-grid grid grid-cols-1 lg:grid-cols-[350px_1fr] gap-4 mb-4">
 

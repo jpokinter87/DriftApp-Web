@@ -375,6 +375,43 @@ def config_status_view(request):
 
 
 @api_view(["GET"])
+def hardware_check(request):
+    """Contrôle du matériel au démarrage (27/11), affiché par le dashboard.
+
+    Compare l'empreinte du matériel (noyau, contrôleur GPIO, encodeur, capteur 45°,
+    Pico) à la dernière connue bonne : filet après une mise à jour du système du Pi.
+    Hors Raspberry Pi (dev) : `etat = "inactif"`, rien n'est lu ni écrit.
+    """
+    import os
+
+    from core.hardware.hardware_detector import HardwareDetector
+    from core.hardware.hardware_fingerprint import verifier
+
+    if not HardwareDetector.is_raspberry_pi():
+        return Response({"etat": "inactif"})
+
+    try:
+        ems22 = json.loads(Path(settings.MOTOR_SERVICE_IPC["ENCODER_FILE"]).read_text())
+    except (OSError, ValueError):
+        ems22 = None
+    try:
+        config = json.loads(Path(settings.DRIFTAPP_CONFIG).read_text())
+        pico_port = config.get("motor_driver", {}).get("serial", {}).get("port")
+    except (OSError, ValueError, AttributeError):
+        pico_port = None
+
+    ref_path = Path(settings.DRIFTAPP_CONFIG).parent / "hardware_reference.json"
+    try:
+        result = verifier(ems22, pico_port, os.uname().release, time.time(), ref_path)
+    except OSError as e:
+        logger.exception("Contrôle du matériel impossible")
+        return Response({"etat": "erreur", "message": f"Contrôle du matériel impossible : {e}"})
+    if result["etat"] != "ok":
+        logger.warning(f"hardware_check | {result['etat']} | {result['message']}")
+    return Response(result)
+
+
+@api_view(["GET"])
 def check_update(request):
     """
     Vérifie si une mise à jour est disponible.

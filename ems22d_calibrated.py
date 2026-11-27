@@ -134,6 +134,8 @@ class EMS22Daemon:
         # le microswitch (terrain 21/10, contrôleurs GPIO renumérotés).
         self.hchip = None
         self.switch_last_state = 1
+        # Publié pour le contrôle du matériel au démarrage (27/11) : null = pas de GPIO.
+        self.gpio_chip: Optional[str] = None
         try:
             chip, self.hchip = open_header_gpiochip(lgpio)
             lgpio.gpio_claim_input(self.hchip, SWITCH_GPIO, lgpio.SET_PULL_UP)
@@ -143,6 +145,7 @@ class EMS22Daemon:
                 f"Switch GPIO {SWITCH_GPIO} (gpiochip{chip}) configuré (pull-up) - "
                 f"état initial : {self.switch_last_state}"
             )
+            self.gpio_chip = f"gpiochip{chip}"
         except Exception as e:
             if self.hchip is not None:
                 lgpio.gpiochip_close(self.hchip)
@@ -326,6 +329,7 @@ class EMS22Daemon:
             "status": status,
             "calibrated": self.calibrated,
             "last_calibration_at": self.last_calibration_at,
+            "gpio_chip": self.gpio_chip,
         }
         try:
             WRITE_TMP.write_text(json.dumps(payload))

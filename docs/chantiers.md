@@ -230,6 +230,21 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   `logs/web/django_*.log` doit montrer « Dépôt git réparé » et la MAJ être proposée.
 - **Réf.** : `docs/superpowers/specs/2026-11-22-maj-verification-robuste.md`.
 
+### Contrôle du matériel au démarrage (6.33.0)
+- **Ouvert le** 27/11/2026, livré en 6.33.0 : filet après une mise à jour du Raspberry Pi
+  OS (Serge n'ose plus les lancer depuis la panne GPIO du 20/10). Empreinte (noyau,
+  contrôleur GPIO publié par `ems22d`, encodeur, capteur 45°, Pico) comparée à la dernière
+  connue bonne (`data/hardware_reference.json`) : bandeau rouge non fermable si un élément
+  qui marchait ne répond plus (revérifié toutes les 30 s), orange fermable 24 h si le
+  système a changé et que tout répond. Section « Contrôle du matériel » sur la page Système.
+- **État** : vérifié en dev avec un faux Pi (panne : encodeur et Pico ; changement de noyau).
+  Message à Serge (deux sortes de mises à jour, consigne « de jour, puis redémarrer »).
+- **Prochaine étape** : après la MAJ 6.33.0, la page Système doit montrer noyau,
+  `gpiochip15` (Pi 5) et trois ✓ ; au premier redémarrage après une mise à jour système,
+  bandeau orange attendu. Un faux rouge au démarrage (démon pas encore prêt) doit
+  disparaître seul en 30 s.
+- **Réf.** : `docs/superpowers/specs/2026-11-27-controle-materiel-demarrage.md`.
+
 ## En attente d'un événement
 
 ### Capteur 45° : remplacement du microswitch par un capteur optique ou inductif
