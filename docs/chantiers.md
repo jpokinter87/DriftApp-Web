@@ -61,6 +61,14 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   `poll_stalled` suivi d'une course réussie à la relance suivante en < 1 s).
   Inspection de la transmission (pignon, accouplement, vis sur l'axe) demandée à Serge le
   07/11 avec l'annonce de la 6.31.5 : photo attendue.
+- **27/11, 17:31 (gel, zip `logs/terrain/2026-11-27.zip`)** : 1er vrai `poll_stalled`.
+  À l'ouverture, butée « fermé » encore enfoncée 5 s après `motor_on` → moteur et 24 V
+  coupés, message « Bloqué » affiché (capture `logs/terrain/2026-11-27/`). Relance de
+  Serge à 17:34 : butée libérée en 0,24 s, course **24,6 s** (normale : 24,6–25,5 s),
+  donc le cimier n'avait pas bougé au 1er essai : vrai blocage, pas une coupure à tort.
+  L'arrêt anticipé est **validé** (5 s au lieu de 26 s à vide). Même tableau que le
+  06/11 : transmission qui patine ou collée par le gel. Demandé à Serge : moteur entendu
+  au 1er essai ? photo de la transmission ?
 
 ### Revue critique du 15/10 (6.21.3 → 6.21.7)
 - **État** : tout est livré : suivi en UTC (changement d'heure du 25/10), STOP pendant un
@@ -209,7 +217,10 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   Lune/planètes recalculées pendant le suivi, erreur SPI de l'encodeur plus prise pour 0°,
   option `legacy` de `switch_reader.api` retirée, suivi non bloqué par la calibration,
   Django en `--noreload`, prochains horaires cimier recalculés au quart d'heure.
-- **État** : 1860 tests verts, bandeau vu en dev (Chrome headless). Rien vu sur le Pi.
+- **État** : 1860 tests verts, bandeau vu en dev (Chrome headless).
+  **Validé 26–27/11** : lectures pluie toutes les 5 s (2264 écarts de 5 s, 122 de 6 s
+  sur 20:45 → 00:10 ; seuls trous de 30 s pendant les cycles cimier), plus de trou de
+  9-10 s par minute.
 - **Prochaine étape** : après la MàJ, dans le zip de nuit : `driftapp_web` en un seul
   processus (`ps`), lectures pluie toutes les 5 s sans trou de 9-10 s chaque minute
   (`rain_read` dans `logs/cimier/`), compte à rebours ouverture/fermeture toujours juste.
@@ -244,6 +255,16 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   bandeau orange attendu. Un faux rouge au démarrage (démon pas encore prêt) doit
   disparaître seul en 30 s.
 - **Réf.** : `docs/superpowers/specs/2026-11-27-controle-materiel-demarrage.md`.
+
+### Position réelle dans la fenêtre « GOTO initial » (6.33.2)
+- **Ouvert le** 27/11/2026. Serge : l'affichage du déplacement est toujours très en
+  retard (GOTO vers 172°, fenêtre à 114° quand c'était fini). Cause : la fenêtre
+  estimait la position à 51°/min fixes, constante d'avant la haute vitesse des grands
+  déplacements (6.18.0, `fast_delay_us=120`) ; réel du 27/11 : +127° en 86 s.
+  6.33.2 : position lue par l'encodeur, progression bornée (un recul de l'encodeur
+  au départ ne fait plus sauter la barre à 100 %).
+- **Prochaine étape** : au prochain démarrage de suivi avec un grand GOTO, la fenêtre
+  doit suivre l'angle ENC du cartouche et finir près de la cible. Puis clore.
 
 ## En attente d'un événement
 
@@ -418,6 +439,12 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   mouillure (capteur hors tension, lu « sec »). Nuit du 2 au 3/11, Pi allumé : sec de
   bout en bout (dernière lecture avant le trou de 10:24). Serge a collé l'ancienne plaque
   chauffante contre le réseau de détection (3/11).
+- **26–27/11** : sec toute la nuit (20:44 → 00:08), puis le Pi s'éteint sans passer par
+  le dashboard (dernière ligne 00:08:30). Redémarrage 08:24, `dry → wet` à 08:25:50
+  (86 s après), mouillé jusqu'à l'extinction de 08:37. Test de Serge (il dit que le
+  détecteur « fonctionne parfaitement ») ou rosée du capteur resté hors tension la nuit
+  (schéma du 31/10) : à lui demander. Protection pluie **désarmée** toute la nuit
+  (`armed=False`) : le détecteur lit mais ne commande rien.
 - **Reste à valider** : détection sous vraie pluie (et pluie fine), plus de « wet » au
   démarrage du matin avec la plaque chauffante, puis clore.
 

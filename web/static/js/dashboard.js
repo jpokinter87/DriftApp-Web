@@ -300,10 +300,6 @@ let timerTotal = 60;  // Valeur par défaut, sera mise à jour selon le mode
 // GOTO Modal state
 let gotoModalVisible = false;
 let gotoStartPosition = null;
-let gotoStartTime = null;  // Timestamp du début du GOTO pour calcul position estimée
-
-// Vitesse CONTINUOUS en degrés/seconde (51°/min selon config.json ajusté 30/12/2025)
-const CONTINUOUS_SPEED_DEG_PER_SEC = 51.0 / 60;  // ~0.85°/s
 
 // Éléments DOM
 const elements = {
@@ -992,7 +988,6 @@ function showGotoModal(objectName, startPos, targetPos, currentPos, delta) {
 
     // Mémoriser la position de départ et le timestamp pour le calcul de position estimée
     gotoStartPosition = startPos;
-    gotoStartTime = Date.now();
 
     // Mettre à jour le contenu
     if (elements.gotoModalObjectName) {
@@ -1103,7 +1098,6 @@ function hideGotoModal() {
     Alpine.store('dashboard').gotoModalVisible = false;
     gotoModalVisible = false;
     gotoStartPosition = null;
-    gotoStartTime = null;
 }
 
 function updateGotoChevrons(delta) {
@@ -1141,23 +1135,12 @@ function updateGotoModalPosition(currentPos, startPos, targetPos) {
     }
     
     const totalDistance = Math.abs(delta);
-    let traveled;
-    
-    if (delta >= 0) {
-        // Sens horaire : currentPos augmente de startPos vers targetPos
-        traveled = currentPos - startPos;
-        // Gérer le wrap si on traverse 0°
-        if (traveled < 0) traveled += 360;
-        // Ne pas dépasser la distance totale
-        if (traveled > totalDistance) traveled = totalDistance;
-    } else {
-        // Sens anti-horaire : currentPos diminue de startPos vers targetPos
-        traveled = startPos - currentPos;
-        // Gérer le wrap si on traverse 0°
-        if (traveled < 0) traveled += 360;
-        // Ne pas dépasser la distance totale
-        if (traveled > totalDistance) traveled = totalDistance;
-    }
+
+    // Chemin parcouru depuis le départ, signé dans ]-180, 180] (traverse 0°/360°),
+    // compté dans le sens du GOTO et borné à [0, total] : un léger recul de
+    // l'encodeur au départ ne doit pas faire sauter la barre à 100 %.
+    const moved = ((currentPos - startPos) % 360 + 540) % 360 - 180;
+    const traveled = Math.min(totalDistance, Math.max(0, delta >= 0 ? moved : -moved));
 
     // Calculer le pourcentage (plafonné à 100%)
     const progress = Math.min(100, (traveled / totalDistance) * 100);
@@ -2184,9 +2167,9 @@ function updatePositionDisplay(encoder, motor) {
     }
 }
 
-// Mise à jour de la modal GOTO
-// IMPORTANT: Utilise une position CALCULÉE à partir de la vitesse CONTINUOUS
-// pour éviter toute lecture d'encodeur qui pourrait causer des micro-coupures moteur
+// Mise à jour de la modal GOTO : position réelle lue par l'encodeur (6.33.2).
+// L'ancienne estimation à vitesse fixe (51°/min) datait d'avant la haute vitesse
+// des grands déplacements (6.18.0) : l'affichage retardait de moitié.
 function updateGotoModal(motor, encoder) {
     const isInitializing = motor.status === 'initializing' && motor.tracking_object;
     const gotoInfo = motor.goto_info;
@@ -2202,51 +2185,18 @@ function updateGotoModal(motor, encoder) {
                 gotoInfo.delta
             );
         } else {
-            // Calculer la position ESTIMÉE à partir du temps écoulé et de la vitesse CONTINUOUS
-            // Cela évite de lire l'encodeur pendant le GOTO (pas de micro-coupures)
-            const estimatedPos = calculateEstimatedPosition(
-                gotoStartPosition || gotoInfo.current_position,
-                gotoInfo.delta,
-                gotoStartTime
-            );
-
-            // Mise à jour en temps réel avec la position calculée
+            const startPos = gotoStartPosition ?? gotoInfo.current_position;
+            const encoderOk = encoder && !encoder.error && typeof encoder.angle === 'number';
             updateGotoModalPosition(
-                estimatedPos,
-                gotoStartPosition || gotoInfo.current_position,
+                encoderOk ? encoder.angle : startPos,
+                startPos,
                 gotoInfo.target_position
             );
-            // Mettre à jour aussi l'affichage de la position
-            if (elements.gotoModalCurrentPos) {
-                elements.gotoModalCurrentPos.textContent = `${estimatedPos.toFixed(1)}°`;
-            }
         }
     } else if (gotoModalVisible) {
         // Le GOTO est terminé, fermer la modal
         hideGotoModal();
     }
-}
-
-// Calcule la position estimée basée sur la vitesse CONTINUOUS (~41°/min)
-// Aucune lecture d'encodeur - calcul purement basé sur le temps écoulé
-function calculateEstimatedPosition(startPos, delta, startTime) {
-    if (!startTime) return startPos;
-
-    const elapsedSeconds = (Date.now() - startTime) / 1000;
-    const distanceTraveled = CONTINUOUS_SPEED_DEG_PER_SEC * elapsedSeconds;
-
-    // Ne pas dépasser la distance totale du GOTO
-    const totalDistance = Math.abs(delta);
-    const clampedDistance = Math.min(distanceTraveled, totalDistance);
-
-    // Calculer la position estimée en tenant compte de la direction
-    const direction = delta >= 0 ? 1 : -1;
-    let estimatedPos = startPos + (direction * clampedDistance);
-
-    // Normaliser entre 0 et 360
-    estimatedPos = ((estimatedPos % 360) + 360) % 360;
-
-    return estimatedPos;
 }
 
 // Grise/réactive les boutons de déplacement manuel + GOTO angulaire.
