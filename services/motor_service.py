@@ -189,9 +189,14 @@ class MotorService:
     # (ex: flip méridien 134° ≈ 100s en mode CONTINUOUS).
     WATCHDOG_INTERVAL = 10.0
 
+    # Au repos, le statut IPC est réécrit au moins à cette cadence : la page Système
+    # juge le service « périmé » si motor_status.json a plus de 10 s.
+    STATUS_REFRESH_INTERVAL = 3.0
+
     def __init__(self):
         """Initialise le service moteur."""
         self.running = False
+        self._last_status_write = 0.0
         self._watchdog_thread = None
 
         # Initialiser le notifier systemd (si disponible)
@@ -547,6 +552,12 @@ class MotorService:
         if status is None:
             status = self.current_status
         self.ipc.write_status(status)
+        self._last_status_write = time.time()
+
+    def _refresh_status_if_quiet(self, now: float):
+        """Réécrit le statut si rien ne l'a fait depuis STATUS_REFRESH_INTERVAL."""
+        if now - self._last_status_write >= self.STATUS_REFRESH_INTERVAL:
+            self._write_status()
 
     def _add_tracking_log(self, message: str, log_type: str = "info"):
         """Ajoute un log de suivi pour l'interface web."""
@@ -793,6 +804,8 @@ class MotorService:
                 if now - last_recal_check >= 1.0:
                     self._check_live_recalibration()
                     last_recal_check = now
+
+                self._refresh_status_if_quiet(now)
 
                 # Heartbeat toutes les 10 secondes
                 if now - last_heartbeat_time >= self.WATCHDOG_INTERVAL:

@@ -791,3 +791,32 @@ class TestArretDuServiceStoppeLeMoteur:
             motor_service.cleanup()
 
         assert ordre == ["continu", "stop", "nettoyer"]
+
+
+class TestStatutRafraichiAuRepos:
+    """Au repos, le statut doit être réécrit régulièrement : sinon la page Système
+    affiche « PÉRIMÉ » (fichier > 10 s) alors que le service tourne."""
+
+    def test_reecrit_le_statut_apres_un_silence(self, motor_service):
+        motor_service.ipc = MagicMock()
+        motor_service._write_status()
+        motor_service.ipc.write_status.reset_mock()
+
+        motor_service._refresh_status_if_quiet(
+            time.time() + motor_service.STATUS_REFRESH_INTERVAL + 0.1
+        )
+
+        motor_service.ipc.write_status.assert_called_once()
+
+    def test_n_ecrit_pas_si_le_statut_est_recent(self, motor_service):
+        motor_service.ipc = MagicMock()
+        motor_service._write_status()
+        motor_service.ipc.write_status.reset_mock()
+
+        motor_service._refresh_status_if_quiet(time.time())
+
+        motor_service.ipc.write_status.assert_not_called()
+
+    def test_intervalle_sous_le_seuil_de_la_page_systeme(self, motor_service):
+        # STALE_THRESHOLD_SEC = 10 s dans web/health/views.py : marge d'un facteur 2.
+        assert motor_service.STATUS_REFRESH_INTERVAL < 5.0
