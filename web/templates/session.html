@@ -134,6 +134,19 @@
     background: rgba(212, 160, 85, 0.1);
 }
 
+/* Suppression en deux appuis (écran tactile : ni survol, ni boîte du navigateur,
+   blanche hors du filtre nuit — audit m3). */
+.btn-delete {
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: var(--radius-button);
+}
+.btn-delete.armed {
+    color: var(--color-accent-red);
+    border: 1px solid var(--color-accent-red);
+    padding: 0 0.5rem;
+}
+
 /* ── Session status dot ── */
 .session-status-dot {
     width: 8px;

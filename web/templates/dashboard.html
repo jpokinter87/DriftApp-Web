@@ -554,7 +554,7 @@
     <h2 class="section-title section-title-fire mb-3">Journal</h2>
     <div id="logs" class="log-container">
         <template x-for="(entry, index) in $store.dashboard.logs" :key="index">
-            <div class="log-entry" :class="entry.type"
+            <div class="log-entry" :class="'log-entry-' + entry.type"
                  x-text="'[' + entry.time + '] ' + entry.message"></div>
         </template>
     </div>

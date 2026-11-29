@@ -188,6 +188,13 @@ html[data-theme="night"] .btn-danger:hover:not(:disabled) {
     background: var(--color-accent-red-dim);
 }
 
+/* Filtre rouge : un texte blanc ou ambre sur aplat rouge/orange devient rouge sur
+   rouge (contraste 1:1, audit m3). Texte noir sur ces aplats. */
+html[data-theme="night"] .cfg-modal-confirm,
+html[data-theme="night"] .btn-primary.flash-success {
+    color: #000 !important;
+}
+
 /* Éteindre le Pi : toujours affiché, donc contour (un aplat éblouirait, et le
    filtre rendrait son texte blanc rouge sur rouge). */
 html[data-theme="night"] .btn-shutdown {

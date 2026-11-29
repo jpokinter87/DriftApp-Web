@@ -605,7 +605,7 @@ function displayHistory(sessions) {
                 <div class="flex items-center justify-between">
                     <span class="font-mono text-sm text-accent-amber font-medium">${session.object_name || '--'}</span>
                     <span class="flex items-center gap-2">
-                        <button class="btn-delete text-obs-text-muted hover:text-accent-red transition-colors cursor-pointer text-sm" data-session-id="${session.session_id}" title="Supprimer">&#x1F5D1;</button>
+                        <button class="btn-delete text-obs-text-muted hover:text-accent-red transition-colors cursor-pointer text-sm" data-session-id="${session.session_id}" aria-label="Supprimer la session">&#x1F5D1;</button>
                         <span class="text-xs text-obs-text-muted font-mono">${dateStr} ${timeStr}</span>
                     </span>
                 </div>
@@ -636,17 +636,27 @@ function displayHistory(sessions) {
     container.querySelectorAll('.btn-delete').forEach(btn => {
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
-            const sessionId = btn.dataset.sessionId;
-            deleteSession(sessionId);
+            // Premier appui : le bouton demande confirmation ; second appui
+            // dans les 4 s : suppression.
+            if (!btn.classList.contains('armed')) {
+                btn.classList.add('armed');
+                btn.textContent = 'Supprimer ?';
+                setTimeout(() => {
+                    btn.classList.remove('armed');
+                    btn.innerHTML = '&#x1F5D1;';
+                }, 4000);
+                return;
+            }
+            deleteSession(btn.dataset.sessionId, btn);
         });
     });
 }
 
-async function deleteSession(sessionId) {
-    if (!confirm('Supprimer cette session ?')) {
-        return;
-    }
-
+async function deleteSession(sessionId, btn) {
+    const signalerEchec = (texte) => {
+        btn.classList.add('armed');
+        btn.textContent = texte;
+    };
     try {
         const response = await fetch(`${CONFIG.API_BASE}/delete/${sessionId}/`, {
             method: 'DELETE'
@@ -657,11 +667,11 @@ async function deleteSession(sessionId) {
             state.historyLoaded = false;
             loadHistory();
         } else {
-            alert('Erreur lors de la suppression');
+            signalerEchec('Échec');
         }
     } catch (error) {
         console.error('Erreur suppression:', error);
-        alert('Erreur de connexion');
+        signalerEchec('Hors ligne');
     }
 }
 
