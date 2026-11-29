@@ -1466,7 +1466,9 @@ async function ensureCimierOpenForTracking() {
 
     // Cycle déjà en cours ou cooldown post-cycle : pas de POST (le service
     // est déjà occupé, un POST supplémentaire serait ignoré ou rejeté).
-    if (cimierState === 'cycle' || cimierState === 'cooldown') {
+    // État brut : displayedCimierState() traduit 'cycle' en 'opening'/'closing'
+    // et 'cooldown' en état des butées (audit M9).
+    if (cimier?.state === 'cycle' || cimier?.state === 'cooldown') {
         log(`Cimier ${cimierState} — tracking lancé en parallèle`, 'info');
         return true;
     }
