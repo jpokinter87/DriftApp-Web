@@ -19,17 +19,19 @@ jobs:
         with:
           version: "latest"
 
+      # --frozen comme la mise à jour du Pi (scripts/update_driftapp.sh) :
+      # un uv.lock incompatible casse ici avant de casser l'OTA (audit I1).
       - name: Install dependencies
-        run: uv sync --extra dev
+        run: uv sync --extra dev --frozen
 
       - name: Format
-        run: uv run --extra dev ruff format --check .
+        run: uv run --extra dev --frozen ruff format --check .
 
       - name: Lint
-        run: uv run --extra dev ruff check .
+        run: uv run --extra dev --frozen ruff check .
 
-      - name: Tests
-        run: uv run --extra dev pytest tests/ --tb=short
-
-      - name: Coverage report
-        run: uv run --extra dev pytest tests/ --cov=core --cov=services --cov-report=term-missing
+      # Une seule exécution, couverture comprise (elle tournait deux fois).
+      - name: Tests et couverture
+        run: >-
+          uv run --extra dev --frozen pytest tests/ --tb=short
+          --cov=core --cov=services --cov=web --cov-report=term-missing
