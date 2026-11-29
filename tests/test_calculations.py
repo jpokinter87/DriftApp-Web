@@ -293,6 +293,15 @@ class TestRefractionAtmospherique:
 
         assert result == alt
 
+    def test_refraction_horizon_saemundsson(self, calc):
+        """Audit croisé 29/11, constat M1 : Sæmundsson (Meeus 16.4) donne ~0,48°
+        à l'horizon ; un /60 en trop dans tan() donnait +29°."""
+        assert calc._apply_refraction_correction(0.0) == pytest.approx(0.483, abs=0.02)
+        assert calc._apply_refraction_correction(1.0) - 1.0 == pytest.approx(0.362, abs=0.02)
+
+    def test_refraction_pas_de_saut_au_seuil(self, calc):
+        assert calc._apply_refraction_correction(-0.49) < 0.0
+
 
 class TestPassageMeridien:
     """Tests pour le calcul du passage au méridien."""

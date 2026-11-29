@@ -266,7 +266,7 @@ class AstronomicalCalculations:
             return altitude_deg
 
         altitude_min = max(altitude_deg, 0.0)
-        tan_term = math.tan(math.radians(altitude_min + 10.3 / 60 / (altitude_min + 5.11)))
+        tan_term = math.tan(math.radians(altitude_min + 10.3 / (altitude_min + 5.11)))
         refraction_deg = 1.02 / 60 / tan_term
 
         return altitude_deg + refraction_deg
