@@ -18,9 +18,12 @@ proprement depuis le dashboard en kiosque, et Serge ne fait pas de SSH.
   - la coupole suit ou bouge (`motor_status.status` ∈ `tracking`, `moving`,
     `initializing`, `calibrating`) ;
   - le cimier est ouvert ou en mouvement (`cimier_status.state == "cycle"`, ou butée
-    `open_switch` active, hors `state == "disabled"`).
-  Un service muet (état `unknown`) ne bloque pas : on ne doit jamais enfermer Serge, et
-  le bouton du Pi 5 reste de toute façon disponible.
+    `open_switch` active, hors `state == "disabled"`) ;
+  - le cimier n'est pas confirmé fermé : butée `closed_switch` non vraie, y compris
+    service cimier muet ou cimier bloqué à mi-course (ajout 29/11, audit croisé C5,
+    décision JP : éteint, le Pi ne protège plus de la pluie).
+  Un moteur muet (état `unknown`) ne bloque pas. Le bouton du Pi 5 reste de toute façon
+  la sortie.
 - **Confirmation** : une fenêtre explique ce qui va se passer ; en cas de refus, elle
   affiche la raison en clair (écran tactile : pas d'information au survol).
 

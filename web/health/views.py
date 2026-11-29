@@ -667,16 +667,22 @@ def restart_services(request):
 def _raison_refus_extinction() -> str:
     """Raison de refuser l'extinction, ou "" si la session est rangée.
 
-    Un service muet (état « unknown ») ne bloque pas : on ne doit jamais
-    enfermer l'utilisateur, et le bouton du Pi reste disponible.
+    Un moteur muet ne bloque pas. Le cimier, lui, doit être confirmé fermé par
+    ses butées (audit C5, décision JP du 29/11) : éteint, le Pi ne protège plus
+    de la pluie un cimier bloqué à mi-course. Le bouton du Pi reste la sortie.
     """
     if motor_client.get_motor_status().get("status") in MOTEUR_EN_ACTIVITE:
         return "La coupole suit un objet ou se déplace : arrêtez d'abord le suivi."
     cimier = cimier_client.get_status()
-    if cimier.get("state") != "disabled" and (
-        cimier.get("state") == "cycle" or cimier.get("open_switch") is True
-    ):
+    if cimier.get("state") == "disabled":
+        return ""
+    if cimier.get("state") == "cycle" or cimier.get("open_switch") is True:
         return "Le cimier est ouvert ou en mouvement : fermez-le d'abord."
+    if cimier.get("closed_switch") is not True:
+        return (
+            "Le cimier n'est pas confirmé fermé (butée « fermé » non lue) : "
+            "vérifiez-le, ou éteignez par le bouton du Pi."
+        )
     return ""
 
 

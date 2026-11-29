@@ -560,8 +560,8 @@ class TestRestartServices:
 class TestShutdownPi:
     """GET/POST /api/health/shutdown/ — bouton « Éteindre le Pi » du dashboard.
 
-    Refus tant que la session n'est pas rangée (suivi ou cimier) ; un service muet
-    ne bloque pas. Patcher `health.views` (cf. TestApplyUpdate).
+    Refus tant que la session n'est pas rangée (suivi, ou cimier non confirmé
+    fermé) ; un moteur muet ne bloque pas. Patcher `health.views` (cf. TestApplyUpdate).
     """
 
     RANGE_MOTEUR = {"status": "idle"}
@@ -614,9 +614,24 @@ class TestShutdownPi:
         response = self._get(api_client, cimier={"state": "disabled", "open_switch": True})
         assert response.data["allowed"] is True
 
-    def test_services_muets_ne_bloquent_pas(self, api_client):
-        response = self._get(api_client, moteur={"status": "unknown"}, cimier={"state": "unknown"})
+    def test_moteur_muet_ne_bloque_pas(self, api_client):
+        response = self._get(api_client, moteur={"status": "unknown"})
         assert response.data["allowed"] is True
+
+    # Audit croisé 29/11, constat C5 (décision JP) : sans butée « fermé »
+    # confirmée, le Pi ne s'éteint pas depuis l'UI (le bouton du Pi reste).
+    def test_refuse_cimier_service_muet(self, api_client):
+        response = self._get(api_client, cimier={"state": "unknown"})
+        assert response.data["allowed"] is False
+        assert "fermé" in response.data["reason"]
+
+    def test_refuse_cimier_arrete_a_mi_course(self, api_client):
+        for state in ("idle", "error", "cooldown"):
+            response = self._get(
+                api_client,
+                cimier={"state": state, "open_switch": False, "closed_switch": False},
+            )
+            assert response.data["allowed"] is False, state
 
     def test_post_refuse_sans_lancer_le_script(self, api_client):
         p1, p2 = self._etats(moteur={"status": "tracking"})
