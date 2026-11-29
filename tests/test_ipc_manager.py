@@ -292,3 +292,30 @@ class TestReadEncoderFile:
         with patch("services.ipc_manager.ENCODER_FILE", enc_file):
             result = ipc_manager.read_encoder_file()
             assert result is None
+
+
+class TestEcritureStatutConcurrente:
+    """Audit croisé 29/11, constat M8 : le thread du mouvement continu et la
+    boucle principale écrivaient le même motor_status.tmp."""
+
+    def test_deux_threads_sans_erreur(self, tmp_path, caplog):
+        import threading
+
+        with patch("services.ipc_manager.STATUS_FILE", tmp_path / "status.json"):
+            from services.ipc_manager import IpcManager
+
+            ipc = IpcManager.__new__(IpcManager)
+            ipc.last_command_id = None
+
+            def ecrire():
+                for i in range(200):
+                    ipc.write_status({"status": "moving", "i": i})
+
+            threads = [threading.Thread(target=ecrire) for _ in range(2)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+
+        assert "Erreur écriture status" not in caplog.text
+        assert not list(tmp_path.glob("*.tmp"))

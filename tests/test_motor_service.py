@@ -203,6 +203,40 @@ class TestHandlerDelegation:
             motor_service.process_command({"command": "continuous", "direction": "cw"})
             mock_stop.assert_called_once()
 
+    # Audit croisé 29/11, constat M8.
+    def test_jog_pendant_le_suivi_arrete_le_suivi(self, motor_service):
+        """Comme GOTO et continu : sinon le suivi continuait en douce, l'UI
+        affichant « Inactif » (le JOG écrit status=idle)."""
+        motor_service.tracking_handler.active = True
+        with (
+            patch.object(motor_service.tracking_handler, "stop") as mock_stop,
+            patch.object(motor_service.jog_handler, "execute", return_value={"status": "idle"}),
+        ):
+            motor_service.process_command({"command": "jog", "delta": 1.0})
+        mock_stop.assert_called_once()
+
+    @pytest.mark.parametrize(
+        "commande",
+        [
+            {"command": "goto", "angle": 90.0},
+            {"command": "jog", "delta": 1.0},
+            {"command": "tracking_start", "object": "M31"},
+            {"command": "calibrate"},
+        ],
+        ids=lambda c: c["command"],
+    )
+    def test_mouvement_continu_arrete_avant_une_autre_commande(self, motor_service, commande):
+        """Deux mouvements à la fois : le thread continu et la nouvelle commande."""
+        with (
+            patch.object(motor_service.continuous_handler, "stop") as mock_stop,
+            patch.object(motor_service.goto_handler, "execute", return_value={}),
+            patch.object(motor_service.jog_handler, "execute", return_value={}),
+            patch.object(motor_service.tracking_handler, "start"),
+            patch.object(motor_service, "_execute_calibration_routine"),
+        ):
+            motor_service.process_command(commande)
+        mock_stop.assert_called()
+
     def test_tracking_start_with_name(self, motor_service):
         """tracking_start starts tracking with object name."""
         with patch.object(motor_service.tracking_handler, "start") as mock_start:
@@ -820,3 +854,33 @@ class TestStatutRafraichiAuRepos:
     def test_intervalle_sous_le_seuil_de_la_page_systeme(self, motor_service):
         # STALE_THRESHOLD_SEC = 10 s dans web/health/views.py : marge d'un facteur 2.
         assert motor_service.STATUS_REFRESH_INTERVAL < 5.0
+
+
+class TestCommandeEnAttenteAuDemarrage:
+    """Audit croisé 29/11, constat M8 : la dédup par id est en mémoire ; un
+    motor_service redémarré pendant un GOTO rejouait la commande en cours
+    (même correctif que cimier_service, terrain 22/10)."""
+
+    def test_commande_d_avant_le_redemarrage_ignoree(self, mock_hardware_info, tmp_path):
+        import json
+
+        (tmp_path / "command.json").write_text(
+            json.dumps({"id": "avant-crash", "command": "goto", "angle": 180})
+        )
+        with (
+            patch(
+                "services.motor_service.HardwareDetector.detect_hardware",
+                return_value=(False, mock_hardware_info),
+            ),
+            patch(
+                "services.motor_service.HardwareDetector.get_hardware_summary",
+                return_value="Test",
+            ),
+            patch("services.ipc_manager.COMMAND_FILE", tmp_path / "command.json"),
+            patch("services.ipc_manager.STATUS_FILE", tmp_path / "status.json"),
+            patch("services.ipc_manager.ENCODER_FILE", tmp_path / "encoder.json"),
+        ):
+            from services.motor_service import MotorService
+
+            service = MotorService()
+            assert service.ipc.read_command() is None

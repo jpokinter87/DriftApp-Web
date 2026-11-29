@@ -310,6 +310,12 @@ class MotorService:
     def _init_managers(self):
         """Initialise les gestionnaires."""
         self.ipc = IpcManager()
+        perimee = self.ipc.ignorer_commande_en_attente()
+        if perimee is not None:
+            logger.info(
+                f"ipc_command | stale_ignored id={perimee.get('id')} "
+                f"type={perimee.get('command', perimee.get('type'))}"
+            )
 
     def _init_handlers(self):
         """Initialise les handlers de commandes."""
@@ -664,6 +670,11 @@ class MotorService:
             logger.warning(f"Commande invalide: {command}")
             return
 
+        # Une seule source de mouvement : le thread du mouvement continu
+        # tournerait en même temps que la nouvelle commande (audit M8).
+        if cmd_type in ("goto", "jog", "tracking_start", "calibrate"):
+            self.continuous_handler.stop()
+
         if cmd_type == "goto":
             angle = command.get("angle", 0)
             speed = command.get("speed")
@@ -683,6 +694,11 @@ class MotorService:
             delta = command.get("delta", 0)
             speed = command.get("speed")
             logger.info(f"ipc_command | type=jog delta={delta} speed={speed}")
+            # Comme GOTO et continu : un JOG reprend la main sur la coupole. Sinon
+            # le suivi continuait, l'UI affichant « Inactif » (audit M8).
+            if self.tracking_handler.is_active:
+                logger.info("ipc_command | type=jog tracking_active=True → arrêt du suivi")
+                self.tracking_handler.stop(self.current_status)
             self.current_status = self.jog_handler.execute(delta, self.current_status, speed)
 
         elif cmd_type == "stop":

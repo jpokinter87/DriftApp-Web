@@ -17,6 +17,7 @@ import fcntl
 import json
 import logging
 import os
+import threading
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, Any, Optional
@@ -145,7 +146,10 @@ class IpcManager:
         status["last_update"] = datetime.now().isoformat()
 
         try:
-            tmp_file = STATUS_FILE.with_suffix(".tmp")
+            # Un .tmp par thread : le thread du mouvement continu et la boucle
+            # principale écrivent tous deux (audit M8 : rename d'un .tmp déjà
+            # renommé par l'autre → FileNotFoundError, statut perdu).
+            tmp_file = STATUS_FILE.with_suffix(f".{os.getpid()}.{threading.get_ident()}.tmp")
             content = json.dumps(status, indent=2)
 
             with open(tmp_file, "w") as f:
@@ -163,6 +167,15 @@ class IpcManager:
 
         except (IOError, OSError) as e:
             logger.error(f"Erreur écriture status: {e}")
+
+    def ignorer_commande_en_attente(self) -> Optional[Dict[str, Any]]:
+        """Marque comme déjà vue la commande présente dans le fichier, et la renvoie.
+
+        Appelée au démarrage du service : la dédup par id est en mémoire, un
+        service redémarré pendant un GOTO rejouait la commande en cours (audit
+        M8 ; même correctif que cimier_service, terrain 22/10).
+        """
+        return self.read_command()
 
     def clear_command(self):
         """
