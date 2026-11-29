@@ -324,6 +324,10 @@ class CimierService:
         # n'est pas confirmé fermé, on ne relance que sa fermeture. Terrain
         # 31/10 : un parking toutes les 5 s écrasait les GOTO manuels.
         self._rain_parked = False
+        # Prochaine fermeture pluie permise (horloge du service) : un cimier
+        # bloqué (gel, terrain 06/11 et 27/11) ne doit pas être relancé à chaque
+        # tour de veille (audit M3, ~200 cycles/h). None = tout de suite.
+        self._rain_next_close_ts: Optional[float] = None
 
         # Résistance chauffante (2026-09) : allumée dès le démarrage, armée ou
         # non. Depuis le 24/10/2026 elle ne suit plus l'armement : désarmer la
@@ -1428,6 +1432,7 @@ class CimierService:
             # capteur (wet → unreachable → wet) ne regare pas la coupole.
             if state == RAIN_DRY:
                 self._rain_parked = False
+                self._rain_next_close_ts = None
 
         # On interroge la mesure, pas ``is_safe_to_keep_open()`` : cette
         # dernière est bridée par l'armement (elle répond toujours True quand
@@ -1469,6 +1474,14 @@ class CimierService:
                 night_journal.append_event("decision", action="would_close", reason="rain")
                 self._rain_would_close_notified = True
             return
+
+        if self._rain_next_close_ts is not None and self._clock() < self._rain_next_close_ts:
+            self._log_rain_skip_once("retry_wait")
+            return
+        self._rain_next_close_ts = (
+            self._clock() + self._config.automation.close_retry_interval_minutes * 60
+        )
+        self._rain_skip_reason = None
 
         logger.warning(
             "cimier_event=rain_emergency_close state=%s cimier_state=%s", state, cimier_state

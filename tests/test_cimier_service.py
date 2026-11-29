@@ -2534,9 +2534,28 @@ class TestRainWatch:
         _, service, _ = self._rain_with_unreachable_switches(tmp_path)
         service._rain_watch_tick()
         service._ipc.read_command()  # consommée par le cycle de fermeture
+        service._clock.advance(5 * 60)  # relance espacée (audit M3)
         service._rain_watch_tick()
         command = service._ipc.read_command()
         assert command is not None and command["action"] == "close"
+
+    def test_cimier_bloque_relances_espacees(self, tmp_path):
+        """Audit croisé 29/11, constat M3 : cimier gelé sous la pluie, le moteur
+        forçait toutes les ~17 s (~200 cycles/h). Une relance par intervalle
+        de `close_retry_interval_minutes` (5 min, comme le scheduler)."""
+        _, service, _ = self._rain_with_unreachable_switches(tmp_path)
+        service._rain_watch_tick()
+        service._ipc.read_command()
+        envois = 0
+        for _ in range(int(4 * 60 / 5)):  # 4 min de veille toutes les 5 s
+            service._clock.advance(5)
+            service._rain_watch_tick()
+            if service._ipc.read_command() is not None:
+                envois += 1
+        assert envois == 0
+        service._clock.advance(60)
+        service._rain_watch_tick()
+        assert service._ipc.read_command() is not None
 
     def test_dry_spell_ends_the_episode_and_parks_again(self, tmp_path):
         rain, service, closer = self._rain_with_unreachable_switches(tmp_path)
@@ -2696,6 +2715,7 @@ class TestRainWatch:
         write_command = service._ipc.write_command
         service._ipc.write_command = lambda cmd: sent.append(cmd) or write_command(cmd)
         service.tick()
+        service._clock.advance(5 * 60)  # relance espacée (audit M3)
         service.tick()
         assert closer.calls == ["rain"]
         assert [cmd["action"] for cmd in sent] == ["close"]
