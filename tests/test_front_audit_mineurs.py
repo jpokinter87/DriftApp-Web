@@ -81,3 +81,46 @@ def test_goto_leger_depassement_reste_plein():
 
 def test_goto_leger_recul_au_depart_reste_vide():
     assert _progression(99.5, 100, 200, 100) == "0%"
+
+
+# m5 : graduations de la frise de nuit aux changements d'heure (boucle réelle).
+def _graduations(debut_iso: str, fin_iso: str) -> list:
+    import json
+    import os
+    import shutil
+    import subprocess
+
+    import pytest
+
+    if shutil.which("node") is None:
+        pytest.skip("node absent")
+    js = _lire("static/js/night_frieze.js")
+    boucle = re.search(r"    let derniere = null;\n.*?\n    \}\n", js, re.S).group(0)
+    harnais = f"""
+const etiquettes = [];
+const startMs = Date.parse({json.dumps(debut_iso)}), endMs = Date.parse({json.dumps(fin_iso)});
+const axisY = 0, FRIEZE = {{ colors: {{}} }};
+const xOf = (t) => t;
+const svgEl = (tag, attrs) => ({{ tag }});
+const svg = {{ appendChild: (el) => {{ if (el.tag === 'text') etiquettes.push(el.textContent); }} }};
+{boucle}
+console.log(JSON.stringify(etiquettes));
+"""
+    env = {**os.environ, "TZ": "Europe/Paris"}
+    sortie = subprocess.run(
+        ["node", "-e", harnais], capture_output=True, text=True, check=True, env=env
+    )
+    return json.loads(sortie.stdout)
+
+
+ATTENDUES = [f"{h:02d}h" for h in (12, 14, 16, 18, 20, 22, 0, 2, 4, 6, 8, 10, 12)]
+
+
+def test_frise_nuit_de_25_h():
+    assert _graduations("2026-10-24T12:00:00", "2026-10-25T12:00:00") == ATTENDUES
+
+
+def test_frise_nuit_de_23_h():
+    # 02h n'existe pas cette nuit-là (01:59 → 03:00).
+    attendues = [e for e in ATTENDUES if e != "02h"]
+    assert _graduations("2026-03-28T12:00:00", "2026-03-29T12:00:00") == attendues

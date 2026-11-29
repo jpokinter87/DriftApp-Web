@@ -13,6 +13,7 @@ Version: 4.5
 
 import math
 from collections import deque
+import time
 from datetime import datetime
 
 
@@ -188,14 +189,17 @@ class TrackingStateMixin:
         Appelé périodiquement (toutes les 30s) pendant le tracking.
         """
         now = datetime.now()
+        # Intervalle sur horloge monotone : au recul d'heure d'octobre, l'heure
+        # murale revient d'1 h et figeait l'échantillonnage (audit m5).
+        mono = time.monotonic()
 
         # Vérifier si assez de temps s'est écoulé depuis le dernier log
         if self._last_position_log_time is not None:
-            elapsed = (now - self._last_position_log_time).total_seconds()
+            elapsed = mono - self._last_position_log_time
             if elapsed < self._position_log_interval:
                 return
 
-        self._last_position_log_time = now
+        self._last_position_log_time = mono
 
         self.drift_tracking["position_log"].append(
             {
@@ -233,7 +237,7 @@ class TrackingStateMixin:
 
         Conservé pour compat historique : un seul compteur `continuous`.
         """
-        now = datetime.now()
+        now = time.monotonic()  # durée : insensible au changement d'heure (audit m5)
         mode_key = "continuous"
 
         if self._mode_time_last_time is None:
@@ -241,7 +245,7 @@ class TrackingStateMixin:
             self._mode_time_last_time = now
             return
 
-        elapsed = (now - self._mode_time_last_time).total_seconds()
+        elapsed = now - self._mode_time_last_time
         self._mode_time_counters[mode_key] += elapsed
         self._mode_time_last_time = now
 

@@ -144,3 +144,42 @@ def test_anticipation_projette_le_ciel_a_l_instant_reel(session, horloge, bascul
     az, _ = session.calc.calculer_coords_horizontales(bascule.ra, bascule.dec, sim_start)
     attendu, _ = session.calc.calculer_coords_horizontales(bascule.ra, bascule.dec, horloge.instant)
     assert az == pytest.approx(attendu, abs=0.01)
+
+
+class TestEchantillonsAuReculDHeure:
+    """Audit croisé 29/11, constat m5 : échantillons des graphiques et compteurs
+    de durée en heure locale naïve ; au recul d'octobre, l'écart devenait négatif
+    et rien n'était enregistré pendant 1 h."""
+
+    def test_echantillon_et_duree_continuent(self):
+        import core.tracking.tracking_state_mixin as state_mod
+
+        session = TrackingSession.__new__(TrackingSession)
+        mur = iter(
+            [
+                datetime(2026, 10, 25, 2, 59, 30),  # 1er échantillon (heure d'été)
+                datetime(2026, 10, 25, 2, 59, 30),
+                datetime(2026, 10, 25, 2, 0, 0),  # 30 s réelles plus tard : 2 h CET
+                datetime(2026, 10, 25, 2, 0, 0),
+            ]
+        )
+        mono = iter([1000.0, 1000.0, 1030.0, 1030.0])
+
+        with (
+            patch.object(state_mod, "datetime") as dt,
+            patch.object(state_mod.time, "monotonic", side_effect=lambda: next(mono)),
+        ):
+            dt.now.side_effect = lambda *a, **k: next(mur)
+            session._last_position_log_time = None
+            session._position_log_interval = 30
+            session._mode_time_counters = {"continuous": 0}
+            session._mode_time_last_mode = None
+            session._mode_time_last_time = None
+            session.drift_tracking = {"position_log": []}
+            session._log_position_sample(180.0, 45.0, 180.0, "continuous")
+            session._update_mode_time("continuous")
+            session._log_position_sample(180.0, 45.0, 180.0, "continuous")
+            session._update_mode_time("continuous")
+
+        assert len(session.drift_tracking["position_log"]) == 2
+        assert session._mode_time_counters["continuous"] == pytest.approx(30.0)

@@ -344,9 +344,14 @@ function renderNightFrieze(container, data) {
             stroke: FRIEZE.colors.axis,
         })
     );
-    for (let hour = 0; hour <= 24; hour += 2) {
-        const ts = startMs + hour * 3600 * 1000;
-        if (ts > endMs) break;
+    // Graduations aux heures locales paires réelles : les nuits de 25 h
+    // (octobre) et de 23 h (mars), un pas fixe de 2 h décalait 5 étiquettes
+    // d'une heure (audit m5). L'heure répétée au recul n'est marquée qu'une fois.
+    let derniere = null;
+    for (let ts = startMs; ts <= endMs; ts += 3600 * 1000) {
+        const heure = new Date(ts).getHours();
+        if (heure % 2 !== 0 || heure === derniere) continue;
+        derniere = heure;
         const x = xOf(ts);
         svg.appendChild(
             svgEl('line', { x1: x, x2: x, y1: axisY, y2: axisY + 4, stroke: FRIEZE.colors.axis })
@@ -359,7 +364,7 @@ function renderNightFrieze(container, data) {
             'font-size': 10,
             'font-family': 'monospace',
         });
-        tick.textContent = String((12 + hour) % 24).padStart(2, '0') + 'h';
+        tick.textContent = String(heure).padStart(2, '0') + 'h';
         svg.appendChild(tick);
     }
 
