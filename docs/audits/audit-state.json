@@ -1,0 +1,151 @@
+{
+  "rapport": "docs/audits/2026-11-29-audit-driftapp-claude-par-gemini.md",
+  "sha_audite": "2b7f980",
+  "round": 2,
+  "constats": {
+    "C1": {
+      "gravite": "critique",
+      "confiance": "CONFIRMÉ",
+      "statut": "corrige",
+      "commit": "a5f9f0f"
+    },
+    "C2": {
+      "gravite": "critique",
+      "confiance": "CONFIRMÉ",
+      "statut": "corrige",
+      "commit": "84478ba",
+      "note": "point 1 corrigé (230° provisoire) ; point 2 contesté (saut voulu) ; points 3-4 acceptés en Mineur, non corrigés"
+    },
+    "C3": {
+      "gravite": "critique",
+      "confiance": "CONFIRMÉ",
+      "statut": "corrige",
+      "commit": "6c2b10c"
+    },
+    "C4": {
+      "gravite": "critique",
+      "confiance": "CONFIRMÉ",
+      "statut": "corrige",
+      "commit": "81ea685"
+    },
+    "C5": {
+      "gravite": "critique",
+      "confiance": "CONFIRMÉ",
+      "statut": "corrige",
+      "commit": "ec55410"
+    },
+    "M1": {
+      "gravite": "majeur",
+      "confiance": "CONFIRMÉ",
+      "statut": "corrige",
+      "commit": "f6fdda5"
+    },
+    "M2": {
+      "gravite": "majeur",
+      "confiance": "CONFIRMÉ",
+      "statut": "accepte",
+      "note": "décision JP en attente"
+    },
+    "M3": {
+      "gravite": "majeur",
+      "confiance": "CONFIRMÉ",
+      "statut": "corrige",
+      "commit": "39f37e9"
+    },
+    "M4": {
+      "gravite": "majeur",
+      "confiance": "CONFIRMÉ",
+      "statut": "conteste",
+      "note": "compromis documenté (spec 22/11) ; gravité Mineur proposée"
+    },
+    "M5": {
+      "gravite": "majeur",
+      "confiance": "CONFIRMÉ",
+      "statut": "corrige",
+      "commit": "cd70296"
+    },
+    "M6": {
+      "gravite": "majeur",
+      "confiance": "CONFIRMÉ",
+      "statut": "corrige",
+      "commit": "07f5167"
+    },
+    "M7": {
+      "gravite": "majeur",
+      "confiance": "CONFIRMÉ",
+      "statut": "corrige",
+      "commit": "aadcad3"
+    },
+    "M8": {
+      "gravite": "majeur",
+      "confiance": "CONFIRMÉ",
+      "statut": "corrige",
+      "commit": "44619f3"
+    },
+    "M9": {
+      "gravite": "majeur",
+      "confiance": "CONFIRMÉ",
+      "statut": "corrige",
+      "commit": "6b3e3ca"
+    },
+    "M10": {
+      "gravite": "majeur",
+      "confiance": "CONFIRMÉ",
+      "statut": "corrige",
+      "commit": "51e42a2",
+      "note": "point 3 corrigé ; points 1-2 non retenus (décision JP, réseau local)"
+    },
+    "m1": {
+      "gravite": "mineur",
+      "confiance": "CONFIRMÉ",
+      "statut": "accepte",
+      "note": "point 1 : décision JP en attente"
+    },
+    "m2": {
+      "gravite": "mineur",
+      "confiance": "CONFIRMÉ",
+      "statut": "accepte"
+    },
+    "m3": {
+      "gravite": "mineur",
+      "confiance": "CONFIRMÉ",
+      "statut": "accepte"
+    },
+    "m4": {
+      "gravite": "mineur",
+      "confiance": "CONFIRMÉ",
+      "statut": "accepte"
+    },
+    "m5": {
+      "gravite": "mineur",
+      "confiance": "CONFIRMÉ",
+      "statut": "accepte"
+    },
+    "m6": {
+      "gravite": "mineur",
+      "confiance": "CONFIRMÉ",
+      "statut": "accepte"
+    },
+    "m7": {
+      "gravite": "mineur",
+      "confiance": "PROBABLE",
+      "statut": "accepte"
+    },
+    "I1": {
+      "gravite": "info",
+      "confiance": "CONFIRMÉ",
+      "statut": "accepte"
+    },
+    "I2": {
+      "gravite": "info",
+      "confiance": "CONFIRMÉ",
+      "statut": "accepte"
+    },
+    "I3": {
+      "gravite": "info",
+      "confiance": "CONFIRMÉ",
+      "statut": "accepte"
+    }
+  },
+  "sha_reponse": "51e42a2"
+}
