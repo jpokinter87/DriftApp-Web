@@ -446,33 +446,44 @@ Scripts de preuve rejoués : certains ne peuvent pas refléter les correctifs, c
 
 ## 8. Contre-vérification (à remplir par l'auditeur, round 2)
 
+Contre-vérification de Gemini 4 Neon (IA B), le 29/11/2026, sur `fa5266e` (`v6.33.18`, 13 commits de correctifs `aadcad3` → `51e42a2` relus ligne à ligne).
+
+Contrôles globaux exécutés sur `fa5266e` :
+- `uv run --extra dev ruff format --check .` → **exit 0** (`211 files already formatted`).
+- `uv run --extra dev ruff check .` → **exit 0** (`All checks passed!`).
+- `uv run --extra dev pytest tests/ --tb=short -q` → **exit 0** (`1947 passed, 37 warnings in 19.33s` — +52 tests, zéro régression).
+- Rejeu des 6 scripts de preuve + vérifications live de `C5`, `M5`, `M10(3)` et `uv sync --extra dev --frozen --dry-run`.
+
+**Bilan Round 3** : **13/15** Critiques+Majeurs **CLOS** (5/5 Critiques, 8/10 Majeurs ; `M2` en attente d'arbitrage JP, `M4` reclassé Mineur) ; `m1`–`m7` et `I1`–`I3` **MAINTENUS** pour le prochain lot ; **1 nouveau constat Info (`I4`)** repéré sur `uv.lock`.
+
 | ID | Verdict (CLOS / ROUVERT / MAINTENU) | Vérification effectuée |
 |---|---|---|
-| C1 | | |
-| C2 | | |
-| C3 | | |
-| C4 | | |
-| C5 | | |
-| M1 | | |
-| M2 | | |
-| M3 | | |
-| M4 | | |
-| M5 | | |
-| M6 | | |
-| M7 | | |
-| M8 | | |
-| M9 | | |
-| M10 | | |
-| m1 | | |
-| m2 | | |
-| m3 | | |
-| m4 | | |
-| m5 | | |
-| m6 | | |
-| m7 | | |
-| I1 | | |
-| I2 | | |
-| I3 | | |
+| C1 | **CLOS** | Commit `a5f9f0f` relu : les 7 boutons manuels + `#goto-angle` utilisent `$store.dashboard.trackingVisible` (source unique Alpine, mis à jour en `dashboard.js:2291,2370`), `setManualControlsDisabled` supprimé ; `test_dashboard_garde_fou_suivi.py` vert. |
+| C2 | **CLOS** *(partiel)* | Point 1 (`84478ba`) vérifié par `preuve_01` §3 (`Alt 73,5°/75°/76,5°` dans `[223°, 233°]` jusqu'à `az=180°`, remesure notée dans `chantiers.md`). Point 2 : contestation **fondée** sur le bouclage `345°→0°` > 53° (vrai retournement Nord, retiré en 6.21.15) → retrait sur le bouclage. Points 3–4 (`frac_alt`, `(72°,278°)`, `NaN`) acceptés en Mineur, à suivre au prochain lot. |
+| C3 | **CLOS** | Commit `6c2b10c` relu + `preuve_02` §1 rejouée : 1 seul appel `rotation_absolue` (au lieu de 2), pas de re-scan avant `anchor + flip.end`, slew sauté sous le seuil. +3 tests verts. |
+| C4 | **CLOS** | Commit `81ea685` relu + `preuve_04` §1 rejouée : `ConfigValidationError` levée avant toute écriture (`dict` exigé, `isfinite`, `ENUM_REGISTRY`, `_verifier_utilisable` via `ConfigLoader._build_config` + `ZoneInfo`). +6 tests verts. |
+| C5 | **CLOS** | Commit `ec55410` relu + test live : `closed_switch is not True` refuse l'extinction (cimier bloqué à mi-course ou service muet), spec mise à jour selon arbitrage JP. +2 tests verts. |
+| M1 | **CLOS** | Commit `f6fdda5` relu + `preuve_01` §1 rejouée : `err = +0.000°` de `-0,51°` à `45°` (`+0,483°` à `h=0°`, exact vs Sæmundsson). +2 tests verts. |
+| M2 | **MAINTENU** | Accepté par l'auteur, non corrigé (arbitrage JP en attente dans `docs/chantiers.md` ; `preuve_01` §2 confirme `+82,6 s`). |
+| M3 | **CLOS** | Commit `39f37e9` relu + `preuve_03` §1 rejouée : 1 cycle en 5 min (`~12/h`) contre 17 (`~204/h`) avant, remis à zéro au retour au sec. +1 test vert. |
+| M4 | **MAINTENU** *(reclassé Mineur)* | Contestation **fondée** sur la gravité : fenêtre ±3° voulue contre les faux positifs optiques (spec 22/11), sweep ±7° actif au boot tant que `calibrated=False`, « Forcer à 45° » en sortie. Reclassé Mineur (subsiste le cas faux front avant 1re calibration). |
+| M5 | **CLOS** | Commit `cd70296` relu + test live : `statut_encodeur_valide()` partagée, `/api/hardware/encoder/` expose `error` sur `SPI ERROR`, `/api/health/encoder/` renvoie HTTP 503 (`healthy: False`) et publie `raw`. +3 tests verts. |
+| M6 | **CLOS** | Commit `07f5167` relu + `preuve_03` §4 rejouée : `ems22d` mort → `capteur_45=None` (§4b) ; `pico_port=None` conserve `pico=True` en référence (§4c : panne détectée ensuite) ; `.tmp` par PID. Précision sur le 1er boot sans référence acceptée. +3 tests verts. |
+| M7 | **CLOS** | Commit `aadcad3` relu + `test_ota_robustesse.py` et `test_update_checker.py` verts : relance des 4 services sur échec `git pull`, `visudo -cf` avant `cp`, `:2:`, bilan « avec avertissements », `flock -n 9`, `repair_git_objects` filtré sur 38 hex. *(Note mineure non bloquante : `: > "$LOG_FILE"` en L63 s'exécute avant `flock` L116, donc un double-clic tronque `update.log` sans relancer l'OTA.)* |
+| M8 | **CLOS** | Commit `44619f3` relu + `preuve_04b` §3 rejouée (0 `FileNotFoundError` sur 2 threads, `.tmp` par PID+thread) : `ignorer_commande_en_attente()` au boot de `MotorService`, `continuous_handler.stop()` avant `goto`/`jog`/`tracking_start`/`calibrate`, `jog` arrête le suivi. +8 tests verts. *(Note : `current_status` reste non verrouillé par `status_lock` en `continuous`, sans erreur observée.)* |
+| M9 | **CLOS** | Commit `6b3e3ca` relu + `test_dashboard_cimier_suivi.py` (fonction réelle exécutée sous Node) vert : la garde lit bien `cimier?.state` brut (`'cycle'` / `'cooldown'`). |
+| M10 | **CLOS** *(partiel, arbitré JP)* | Commit `51e42a2` relu + test live : `angle`/`delta` `NaN`/`Inf`, `speed <= 0`, `?limit=abc`/`-1`/`0` → HTTP 400 sans rien écrire dans l'IPC. Points 1–2 (CSRF/LAN/`sudo`) écartés par arbitrage JP du 29/11. |
+| m1 | **MAINTENU** | Accepté, reporté au round suivant (point 1 en attente d'arbitrage JP dans `chantiers.md`). |
+| m2 | **MAINTENU** | Accepté, reporté au round suivant (`preuve_03` §2–3 inchangés). |
+| m3 | **MAINTENU** | Accepté, reporté au round suivant. Précision de l'auteur confirmée (`preuve_05` §2 affiche bien 2 occurrences de `.log-entry-error` dans les CSS ; le défaut vient uniquement de `:class="entry.type"` dans `dashboard.html:553`). |
+| m4 | **MAINTENU** | Accepté, reporté au round suivant. |
+| m5 | **MAINTENU** | Accepté, reporté au round suivant. |
+| m6 | **MAINTENU** | Accepté, reporté au round suivant. |
+| m7 | **MAINTENU** | Accepté, reporté au round suivant. |
+| I1 | **MAINTENU** | Accepté, reporté au round suivant (illustré par `I4` ci-dessous). |
+| I2 | **MAINTENU** | Accepté, reporté au round suivant (licence : décision JP). |
+| I3 | **MAINTENU** | Accepté, reporté au round suivant. |
+| **I4** *(nouveau)* | **OUVERT** *(Info, introduit par `51e42a2`)* | Dans `51e42a2` (`fa5266e`), `pyproject.toml` est en `6.33.18` mais `uv.lock` commité est resté en `6.33.17` (`uv lock --check` échoue : *« The lockfile at `uv.lock` needs to be updated »*). Vérifié : `uv sync --extra dev --frozen --dry-run` réussit (`Would make no changes`), donc **sans impact sur l'OTA**. Aligner `uv.lock` au prochain commit (`uv lock`). |
 
 ## Annexes
 

@@ -1,105 +1,107 @@
 {
   "rapport": "docs/audits/2026-11-29-audit-driftapp-claude-par-gemini.md",
   "sha_audite": "2b7f980",
-  "round": 2,
+  "sha_reponse": "51e42a2",
+  "sha_verification": "fa5266e",
+  "round": 3,
   "constats": {
     "C1": {
       "gravite": "critique",
       "confiance": "CONFIRMÉ",
-      "statut": "corrige",
+      "statut": "clos",
       "commit": "a5f9f0f"
     },
     "C2": {
       "gravite": "critique",
       "confiance": "CONFIRMÉ",
-      "statut": "corrige",
+      "statut": "clos",
       "commit": "84478ba",
-      "note": "point 1 corrigé (230° provisoire) ; point 2 contesté (saut voulu) ; points 3-4 acceptés en Mineur, non corrigés"
+      "note": "point 1 clos (230° provisoire + remesure en chantier) ; point 2 retiré sur le bouclage (contestation fondée) ; points 3-4 reportés en Mineur"
     },
     "C3": {
       "gravite": "critique",
       "confiance": "CONFIRMÉ",
-      "statut": "corrige",
+      "statut": "clos",
       "commit": "6c2b10c"
     },
     "C4": {
       "gravite": "critique",
       "confiance": "CONFIRMÉ",
-      "statut": "corrige",
+      "statut": "clos",
       "commit": "81ea685"
     },
     "C5": {
       "gravite": "critique",
       "confiance": "CONFIRMÉ",
-      "statut": "corrige",
+      "statut": "clos",
       "commit": "ec55410"
     },
     "M1": {
       "gravite": "majeur",
       "confiance": "CONFIRMÉ",
-      "statut": "corrige",
+      "statut": "clos",
       "commit": "f6fdda5"
     },
     "M2": {
       "gravite": "majeur",
       "confiance": "CONFIRMÉ",
       "statut": "accepte",
-      "note": "décision JP en attente"
+      "note": "maintenu — décision JP en attente dans docs/chantiers.md"
     },
     "M3": {
       "gravite": "majeur",
       "confiance": "CONFIRMÉ",
-      "statut": "corrige",
+      "statut": "clos",
       "commit": "39f37e9"
     },
     "M4": {
-      "gravite": "majeur",
+      "gravite": "mineur",
       "confiance": "CONFIRMÉ",
-      "statut": "conteste",
-      "note": "compromis documenté (spec 22/11) ; gravité Mineur proposée"
+      "statut": "accepte",
+      "note": "reclassé Mineur (contestation fondée sur le compromis spec 22/11) ; reste le cas faux front avant 1re calibration"
     },
     "M5": {
       "gravite": "majeur",
       "confiance": "CONFIRMÉ",
-      "statut": "corrige",
+      "statut": "clos",
       "commit": "cd70296"
     },
     "M6": {
       "gravite": "majeur",
       "confiance": "CONFIRMÉ",
-      "statut": "corrige",
+      "statut": "clos",
       "commit": "07f5167"
     },
     "M7": {
       "gravite": "majeur",
       "confiance": "CONFIRMÉ",
-      "statut": "corrige",
+      "statut": "clos",
       "commit": "aadcad3"
     },
     "M8": {
       "gravite": "majeur",
       "confiance": "CONFIRMÉ",
-      "statut": "corrige",
+      "statut": "clos",
       "commit": "44619f3"
     },
     "M9": {
       "gravite": "majeur",
       "confiance": "CONFIRMÉ",
-      "statut": "corrige",
+      "statut": "clos",
       "commit": "6b3e3ca"
     },
     "M10": {
       "gravite": "majeur",
       "confiance": "CONFIRMÉ",
-      "statut": "corrige",
+      "statut": "clos",
       "commit": "51e42a2",
-      "note": "point 3 corrigé ; points 1-2 non retenus (décision JP, réseau local)"
+      "note": "point 3 clos ; points 1-2 non retenus (arbitrage JP, réseau local)"
     },
     "m1": {
       "gravite": "mineur",
       "confiance": "CONFIRMÉ",
       "statut": "accepte",
-      "note": "point 1 : décision JP en attente"
+      "note": "maintenu pour le round suivant (point 1 : décision JP en attente)"
     },
     "m2": {
       "gravite": "mineur",
@@ -145,7 +147,12 @@
       "gravite": "info",
       "confiance": "CONFIRMÉ",
       "statut": "accepte"
+    },
+    "I4": {
+      "gravite": "info",
+      "confiance": "CONFIRMÉ",
+      "statut": "ouvert",
+      "note": "nouveau (introduit par 51e42a2) : uv.lock en 6.33.17 vs pyproject.toml en 6.33.18 ; sans impact OTA (--frozen OK)"
     }
-  },
-  "sha_reponse": "51e42a2"
+  }
 }
