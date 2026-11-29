@@ -476,6 +476,9 @@ async function refreshHardwareBanner() {
         const resp = await fetch('/api/health/hardware_check/');
         data = await resp.json();
     } catch (e) {
+        // Réseau ou Django en redémarrage : réessayer, sinon le contrôle ne
+        // s'afficherait plus jamais sur cette page (audit m4).
+        setTimeout(refreshHardwareBanner, 30000);
         return;
     }
     const banner = document.getElementById('hardware-banner');
@@ -487,12 +490,19 @@ async function refreshHardwareBanner() {
         hardwareBannerLogged = data.message;
         log(data.message, data.etat === 'panne' ? 'error' : 'warning');
     }
-    if (data.etat === 'panne') {
-        msg.textContent = data.message;
-        banner.classList.add('is-error');
-        if (closeBtn) closeBtn.style.display = 'none';
+    // Remonter en haut à l'apparition seulement : toutes les 30 s, cela
+    // arrachait la page pendant un diagnostic (audit m4).
+    const afficher = () => {
+        const dejaVisible = banner.style.display === 'flex';
         banner.style.display = 'flex';
-        window.scrollTo({ top: 0 });
+        if (!dejaVisible) window.scrollTo({ top: 0 });
+    };
+    if (data.etat === 'panne' || data.etat === 'erreur') {
+        // « erreur » : le contrôle lui-même a échoué, ce n'est pas « tout va bien ».
+        msg.textContent = data.message;
+        banner.classList.toggle('is-error', data.etat === 'panne');
+        if (closeBtn) closeBtn.style.display = 'none';
+        afficher();
         setTimeout(refreshHardwareBanner, 30000);
         return;
     }
@@ -509,8 +519,7 @@ async function refreshHardwareBanner() {
                     banner.style.display = 'none';
                 };
             }
-            banner.style.display = 'flex';
-            window.scrollTo({ top: 0 });
+            afficher();
             return;
         }
     }
@@ -1032,7 +1041,7 @@ function showGotoModal(objectName, startPos, targetPos, currentPos, delta) {
     updateGotoChevrons(delta);
 
     // Mettre à jour la position actuelle
-    updateGotoModalPosition(currentPos, startPos, targetPos);
+    updateGotoModalPosition(currentPos, startPos, targetPos, delta);
 
     // Afficher la modal via Alpine.js store
     Alpine.store('dashboard').gotoModalVisible = true;
@@ -1118,32 +1127,32 @@ function updateGotoChevrons(delta) {
     }
 }
 
-function updateGotoModalPosition(currentPos, startPos, targetPos) {
+function updateGotoModalPosition(currentPos, startPos, targetPos, backendDelta) {
     if (!elements.gotoModalCurrentPos) return;
 
     // Mettre à jour la position actuelle
     elements.gotoModalCurrentPos.textContent = `${currentPos.toFixed(1)}°`;
 
-    // Calculer la direction du mouvement (delta signé)
-    let delta = targetPos - startPos;
-    
-    // Gérer le cas où on traverse 0°/360° (prendre le chemin le plus court)
-    if (delta > 180) {
-        delta -= 360;
-    } else if (delta < -180) {
-        delta += 360;
+    // Sens du mouvement : celui du backend fait foi (à 180° pile, le plus court
+    // chemin recalculé ici peut partir dans l'autre sens, audit m4). À défaut,
+    // chemin le plus court.
+    let delta = Number.isFinite(backendDelta) ? backendDelta : targetPos - startPos;
+    if (!Number.isFinite(backendDelta)) {
+        if (delta > 180) delta -= 360;
+        else if (delta < -180) delta += 360;
     }
-    
     const totalDistance = Math.abs(delta);
 
-    // Chemin parcouru depuis le départ, signé dans ]-180, 180] (traverse 0°/360°),
-    // compté dans le sens du GOTO et borné à [0, total] : un léger recul de
-    // l'encodeur au départ ne doit pas faire sauter la barre à 100 %.
-    const moved = ((currentPos - startPos) % 360 + 540) % 360 - 180;
-    const traveled = Math.min(totalDistance, Math.max(0, delta >= 0 ? moved : -moved));
+    // Chemin parcouru dans le sens du GOTO, dans [0, 360[. Au-delà de la cible,
+    // la moitié de l'arc restant est un dépassement (barre pleine), l'autre
+    // moitié un léger recul au départ (barre vide).
+    const mod360 = (x) => ((x % 360) + 360) % 360;
+    const parcouru = delta >= 0 ? mod360(currentPos - startPos) : mod360(startPos - currentPos);
+    const recul = parcouru > totalDistance + (360 - totalDistance) / 2;
+    const traveled = recul ? 0 : Math.min(totalDistance, parcouru);
 
-    // Calculer le pourcentage (plafonné à 100%)
-    const progress = Math.min(100, (traveled / totalDistance) * 100);
+    // Distance nulle : déjà arrivé (au lieu de NaN %).
+    const progress = totalDistance === 0 ? 100 : (traveled / totalDistance) * 100;
 
     if (elements.gotoProgressFill) {
         elements.gotoProgressFill.style.width = `${progress}%`;
@@ -2192,7 +2201,8 @@ function updateGotoModal(motor, encoder) {
             updateGotoModalPosition(
                 encoderOk ? encoder.angle : startPos,
                 startPos,
-                gotoInfo.target_position
+                gotoInfo.target_position,
+                gotoInfo.delta
             );
         }
     } else if (gotoModalVisible) {

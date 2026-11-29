@@ -38,3 +38,46 @@ def test_page_session_sans_boite_du_navigateur_ni_survol():
     js = _lire("static/js/session.js")
     assert "confirm(" not in js and "alert(" not in js
     assert 'title="Supprimer"' not in js
+
+
+# m4 : barre de progression du GOTO initial (fonction réelle exécutée sous Node).
+def _progression(courant, depart, cible, delta=None):
+    import json
+    import shutil
+    import subprocess
+
+    import pytest
+
+    if shutil.which("node") is None:
+        pytest.skip("node absent")
+    js = _lire("static/js/dashboard.js")
+    fonction = re.search(r"function updateGotoModalPosition\(.*?\n\}\n", js, re.S).group(0)
+    harnais = f"""
+const sortie = {{}};
+const elements = {{
+    gotoModalCurrentPos: {{}},
+    gotoProgressFill: {{ style: {{}} }},
+    gotoProgressText: {{ set textContent(v) {{ sortie.texte = v; }} }},
+}};
+{fonction}
+updateGotoModalPosition({courant}, {depart}, {cible}, {json.dumps(delta)});
+console.log(sortie.texte);
+"""
+    resultat = subprocess.run(["node", "-e", harnais], capture_output=True, text=True, check=True)
+    return resultat.stdout.strip()
+
+
+def test_goto_distance_nulle_pleine():
+    assert _progression(10, 10, 10, 0) == "100%"
+
+
+def test_goto_180_suit_le_sens_du_backend():
+    assert _progression(315, 225, 45, 180) == "50%"
+
+
+def test_goto_leger_depassement_reste_plein():
+    assert _progression(180.1, 0, 179.5, 179.5) == "100%"
+
+
+def test_goto_leger_recul_au_depart_reste_vide():
+    assert _progression(99.5, 100, 200, 100) == "0%"
