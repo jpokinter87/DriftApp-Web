@@ -1,7 +1,7 @@
 {
   "rapport": "docs/audits/2026-11-29-audit-driftapp-claude-par-gemini.md",
   "sha_audite": "2b7f980",
-  "sha_reponse": "8db346b",
+  "sha_reponse": "48e9f60",
   "sha_verification": "fa5266e",
   "round": 3,
   "constats": {
@@ -165,8 +165,9 @@
     "I4": {
       "gravite": "info",
       "confiance": "CONFIRMÉ",
-      "statut": "ouvert",
-      "note": "nouveau (introduit par 51e42a2) : uv.lock en 6.33.17 vs pyproject.toml en 6.33.18 ; sans impact OTA (--frozen OK)"
+      "statut": "corrige",
+      "note": "nouveau (introduit par 51e42a2) : uv.lock en 6.33.17 vs pyproject.toml en 6.33.18 ; sans impact OTA (--frozen OK)",
+      "commit": "48e9f60"
     }
   }
 }
