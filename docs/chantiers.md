@@ -266,6 +266,19 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
 - **Prochaine étape** : au prochain démarrage de suivi avec un grand GOTO, la fenêtre
   doit suivre l'angle ENC du cartouche et finir près de la cible. Puis clore.
 
+### Tailwind recompilé (6.33.29)
+
+Audit croisé du 29/11 (m3, point 4) : `tailwind-output.css` datait du 25/10, 10 classes
+écrites dans les gabarits étaient sans effet. Recompilé avec captures avant/après
+(`docs/audits/2026-11-29-preuves/tailwind/`) ; seuls changements visibles, tous voulus par les
+gabarits : bouton cimier sans objet atténué (« Fermer » quand c'est fermé, « Ouvrir » quand
+c'est ouvert), page Configuration centrée, bannière de calibration bordée (ambre/rouge) avec
+boutons non étirés, frise « Activité cimier » bornée à 96 px avec défilement.
+`tests/test_front_audit_mineurs.py::test_tailwind_compile_a_jour` signale désormais une sortie
+en retard (en local, binaire non versionné).
+- **Reste à valider** : rendu sur le kiosque 720p (jour et nuit rouge), en particulier la
+  lisibilité de « Fermer » atténué en mode nuit, puis clore.
+
 ## En attente d'un événement
 
 ### Capteur 45° : remplacement du microswitch par un capteur optique ou inductif
@@ -459,13 +472,6 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   ENC 314,46°, cible 314,11°). Sans effet sur la photo (fente large), mais les stats de
   corrections sont fausses. Piste : aligner la tolérance sous le seuil. Décision JP en
   attente.
-- **Sortie Tailwind compilée en retard sur les gabarits** (`tailwind-output.css`, date du
-  03/05) : des classes écrites dans les gabarits n'y sont pas (`sr-only`,
-  `border-accent-red`, `opacity-50`, `text-white`, `h-24`…), donc sans effet.
-  Recompiler (`scripts/build_css.sh`) change le rendu à plusieurs endroits : à faire avec
-  captures avant/après. Décision JP du 21/11 : le suivi n'est **pas** bloqué par une
-  calibration invalide ; le `:class` mort du bouton « Démarrer le suivi » a été retiré
-  en 6.32.0, la recompilation ne réactivera donc aucun blocage.
 - **Résidus mineurs de l'audit du 21/11**, vérifiés mais sans urgence :
   - deux fils de `motor_service` (mouvement continu, boucle principale) écrivent le même
     `motor_status.tmp`, et `json.dumps` d'un dict modifié en parallèle peut lever une

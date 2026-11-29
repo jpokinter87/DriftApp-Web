@@ -170,3 +170,36 @@ def test_hms_reporte_les_60_secondes():
 def test_nom_d_objet_echappe_dans_l_historique():
     js = _lire("static/js/session.js")
     assert "${echapperHtml(session.object_name || '--')}" in js
+
+
+# m3 (point 4) : sortie Tailwind compilée en retard sur les gabarits (10 classes
+# écrites mais sans effet, compilation du 25/10). Garde-fou local : le binaire
+# tailwindcss n'est pas versionné, le test est sauté en CI.
+def test_tailwind_compile_a_jour(tmp_path):
+    import shutil
+    import subprocess
+
+    import pytest
+
+    binaire = ROOT / "tailwindcss"
+    if not binaire.exists() and shutil.which("tailwindcss") is None:
+        pytest.skip("binaire tailwindcss absent")
+    sortie = tmp_path / "frais.css"
+    subprocess.run(
+        [
+            str(binaire if binaire.exists() else "tailwindcss"),
+            "-i",
+            str(WEB / "static" / "css" / "tailwind-input.css"),
+            "-o",
+            str(sortie),
+            "--minify",
+        ],
+        check=True,
+        capture_output=True,
+    )
+
+    def selecteurs(css: str) -> set:
+        return set(re.findall(r"\.((?:\\.|[A-Za-z0-9_-])+)", css))
+
+    manquants = selecteurs(sortie.read_text()) - selecteurs(_lire("static/css/tailwind-output.css"))
+    assert not manquants, f"Recompiler (scripts/build_css.sh) : {sorted(manquants)}"
