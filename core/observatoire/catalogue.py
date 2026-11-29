@@ -266,14 +266,13 @@ class GestionnaireCatalogue:
         """
 
         from core.observatoire import PlanetaryEphemerides
-        from core.config.config import SITE_LATITUDE, SITE_LONGITUDE
+        from core.config.config import get_site_config
 
         # D'abord vérifier si c'est une planète
         if PlanetaryEphemerides.is_planet(identifiant):
             # Pour les planètes, on a besoin de la position de l'observateur
             try:
-                lat = SITE_LATITUDE
-                lon = SITE_LONGITUDE
+                lat, lon, *_ = get_site_config()
 
                 # Calculer la position actuelle de la planète
                 pos = PlanetaryEphemerides.get_planet_position(

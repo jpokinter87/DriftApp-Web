@@ -469,6 +469,31 @@ class TestAutomationView:
         assert "enabled" not in cfg_after["cimier"]["automation"]
 
 
+class TestAutomationViewSecours:
+    """Audit croisé 29/11, constat m7 : l'armement pluie n'était pas reporté
+    dans .config.lastgood.json (perdu en cas de restauration) et config.json
+    passait en mode 0600."""
+
+    def test_copie_de_secours_et_droits_conserves(
+        self, api_client, mock_cimier_ipc, writable_config_file
+    ):
+        import os
+        import stat
+
+        os.chmod(writable_config_file, 0o644)
+        response = api_client.post(
+            "/api/cimier/automation/", {"rain_protection": True}, format="json"
+        )
+        assert response.status_code == 200
+        secours = writable_config_file.parent / ".config.lastgood.json"
+        assert (
+            json.loads(secours.read_text())["cimier"]["weather_provider"]["protection_enabled"]
+            is True
+        )
+        # Lisible par les autres comptes (umask), et non 0600 (NamedTemporaryFile).
+        assert stat.S_IMODE(writable_config_file.stat().st_mode) & 0o044 == 0o044
+
+
 class TestAutomationViewRainProtection:
     """La case « Protection pluie » voyage sur l'endpoint automation existant."""
 

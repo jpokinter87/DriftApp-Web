@@ -19,8 +19,6 @@ Phase 4 (sub-plan v6.0-04-01) ajoute :
 """
 
 import json
-import os
-import tempfile
 from pathlib import Path
 
 from django.conf import settings
@@ -28,6 +26,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.config.config_resilience import ecrire_config_et_secours
 from web.common.cimier_client import cimier_client
 
 
@@ -363,7 +362,7 @@ class AutomationView(APIView):
             weather_section = cimier_section.setdefault("weather_provider", {})
             weather_section["protection_enabled"] = bool(rain_protection)
         try:
-            self._write_atomic(config_path, cfg)
+            ecrire_config_et_secours(config_path, cfg)
         except OSError as exc:
             return Response(
                 {"error": f"Écriture config.json impossible : {exc}"},
@@ -381,21 +380,6 @@ class AutomationView(APIView):
                 "apply_pending": True,
             }
         )
-
-    @staticmethod
-    def _write_atomic(target: Path, data: dict) -> None:
-        """Écrit `data` JSON dans `target` de manière atomique (tmp+rename)."""
-        target = Path(target)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        # NamedTemporaryFile dans le même dir → os.replace atomique sur POSIX.
-        with tempfile.NamedTemporaryFile(
-            mode="w", dir=str(target.parent), delete=False, suffix=".tmp", encoding="utf-8"
-        ) as tmp:
-            json.dump(data, tmp, indent=2, ensure_ascii=False)
-            tmp.flush()
-            os.fsync(tmp.fileno())
-            tmp_path = Path(tmp.name)
-        os.replace(tmp_path, target)
 
 
 class ParkingSessionView(APIView):

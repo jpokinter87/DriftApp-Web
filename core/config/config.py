@@ -263,8 +263,20 @@ DOME_OFFSETS = dict(_config["dome_offsets"])
 def get_site_config() -> Tuple[float, float, int, str, bool]:
     """
     Retourne (latitude, longitude, tz_offset, encoder_mode, simulation).
+
+    Le site est relu à chaque appel : Django n'est pas redémarré par
+    « Appliquer » (scripts/restart_services.sh) et gardait sinon le site
+    lu à l'import (audit m7).
     """
-    return SITE_LATITUDE, SITE_LONGITUDE, get_site_tz_offset(), ENCODER_MODE, SIMULATION
+    site = _deep_update(DEFAULTS, _load_json(CONFIG_FILE))["site"]
+    fuseau = str(site.get("fuseau", "Europe/Paris"))
+    return (
+        float(site["latitude"]),
+        float(site["longitude"]),
+        get_current_utc_offset(fuseau),
+        ENCODER_MODE,
+        SIMULATION,
+    )
 
 
 def get_motor_config() -> dict:
@@ -276,22 +288,3 @@ def get_motor_config() -> dict:
         "microstepping": MOTOR_MICROSTEPPING,
         "gear_ratio": MOTOR_GEAR_RATIO,
     }
-
-
-def save_config() -> None:
-    """Sauvegarde l'état courant (facultatif, utilisé si tu veux modifier à chaud)."""
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    out = {
-        "site": {
-            "latitude": SITE_LATITUDE,
-            "longitude": SITE_LONGITUDE,
-            "fuseau": SITE_FUSEAU,
-            "encoder_mode": ENCODER_MODE,
-            "simulation": SIMULATION,
-        },
-        "motor": get_motor_config(),
-        "gpio": GPIO_PINS,
-        "dome_offsets": DOME_OFFSETS,
-    }
-    with CONFIG_FILE.open("w", encoding="utf-8") as f:
-        json.dump(out, f, indent=2, ensure_ascii=False)

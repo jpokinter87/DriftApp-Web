@@ -52,6 +52,7 @@ def last_software_update(request):
 
 def site_coords(request):
     """Injecte les coordonnées du site (calcul solaire du mode nuit, theme.js)."""
-    from core.config.config import SITE_LATITUDE, SITE_LONGITUDE
+    from core.config.config import get_site_config
 
-    return {"SITE_LAT": SITE_LATITUDE, "SITE_LON": SITE_LONGITUDE}
+    lat, lon, *_ = get_site_config()
+    return {"SITE_LAT": lat, "SITE_LON": lon}

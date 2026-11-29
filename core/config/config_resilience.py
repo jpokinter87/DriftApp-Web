@@ -765,6 +765,19 @@ def _message_for(status, added, removed, backup_ts) -> str:
     return ""
 
 
+def ecrire_config_et_secours(config_path: Path, data: dict) -> None:
+    """Écrit `config.json` et sa copie de secours voisine (droits par défaut).
+
+    Pour les écritures ciblées hors page Configuration (armement pluie, mode
+    d'automatisme) : sans la copie, une restauration depuis la sauvegarde
+    perdait ces réglages (audit m7).
+    """
+    config_path = Path(config_path)
+    _atomic_write_json(config_path, data)
+    _atomic_write_json(config_path.parent / DEFAULT_BACKUP_PATH.name, data)
+    _REPORT_CACHE.pop(str(config_path), None)
+
+
 def write_user_config(
     values: dict,
     config_path: Path = DEFAULT_CONFIG_PATH,

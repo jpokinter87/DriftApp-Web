@@ -162,6 +162,19 @@ class TestGetSiteConfig:
         assert isinstance(enc_mode, str)
         assert isinstance(sim, bool)
 
+    def test_site_relu_a_chaque_appel(self, tmp_path, monkeypatch):
+        """Audit croisé 29/11, constat m7 : le site était figé à l'import ;
+        Django (non redémarré par « Appliquer ») gardait l'ancien."""
+        import json
+
+        import core.config.config as cfg_mod
+
+        fichier = tmp_path / "config.json"
+        fichier.write_text(json.dumps({"site": {"latitude": 12.5, "longitude": 3.0}}))
+        monkeypatch.setattr(cfg_mod, "CONFIG_FILE", fichier)
+        lat, lon, *_ = cfg_mod.get_site_config()
+        assert (lat, lon) == (12.5, 3.0)
+
     def test_valeurs_coherentes(self):
         """Vérifie la cohérence des valeurs."""
         from core.config.config import get_site_config
