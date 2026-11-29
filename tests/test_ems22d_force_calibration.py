@@ -200,3 +200,15 @@ def test_publie_gpio_null_sans_controleur(daemon_module, monkeypatch, tmp_path):
     import json
 
     assert json.loads((tmp_path / "ems22.json").read_text())["gpio_chip"] is None
+
+
+def test_erreur_gpio_du_capteur_45_n_est_pas_une_erreur_spi(daemon_module, caplog):
+    """Audit croisé 29/11, constat m6 : une erreur lgpio sur le capteur 45° était
+    traitée comme une erreur SPI (angle publié à 0, SPI réinitialisé)."""
+    daemon = daemon_module.EMS22Daemon()
+    daemon.hchip = object()
+    daemon.read_switch = MagicMock(side_effect=OSError("gpio perdu"))
+
+    assert daemon.lire_capteur_45(123.4) == 123.4
+    assert daemon.lire_capteur_45(123.5) == 123.5
+    assert sum("capteur 45°" in r.message for r in caplog.records) == 1

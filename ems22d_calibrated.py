@@ -134,6 +134,7 @@ class EMS22Daemon:
         # le microswitch (terrain 21/10, contrôleurs GPIO renumérotés).
         self.hchip = None
         self.switch_last_state = 1
+        self._erreur_capteur_45 = False
         # Publié pour le contrôle du matériel au démarrage (27/11) : null = pas de GPIO.
         self.gpio_chip: Optional[str] = None
         try:
@@ -235,6 +236,20 @@ class EMS22Daemon:
     def read_switch(self):
         """Retourne 1 (ouvert) / 0 (pressé)."""
         return lgpio.gpio_read(self.hchip, SWITCH_GPIO)
+
+    def lire_capteur_45(self, angle):
+        """process_switch() isolé du SPI : une erreur GPIO du capteur 45° ne doit
+        ni publier « SPI ERROR » (angle 0) ni réinitialiser le SPI (audit m6).
+        Signalée une fois par série d'erreurs."""
+        try:
+            angle = self.process_switch(angle)
+        except Exception as e:
+            if not self._erreur_capteur_45:
+                logger.warning(f"Erreur lecture capteur 45° (GPIO {SWITCH_GPIO}) : {e}")
+            self._erreur_capteur_45 = True
+            return angle
+        self._erreur_capteur_45 = False
+        return angle
 
     def process_switch(self, angle):
         """
@@ -438,7 +453,7 @@ class EMS22Daemon:
                     angle = sorted(self.angle_history)[len(self.angle_history) // 2]
 
                 # ✅ Gestion microswitch avec recalage total_counts
-                angle = self.process_switch(angle)
+                angle = self.lire_capteur_45(angle)
                 angle = self.apply_pending_forced_calibration(angle)
 
                 self.spi_errors = 0

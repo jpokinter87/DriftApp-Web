@@ -401,6 +401,21 @@ class TestForceDirection:
         assert direction == 1
 
 
+class TestPositionSimuleeSensImpose:
+    """Audit croisé 29/11, constat m6 : la simulation ajoutait angle_deg sans
+    le sens imposé (rotation_absolue(20, 100, -1) laissait la coupole à 180°)."""
+
+    @pytest.mark.parametrize(
+        ("cible", "actuelle", "sens"), [(20.0, 100.0, -1), (100.0, 20.0, 1), (300.0, 10.0, 1)]
+    )
+    def test_arrive_sur_la_cible(self, moteur_rp2040, cible, actuelle, sens):
+        from core.hardware.moteur_simule import get_simulated_position, set_simulated_position
+
+        set_simulated_position(actuelle)
+        moteur_rp2040.rotation_absolue(cible, actuelle, vitesse=0.00026, force_direction=sens)
+        assert get_simulated_position() == pytest.approx(cible, abs=0.01)
+
+
 class TestMoteurRP2040Stop:
     """Tests d'arret."""
 

@@ -46,6 +46,12 @@ class TestEtat:
         etat.traiter(_info(2.0, 21.0))  # cible 5 h avant le méridien
         assert etat.traiter(_info(18.0, 21.0)) == []  # GOTO : 3 h après
 
+    def test_goto_juste_avant_vers_une_cible_passee_n_est_pas_un_passage(self):
+        # Audit croisé 29/11, constat m6 : 0,2 h avant → 5,2 h après, c'est un GOTO.
+        etat = monitor.Etat()
+        etat.traiter(_info(10.2, 10.0))
+        assert etat.traiter(_info(5.0, 10.01)) == []
+
     def test_changement_de_cote_du_pied(self):
         etat = monitor.Etat()
         assert etat.traiter({"id": 602, "result": "pier_east"}) == ["côté du pied : pier_east"]

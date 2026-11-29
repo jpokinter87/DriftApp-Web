@@ -65,6 +65,10 @@ def range12(h: float) -> float:
     return (h + 12.0) % 24.0 - 12.0
 
 
+# Écart maximal entre deux lectures pour un vrai passage au méridien (0,25 h).
+PAS_MAX_PASSAGE_H = 0.25
+
+
 def delta_meridien_h(ra_h: float, lst_h: float) -> float:
     """Écart au méridien selon l'ASIAIR : > 0 avant le passage, < 0 après."""
     return range12(ra_h - lst_h)
@@ -127,7 +131,13 @@ class Etat:
         except (KeyError, TypeError, ValueError):
             return []
         ancien, self.delta_h = self.delta_h, delta_meridien_h(self.ra_h, self.lst_h)
-        if ancien is not None and ancien >= 0.0 > self.delta_h and ancien < 1.0:
+        # Passage = petit pas autour de 0 (le méridien ne se franchit qu'à la
+        # vitesse sidérale) ; un saut au-delà est un GOTO vers une autre cible.
+        if (
+            ancien is not None
+            and ancien >= 0.0 > self.delta_h
+            and ancien - self.delta_h < PAS_MAX_PASSAGE_H
+        ):
             return [">>> PASSAGE AU MÉRIDIEN (calcul de l'ASIAIR : AD monture = temps sidéral)"]
         return []
 

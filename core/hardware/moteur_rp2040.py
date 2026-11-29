@@ -354,7 +354,9 @@ class MoteurRP2040:
         if isinstance(self.serial_port, SerialSimulator):
             from core.hardware.moteur_simule import get_simulated_position, set_simulated_position
 
-            set_simulated_position((get_simulated_position() + angle_deg) % 360)
+            # Le sens imposé l'emporte sur le signe d'angle_deg (comme le firmware).
+            deplacement = abs(angle_deg) * force_direction if force_direction else angle_deg
+            set_simulated_position((get_simulated_position() + deplacement) % 360)
 
     def rotation_absolue(
         self,
