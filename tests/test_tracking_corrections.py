@@ -142,6 +142,19 @@ class TestApplyCorrectionAvecFeedback:
             len(call_kwargs.args) > 3 and call_kwargs.args[3] is False
         ), "allow_large_movement doit être False pour delta=5°"
 
+    def test_tolerance_sous_le_seuil_de_correction(self, mixin):
+        """Audit croisé m1(1) : une correction déclenchée doit faire bouger la coupole.
+
+        Avec une tolérance (0,5°) au-dessus du seuil (0,3°), un écart de 0,35° lançait
+        une correction « réussie » sans aucun pas moteur (52/106 la nuit du 27/10).
+        """
+        from core.config.config import SINGLE_SPEED_CORRECTION_THRESHOLD_DEG
+
+        mixin._apply_correction_avec_feedback(0.35, 0.002)
+
+        tolerance = mixin.moteur.rotation_avec_feedback.call_args.kwargs["tolerance"]
+        assert tolerance < SINGLE_SPEED_CORRECTION_THRESHOLD_DEG
+
     def test_large_movement_flag_set_during_correction(self, mixin):
         """is_large_movement_in_progress est True pendant un grand mouvement."""
         flag_during_rotation = []

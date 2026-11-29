@@ -101,7 +101,7 @@
       "gravite": "mineur",
       "confiance": "CONFIRMÉ",
       "statut": "corrige",
-      "note": "point 2 corrigé ; point 1 décision JP ; point 3 contesté (d8fe147)",
+      "note": "points 1 (tolérance 0,25°, décision JP du 29/11) et 2 corrigés ; point 3 contesté (d8fe147)",
       "commit": "841a3da"
     },
     "m2": {

@@ -19,6 +19,7 @@ from typing import Optional, Tuple
 from core.config.config import (
     SINGLE_SPEED_CHECK_INTERVAL_S,
     SINGLE_SPEED_CORRECTION_THRESHOLD_DEG,
+    SINGLE_SPEED_CORRECTION_TOLERANCE_DEG,
     SINGLE_SPEED_MOTOR_DELAY,
     motor_delay_for,
 )
@@ -355,7 +356,7 @@ class TrackingCorrectionsMixin:
         result = self.moteur.rotation_avec_feedback(
             angle_cible=angle_cible,
             vitesse=motor_delay,
-            tolerance=0.5,
+            tolerance=SINGLE_SPEED_CORRECTION_TOLERANCE_DEG,
             max_iterations=10,
             allow_large_movement=allow_large_movement,
         )

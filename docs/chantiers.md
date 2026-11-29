@@ -289,6 +289,16 @@ zénith. Rejeu `preuve_01` §2 : ΔHA −0,4 s, |ΔAz| max 0,007°.
   doit être proche de 0 (+83 s le 27/10) et la règle 6.24 (attente du côté du pied
   ASIAIR) toujours respectée, avec une attente un peu plus courte. Puis clore.
 
+### Corrections de suivi : tolérance sous le seuil (6.33.31)
+
+Audit croisé du 29/11 (m1, point 1), décision JP du 29/11 (option A) : la tolérance
+d'arrivée des corrections de suivi passe de 0,5° à 0,25°
+(`SINGLE_SPEED_CORRECTION_TOLERANCE_DEG`), sous le seuil de 0,3°. Avant, un écart de
+0,3 à 0,5° lançait une correction « réussie » sans aucun pas (52/106 la nuit du 27/10)
+et la coupole traînait de 0,3 à 0,8°. Le GOTO initial garde 0,5°.
+- **Reste à valider** : sur une nuit de suivi, plus de corrections en `0 iter`, écart
+  ENC/cible sous 0,3°, et pas d'aller-retour du moteur autour de la cible. Puis clore.
+
 ## En attente d'un événement
 
 ### Capteur 45° : remplacement du microswitch par un capteur optique ou inductif
@@ -473,15 +483,6 @@ zénith. Rejeu `preuve_01` §2 : ΔHA −0,4 s, |ΔAz| max 0,007°.
 
 ## Plus tard
 
-- **Une correction de suivi sur deux ne bouge pas la coupole** (nuit du 27/10 : 52 sur
-  106 en `0 iter`) : le seuil de correction est 0,3° (`SINGLE_SPEED_CORRECTION_THRESHOLD_DEG`),
-  mais la rotation avec feedback a une tolérance de 0,5° (`tolerance=0.5`,
-  `core/tracking/tracking_corrections_mixin.py:350`). Un écart de 0,33 à 0,41° déclenche
-  donc une correction qui se déclare réussie sans bouger ; elle est quand même comptée et
-  `position_relative` avance. La coupole traîne de 0,3 à 0,8° (capture du 27/10 à 20:43 :
-  ENC 314,46°, cible 314,11°). Sans effet sur la photo (fente large), mais les stats de
-  corrections sont fausses. Piste : aligner la tolérance sous le seuil. Décision JP en
-  attente.
 - **Résidus mineurs de l'audit du 21/11**, vérifiés mais sans urgence :
   - deux fils de `motor_service` (mouvement continu, boucle principale) écrivent le même
     `motor_status.tmp`, et `json.dumps` d'un dict modifié en parallèle peut lever une

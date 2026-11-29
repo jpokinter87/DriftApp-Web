@@ -250,6 +250,9 @@ def motor_delay_for(delta_deg: float, slow: float = None, fast: float = None) ->
 
 SINGLE_SPEED_CHECK_INTERVAL_S: int = 30  # secondes entre deux corrections
 SINGLE_SPEED_CORRECTION_THRESHOLD_DEG: float = 0.3  # seuil au-delà duquel on corrige
+# Tolérance d'arrivée des corrections de suivi : sous le seuil, sinon une correction
+# déclenchée entre 0,3° et la tolérance ne fait aucun pas (audit croisé m1, 29/11/2026).
+SINGLE_SPEED_CORRECTION_TOLERANCE_DEG: float = 0.25
 
 MOTOR_STEPS_PER_REV: int = int(_config["motor"]["steps_per_revolution"])
 MOTOR_MICROSTEPPING: int = int(_config["motor"]["microstepping"])
