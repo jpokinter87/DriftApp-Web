@@ -3828,3 +3828,68 @@ class TestCimierAlert:
         service = self._service(ipc_manager, [(True, True)], alert_file)
         service.execute_command({"id": "deux", "action": "open"})
         assert json.loads(alert_file.read_text())["error_message"] == "both_switches_triggered"
+
+
+class _MoteurCompte(NoopMotorShelly):
+    def __init__(self):
+        super().__init__()
+        self.on_calls = 0
+
+    def turn_on(self, timer_s: float = 0.0):
+        self.on_calls += 1
+
+
+class TestAuditM2:
+    """Audit croisé 29/11, constat m2."""
+
+    def test_stop_pendant_la_temporisation_ne_demarre_pas_le_moteur(self, tmp_path):
+        ipc = CimierIpcManager(command_file=tmp_path / "cmd.json", status_file=tmp_path / "st.json")
+        clock = MockClock()
+        moteur = _MoteurCompte()
+        stop = {"envoye": False}
+
+        def sleep(dt):
+            clock.sleep(dt)
+            if not stop["envoye"] and dt >= 1.5:  # temporisation Shelly (2 s)
+                stop["envoye"] = True
+                ipc.write_command({"id": "stop-1", "action": "stop"})
+
+        service = CimierService(
+            cimier_config=CimierConfig(enabled=True, shelly_settle_s=2.0),
+            power_switch=NoopPowerSwitch(),
+            motor_shelly=moteur,
+            switch_reader=FakeSwitchReader([(False, True)]),
+            ipc_manager=ipc,
+            clock=clock,
+            sleep=sleep,
+            alert_file=tmp_path / "alert.json",
+        )
+        ipc.write_command({"id": "open-1", "action": "open"})
+        service.tick()
+        assert stop["envoye"]
+        assert moteur.on_calls == 0
+
+    def test_erreur_de_pre_vol_visible_au_poll_suivant(self, tmp_path):
+        """Le dashboard lit le statut toutes les 1 à 2 s : l'erreur effacée au
+        tick suivant (+0,5 s) n'était jamais vue en temps réel."""
+        status_file = tmp_path / "st.json"
+        ipc = CimierIpcManager(command_file=tmp_path / "cmd.json", status_file=status_file)
+        clock = MockClock()
+        service = CimierService(
+            cimier_config=CimierConfig(enabled=True),
+            power_switch=NoopPowerSwitch(),
+            motor_shelly=NoopMotorShelly(),
+            switch_reader=FakeSwitchReader(raise_error=SwitchReaderError("injoignable")),
+            ipc_manager=ipc,
+            clock=clock,
+            sleep=clock.sleep,
+            alert_file=tmp_path / "alert.json",
+        )
+        ipc.write_command({"id": "c1", "action": "open"})
+        service.tick()
+        for _ in range(4):  # 2 s de ticks
+            clock.advance(0.5)
+            service.tick()
+        statut = json.loads(status_file.read_text())
+        assert statut["state"] == "error"
+        assert statut["error_message"] == "precheck_unreachable"

@@ -779,6 +779,10 @@ class CimierService:
             return
         if decision in ("error", "unreachable"):
             self._record_alert(action, reason)
+            # Garder l'erreur affichée pendant la fenêtre de calme : publiée puis
+            # effacée au tick suivant (+0,5 s), le dashboard ne la voyait pas (audit m2).
+            self._cooldown_end_ts = self._clock() + self._config.post_off_quiet_s
+            self._last_cycle_error = reason
             self._publish_status(
                 state=STATE_ERROR,
                 phase=PHASE_IDLE,
@@ -873,6 +877,13 @@ class CimierService:
             dir_settle = float(self._config.dir_settle_s)
             if dir_settle > 0:
                 self._sleep(dir_settle)
+
+            # STOP reçu pendant les temporisations (≈ 2,3 s) : ne pas énergiser le
+            # moteur pour le couper aussitôt (audit m2). Le finally coupe l'alim.
+            if self._check_for_stop_command() is not None:
+                logger.info("cimier_event=stop_before_motor_on action=%s id=%s", action, cmd_id)
+                poll_outcome = "stopped"
+                return
 
             # Phase E : turn_on moteur (filet hardware Shelly toggle_after).
             self._publish_phase(PHASE_MOTOR_ON, action, cmd_id, error_message="")
