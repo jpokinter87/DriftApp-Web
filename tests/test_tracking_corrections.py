@@ -212,3 +212,34 @@ class TestMeridianTransitLog:
         """Un delta < LARGE_MOVEMENT_THRESHOLD ne déclenche PAS de log méridien."""
         delta = 5.0
         assert abs(delta) <= mixin.LARGE_MOVEMENT_THRESHOLD
+
+
+class TestEchecFeedbackNAvancePasLaPosition:
+    """Audit croisé 29/11, constat m1 (point 2) : un échec avançait quand même
+    position_relative sur la cible ; la correction suivante, calculée depuis une
+    position fausse, paraissait petite et restait bridée."""
+
+    def _echec(self, mixin, erreur_finale, timeout=False):
+        mixin._verifier_echecs_consecutifs = MagicMock(return_value=False)
+        mixin.max_failed_feedback = 3
+        mixin.moteur.rotation_avec_feedback.return_value = {
+            "success": False,
+            "position_initiale": 100.0,
+            "position_finale": 100.2,
+            "position_cible": 105.0,
+            "erreur_finale": erreur_finale,
+            "iterations": 6,
+            "timeout": timeout,
+            "corrections": [],
+        }
+
+    def test_echec_reel_garde_la_position(self, mixin):
+        self._echec(mixin, erreur_finale=4.8)
+        mixin._apply_correction_avec_feedback(5.0, 0.002)
+        assert mixin.position_relative == pytest.approx(100.0)
+        assert mixin.total_corrections == 0
+
+    def test_timeout_acceptable_avance(self, mixin):
+        self._echec(mixin, erreur_finale=0.8, timeout=True)
+        mixin._apply_correction_avec_feedback(5.0, 0.002)
+        assert mixin.position_relative == pytest.approx(105.0)

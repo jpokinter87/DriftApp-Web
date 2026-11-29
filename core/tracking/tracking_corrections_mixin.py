@@ -291,7 +291,15 @@ class TrackingCorrectionsMixin:
                 result, duration = self._executer_rotation_feedback(
                     angle_cible_encodeur, motor_delay, allow_large_movement=allow_large
                 )
-                self._finaliser_correction(delta_deg, position_cible_logique)
+                # Échec réel : la coupole n'est pas sur la cible, ne pas y avancer
+                # la position logique (audit m1) ; la correction suivante repart
+                # de l'écart entier. Un timeout à erreur acceptable compte comme atteint.
+                atteinte = result["success"] or (
+                    result.get("timeout", False)
+                    and abs(result.get("erreur_finale", 999)) < self.ACCEPTABLE_ERROR_THRESHOLD
+                )
+                if atteinte:
+                    self._finaliser_correction(delta_deg, position_cible_logique)
                 self._traiter_resultat_feedback(result, duration)
 
                 # Re-sync encodeur après grand mouvement pour éviter dérive de l'offset
