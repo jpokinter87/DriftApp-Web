@@ -419,3 +419,20 @@ class TestAbaqueManagerColonneRetournement:
         cible_181, _ = manager.get_dome_position(80.1, 181.4)
         cible_182, _ = manager.get_dome_position(80.1, 182.8)
         assert abs(cible_181 - cible_182) < 1.0
+
+    def test_ligne_75_reste_avant_le_retournement_jusqu_a_180(self):
+        # Audit croisé 29/11, constat C2 : à 75°, la colonne 180° était déjà
+        # « après » (124°), si bien qu'entre 72,5° et 77,5° de hauteur la cible
+        # mélangeait les deux branches dès 165° d'azimut. Valeur provisoire
+        # 230° (entre 226° à 72,5° et 235° à 77,5°) en attendant la remesure.
+        from core.tracking.abaque_manager import AbaqueManager
+
+        if not Path("data/Loi_coupole.xlsx").exists():
+            pytest.skip("Fichier abaque non disponible")
+        manager = AbaqueManager()
+        manager.load_abaque()
+
+        assert manager.get_dome_position(75.0, 180.0)[0] == pytest.approx(230.0)
+        for alt in (73.5, 75.0, 76.5):
+            cibles = [manager.get_dome_position(alt, az)[0] for az in (165.0, 172.5, 180.0)]
+            assert all(200.0 < c < 245.0 for c in cibles), (alt, cibles)

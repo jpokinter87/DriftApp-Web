@@ -500,11 +500,12 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   l'angle horaire attend TETE) : le méridien affiché est environ 82 s trop tôt et
   l'azimut décalé de 0,2 à 0,35°. Corriger retarde d'autant la bascule de la coupole ;
   la règle 6.26 en était le préalable. Décision JP en attente.
-- **Ligne 75° de l'abaque** : le saut du retournement y tombe entre 165° et 180° (valeur
-  à 180° déjà « après », 124°) au lieu de 180°–182° comme aux autres hauteurs. Entre 75°
-  et 80° de hauteur, peu avant le méridien, la cible mélange donc encore les deux
-  branches. Question posée à Serge le 27/10 : remesurer, monture pas encore
-  retournée, ou à défaut mettre ~230° (entre 226° à 72,5° et 235° à 77,5°).
+- **Remesurer la ligne 75° de l'abaque** (az 180°) : la valeur mesurée (124°) était déjà
+  « après » le retournement, au lieu de 180°–182° comme aux autres hauteurs ; entre 72,5°
+  et 77,5° de hauteur la cible mélangeait les deux branches. **Valeur provisoire 230°**
+  (entre 226° à 72,5° et 235° à 77,5°) mise dans `data/Loi_coupole.xlsx` en 6.33.11
+  (audit croisé C2, décision JP du 29/11). Reste : remesure terrain par Serge, monture
+  pas encore retournée, puis remplacer la valeur provisoire et clore.
 - **Artefact de l'abaque vers 40° de hauteur** (passage inférieur, objets proches du pôle) :
   saut d'environ 17° entre les lignes 30° et 45°. Tout correctif doit distinguer passage
   inférieur et passage supérieur (le saut nord au-dessus de 53° est voulu).
