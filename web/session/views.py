@@ -82,7 +82,15 @@ def session_history(request):
     Query params:
         limit: Nombre max de sessions (défaut: 50)
     """
-    limit = int(request.query_params.get("limit", 50))
+    try:
+        limit = int(request.query_params.get("limit", 50))
+    except ValueError:
+        limit = 0
+    if limit < 1:
+        return Response(
+            {"error": "limit doit être un entier positif"},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
     sessions = session_storage.list_sessions(limit=limit)
 
     return Response({"count": len(sessions), "sessions": sessions})

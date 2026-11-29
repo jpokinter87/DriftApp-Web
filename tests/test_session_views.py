@@ -117,6 +117,12 @@ class TestSessionHistory:
         assert response.status_code == 200
         assert response.data["count"] == 3
 
+    @pytest.mark.parametrize("limit", ["abc", "-1", "0"])
+    def test_limite_invalide_refusee(self, api_client, mock_sessions, limit):
+        """Audit croisé 29/11, constat M10 : ?limit=abc levait une HTTP 500."""
+        response = api_client.get(f"/api/session/history/?limit={limit}")
+        assert response.status_code == 400
+
     def test_with_limit(self, api_client, mock_sessions):
         for i in range(5):
             (mock_sessions / f"session_{i}.json").write_text(

@@ -167,6 +167,25 @@ class TestGotoView:
         response = api_client.post("/api/hardware/goto/", {"angle": "abc"}, format="json")
         assert response.status_code == 400
 
+    # Audit croisé 29/11, constat M10 : NaN partait dans l'IPC, puis HTTP 500.
+    @pytest.mark.parametrize("angle", ["nan", "inf", "-inf"])
+    def test_goto_angle_non_fini_refuse(self, api_client, mock_ipc, angle):
+        response = api_client.post("/api/hardware/goto/", {"angle": angle}, format="json")
+        assert response.status_code == 400
+        assert not mock_ipc["cmd_file"].exists() or "goto" not in mock_ipc["cmd_file"].read_text()
+
+    @pytest.mark.parametrize("speed", [0, -0.001, "nan"])
+    def test_goto_vitesse_invalide_refusee(self, api_client, mock_ipc, speed):
+        response = api_client.post(
+            "/api/hardware/goto/", {"angle": 90.0, "speed": speed}, format="json"
+        )
+        assert response.status_code == 400
+
+    @pytest.mark.parametrize("delta", ["nan", "inf"])
+    def test_jog_delta_non_fini_refuse(self, api_client, mock_ipc, delta):
+        response = api_client.post("/api/hardware/jog/", {"delta": delta}, format="json")
+        assert response.status_code == 400
+
     def test_goto_normalizes_angle(self, api_client, mock_ipc):
         response = api_client.post("/api/hardware/goto/", {"angle": 370.0}, format="json")
         assert response.status_code == 200
@@ -184,13 +203,6 @@ class TestGotoView:
             "/api/hardware/goto/", {"angle": 90.0, "speed": "abc"}, format="json"
         )
         assert response.status_code == 400
-
-    def test_goto_speed_zero_accepted(self, api_client, mock_ipc):
-        """speed=0 est accepté (pas de validation de plage côté vue)."""
-        response = api_client.post(
-            "/api/hardware/goto/", {"angle": 90.0, "speed": 0}, format="json"
-        )
-        assert response.status_code == 200
 
 
 class TestJogView:

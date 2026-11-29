@@ -2,12 +2,30 @@
 Vues API REST pour le contrôle hardware (moteur, encodeur).
 """
 
+import math
+
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.hardware.daemon_encoder_reader import statut_encodeur_valide
 from web.common.ipc_client import motor_client
+
+
+def _nombre_fini(valeur) -> float:
+    """float(valeur), ValueError si non fini : NaN partait dans l'IPC (audit M10)."""
+    nombre = float(valeur)
+    if not math.isfinite(nombre):
+        raise ValueError(f"valeur non finie : {valeur!r}")
+    return nombre
+
+
+def _vitesse(valeur) -> float:
+    """Délai moteur strictement positif (s/pas)."""
+    vitesse = _nombre_fini(valeur)
+    if vitesse <= 0:
+        raise ValueError(f"vitesse non positive : {valeur!r}")
+    return vitesse
 
 
 class GotoView(APIView):
@@ -28,7 +46,7 @@ class GotoView(APIView):
             return Response({"error": "Angle requis"}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            angle = float(angle) % 360
+            angle = _nombre_fini(angle) % 360
         except (TypeError, ValueError):
             return Response({"error": "Angle invalide"}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -36,7 +54,7 @@ class GotoView(APIView):
         params = {"angle": angle}
         if speed is not None:
             try:
-                params["speed"] = float(speed)
+                params["speed"] = _vitesse(speed)
             except (TypeError, ValueError):
                 return Response({"error": "Vitesse invalide"}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -69,7 +87,7 @@ class JogView(APIView):
             return Response({"error": "Delta requis"}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            delta = float(delta)
+            delta = _nombre_fini(delta)
         except (TypeError, ValueError):
             return Response({"error": "Delta invalide"}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -77,7 +95,7 @@ class JogView(APIView):
         params = {"delta": delta}
         if speed is not None:
             try:
-                params["speed"] = float(speed)
+                params["speed"] = _vitesse(speed)
             except (TypeError, ValueError):
                 return Response({"error": "Vitesse invalide"}, status=status.HTTP_400_BAD_REQUEST)
 
