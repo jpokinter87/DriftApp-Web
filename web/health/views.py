@@ -27,6 +27,7 @@ from django.conf import settings
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
+from core.hardware.daemon_encoder_reader import statut_encodeur_valide
 from web.common.cimier_client import cimier_client
 from web.common.ipc_client import motor_client
 
@@ -149,13 +150,23 @@ def _check_encoder_daemon() -> dict:
             "file": file_check,
         }
 
+    statut = encoder_status.get("status", "OK")
+    if not statut_encodeur_valide(statut):
+        # Erreur SPI publiée par ems22d (angle=0) : pas sain (audit M5).
+        return {
+            "healthy": False,
+            "status": "error",
+            "details": f"Encodeur en erreur : {statut}",
+            "file": file_check,
+        }
+
     return {
         "healthy": True,
-        "status": encoder_status.get("status", "ok"),
+        "status": statut,
         "details": {
             "angle": encoder_status.get("angle"),
             "calibrated": encoder_status.get("calibrated", False),
-            "raw_value": encoder_status.get("raw_value"),
+            "raw": encoder_status.get("raw"),
         },
         "file": file_check,
     }

@@ -6,6 +6,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.hardware.daemon_encoder_reader import statut_encodeur_valide
 from web.common.ipc_client import motor_client
 
 
@@ -189,15 +190,18 @@ class EncoderView(APIView):
         # last_calibration_at : timestamp ISO du dernier recalage sur le
         # microswitch 45°. Change à chaque franchissement → le frontend l'utilise
         # pour signaler « switch atteint » lors d'une recherche manuelle (v6.7.1).
-        return Response(
-            {
-                "angle": encoder_data.get("angle", 0),
-                "calibrated": encoder_data.get("calibrated", False),
-                "status": encoder_data.get("status", "unknown"),
-                "raw": encoder_data.get("raw", 0),
-                "last_calibration_at": encoder_data.get("last_calibration_at"),
-            }
-        )
+        payload = {
+            "angle": encoder_data.get("angle", 0),
+            "calibrated": encoder_data.get("calibrated", False),
+            "status": encoder_data.get("status", "unknown"),
+            "raw": encoder_data.get("raw", 0),
+            "last_calibration_at": encoder_data.get("last_calibration_at"),
+        }
+        # Erreur SPI : ems22d publie angle=0 ; « error » fait passer l'UI en
+        # ABSENT au lieu d'un encodeur vert à 0,00° (audit M5).
+        if not statut_encodeur_valide(payload["status"]):
+            payload["error"] = f"Encodeur en erreur : {payload['status']}"
+        return Response(payload)
 
 
 class MotorStatusView(APIView):

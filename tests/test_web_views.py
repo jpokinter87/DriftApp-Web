@@ -242,6 +242,17 @@ class TestContinuousView:
 
 
 class TestEncoderView:
+    def test_erreur_spi_signalee(self, api_client, mock_ipc):
+        """Audit croisé 29/11, constat M5 : ems22d publie angle=0 et
+        status « SPI ERROR » ; l'UI affichait un encodeur vert à 0,00°."""
+        import hardware.views as routed
+
+        payload = {"angle": 0.0, "calibrated": True, "status": "SPI ERROR [Errno 5]", "raw": 0}
+        with patch.object(routed.motor_client, "get_encoder_status", return_value=payload):
+            response = api_client.get("/api/hardware/encoder/")
+        assert response.status_code == 200
+        assert "SPI ERROR" in response.data["error"]
+
     def test_encoder_available(self, api_client, mock_ipc):
         response = api_client.get("/api/hardware/encoder/")
         assert response.status_code == 200

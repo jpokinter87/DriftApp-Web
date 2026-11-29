@@ -249,6 +249,21 @@ class TestEncoderHealth:
         assert response.status_code == 200
         assert response.data["healthy"] is True
 
+    def test_erreur_spi_pas_saine(self, api_client, health_ipc, lenient_freshness):
+        """Audit croisé 29/11, constat M5 : « SPI ERROR » répondait healthy=True."""
+        payload = {"ts": time.time(), "angle": 0.0, "raw": 0, "status": "SPI ERROR [Errno 5]"}
+        health_ipc["encoder_file"].write_text(json.dumps(payload))
+        response = api_client.get("/api/health/encoder/")
+        assert response.data["healthy"] is False
+        assert "SPI ERROR" in response.data["details"]
+
+    def test_valeur_brute_publiee(self, api_client, health_ipc, lenient_freshness):
+        data = json.loads(health_ipc["encoder_file"].read_text())
+        data["raw"] = 512
+        health_ipc["encoder_file"].write_text(json.dumps(data))
+        response = api_client.get("/api/health/encoder/")
+        assert response.data["details"]["raw"] == 512
+
     def test_lenient_freshness_atteint_la_vue_servie(
         self, api_client, health_ipc, lenient_freshness
     ):

@@ -33,6 +33,16 @@ class StaleDataError(RuntimeError):
     pass
 
 
+def statut_encodeur_valide(status) -> bool:
+    """Vrai si le statut publié par ems22d accompagne un angle exploitable.
+
+    `SPI ERROR …` / `SPI OPEN ERROR …` publient angle=0 : jamais valide.
+    FROZEN traité comme OK : la détection FROZEN a été supprimée du daemon
+    (v5.5), l'ancien format est accepté par rétro-compatibilité.
+    """
+    return isinstance(status, str) and (status.startswith("OK") or status == "FROZEN")
+
+
 class DaemonEncoderReader:
     """
     Lecteur centralisé pour le démon encodeur EMS22A.
@@ -126,9 +136,7 @@ class DaemonEncoderReader:
                 angle = float(data.get("angle", 0.0)) % 360.0
                 status = data.get("status", "OK")
 
-                if status.startswith("OK") or status == "FROZEN":
-                    # FROZEN traité comme OK : la détection FROZEN a été supprimée
-                    # du daemon (v5.5), mais on accepte l'ancien format par rétro-compatibilité
+                if statut_encodeur_valide(status):
                     self._read_count += 1
                     if self._read_count % 50 == 0:
                         self.logger.debug(
