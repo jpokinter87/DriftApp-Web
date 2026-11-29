@@ -247,9 +247,9 @@ CALIBRATION_FACTOR = 0.010947     # Rapport roue encodeur / coupole (24/10/2026)
 | Fichier | Rôle |
 |---------|------|
 | `core/tracking/tracker.py` | Session de suivi, GOTO initial, corrections |
-| `core/tracking/adaptive_tracking.py` | Système adaptatif 4 modes |
+| `core/tracking/tracking_corrections_mixin.py` | Corrections périodiques (vitesse unique, v5.10) |
 | `core/tracking/abaque_manager.py` | Interpolation depuis mesures terrain |
-| `core/hardware/moteur.py` | Contrôle moteur, wrapper feedback |
+| `core/hardware/moteur_rp2040.py` | Contrôle moteur (série USB vers le Pico) |
 | `core/hardware/feedback_controller.py` | Boucle fermée avec encodeur |
 | `services/motor_service.py` | Service IPC, commandes web |
 | `ems22d_calibrated.py` | Daemon encodeur avec switch |

@@ -36,8 +36,7 @@ DJANGO_PORT=8080 ./start_dev.sh start   # Équivalent via env var
 cd web && uv run python manage.py runserver 0.0.0.0:8000
 
 # Tests
-uv run pytest -v                                    # Tous les tests (820+)
-uv run pytest tests/test_moteur.py -v              # Tests moteur GPIO
+uv run pytest -v                                    # Tous les tests (1900+)
 uv run pytest tests/test_moteur_rp2040.py -v       # Tests moteur RP2040
 uv run pytest tests/ -k "not astropy" -v           # Sans astropy
 
@@ -59,13 +58,12 @@ Django (port 8000) ──► /dev/shm/motor_command.json ──► Motor Service
                          Encoder Daemon (ems22d_calibrated.py)
 ```
 
-**Pilotage moteur** (configurable dans `data/config.json` → `motor_driver.type`):
-- `"gpio"` (defaut): Motor Service pilote directement via GPIO (lgpio/RPi.GPIO)
-- `"rp2040"`: Motor Service envoie des commandes serie au Pi Pico (RP2040) via USB CDC
+**Pilotage moteur** (`data/config.json` → `motor_driver.type`, seule valeur : `"rp2040"`) :
+Motor Service envoie des commandes série au Pi Pico (RP2040) via USB CDC. Le pilotage
+GPIO direct (`moteur.py`) a été retiré : les branchements physiques ne le permettent plus.
 
 ```
-Mode GPIO:    Motor Service ──► GPIO ──► DM860T
-Mode RP2040:  Motor Service ──► USB serie ──► Pi Pico (PIO 8ns) ──► DM860T
+Motor Service ──► USB serie ──► Pi Pico (PIO 8ns) ──► DM860T
 ```
 
 **Fichiers IPC**:
@@ -86,10 +84,8 @@ core/
 │   └── config_loader.py        # ConfigLoader, dataclasses (DriftAppConfig, MotorDriverConfig...)
 │
 ├── hardware/
-│   ├── moteur.py               # MoteurCoupole (GPIO lgpio/RPi.GPIO)
 │   ├── moteur_rp2040.py        # MoteurRP2040 (serie USB vers Pi Pico) — v5.3
 │   ├── serial_simulator.py     # Simulateur serie pour dev sans Pico — v5.3
-│   ├── acceleration_ramp.py    # Rampe S-curve + warm-up (10 pas @ 10ms)
 │   ├── daemon_encoder_reader.py # Lecteur encodeur IPC (v4.6)
 │   ├── feedback_controller.py  # Boucle fermee iterative
 │   ├── motor_config_parser.py  # Parser config dict → dataclass
@@ -143,7 +139,7 @@ web/
 firmware/
 ├── main.py              # Boucle serie MOVE/STOP/STATUS via USB CDC
 ├── step_generator.py    # Programme PIO assembleur + classe StepGenerator
-├── ramp.py              # Rampe S-curve portee depuis acceleration_ramp.py
+├── ramp.py              # Rampe S-curve (portée de l'ancien acceleration_ramp.py, retiré)
 └── README.md            # Guide flash MicroPython + branchements
 ```
 
@@ -284,14 +280,13 @@ from core.config.config import (
 ## Tests
 
 ```bash
-# Tous les tests (820+)
+# Tous les tests (1900+)
 uv run pytest -v
 
 # Tests rapides (sans astropy)
-uv run pytest tests/test_angle_utils.py tests/test_config.py tests/test_moteur.py \
+uv run pytest tests/test_angle_utils.py tests/test_config.py \
     tests/test_moteur_rp2040.py tests/test_config_loader.py \
-    tests/test_feedback_controller.py tests/test_ipc_manager.py tests/test_simulation.py \
-    tests/test_acceleration_ramp.py -v
+    tests/test_feedback_controller.py tests/test_ipc_manager.py tests/test_simulation.py -v
 
 # Tests RP2040 (unitaires + integration)
 uv run pytest tests/test_moteur_rp2040.py tests/test_integration_rp2040.py -v
@@ -300,7 +295,7 @@ uv run pytest tests/test_moteur_rp2040.py tests/test_integration_rp2040.py -v
 uv run pytest tests/test_calculations.py tests/test_command_handlers.py -v
 
 # Test specifique
-uv run pytest tests/test_moteur.py::TestMoteurCoupoleControl -v
+uv run pytest tests/test_moteur_rp2040.py::TestForceDirection -v
 ```
 
 **Notes**:
@@ -395,13 +390,9 @@ sudo journalctl -u motor_service -f  # Logs temps reel
 { "simulation": true }
 ```
 
-### Changer de driver moteur (GPIO ↔ RP2040)
-```json
-// data/config.json → section motor_driver
-{ "motor_driver": { "type": "rp2040" } }   // Pi Pico
-{ "motor_driver": { "type": "gpio" } }      // GPIO direct (defaut)
-```
-Voir [RP2040_UPGRADE.md](RP2040_UPGRADE.md) pour le guide complet de migration.
+### Driver moteur
+Seul `"motor_driver": { "type": "rp2040" }` (Pi Pico) existe ; le pilotage GPIO direct
+a été retiré. Historique de la migration : [RP2040_UPGRADE.md](RP2040_UPGRADE.md).
 
 ---
 

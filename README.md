@@ -7,7 +7,7 @@
 
 **Système intelligent de suivi de coupole d'observatoire** avec modes adaptatifs automatiques et feedback temps réel. Interface web responsive pour contrôle local et distant.
 
-> **Version actuelle** : 5.3.0 - Pilotage RP2040 + Interface Tailwind/Alpine.js (Mars 2026)
+> **Version actuelle** : celle de `pyproject.toml` (historique dans `CHANGELOG.md`). ⚠️ Ce README date de la 5.3 : les modes adaptatifs et le pilotage GPIO décrits plus bas ont été retirés (vitesse unique depuis la 5.10, Pico seul) ; `CLAUDE.md` fait foi pour l'architecture actuelle.
 
 ---
 
@@ -90,16 +90,13 @@ DriftApp/
 │   │   ├── config.py              # Constantes, get_motor_config()
 │   │   └── config_loader.py       # ConfigLoader, dataclasses (DriftAppConfig...)
 │   ├── hardware/
-│   │   ├── moteur.py              # MoteurCoupole (GPIO lgpio/RPi.GPIO)
 │   │   ├── moteur_rp2040.py       # MoteurRP2040 (serie USB vers Pi Pico) — v5.3
 │   │   ├── serial_simulator.py    # Simulateur serie pour dev sans Pico — v5.3
 │   │   ├── moteur_simule.py       # Simulation realiste
 │   │   ├── feedback_controller.py # Boucle fermee iterative
-│   │   ├── acceleration_ramp.py   # Rampe S-curve
 │   │   └── daemon_encoder_reader.py # Lecteur encodeur IPC
 │   ├── tracking/
 │   │   ├── tracker.py             # TrackingSession (classe principale)
-│   │   ├── adaptive_tracking.py   # 3 modes adaptatifs
 │   │   └── abaque_manager.py      # Interpolation 2D (Loi_coupole.xlsx)
 │   └── observatoire/              # Calculs astronomiques
 │
@@ -517,7 +514,7 @@ uv run pytest tests/ -v
 uv run pytest tests/ -k "not astropy" -v
 
 # Tests moteur GPIO et RP2040
-uv run pytest tests/test_moteur.py tests/test_moteur_rp2040.py -v
+uv run pytest tests/test_moteur_rp2040.py -v
 
 # Tests integration RP2040
 uv run pytest tests/test_integration_rp2040.py -v
