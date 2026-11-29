@@ -279,6 +279,16 @@ en retard (en local, binaire non versionné).
 - **Reste à valider** : rendu sur le kiosque 720p (jour et nuit rouge), en particulier la
   lisibilité de « Fermer » atténué en mode nuit, puis clore.
 
+### Angle horaire juste : méridien 82 s plus tard (6.33.30)
+
+Audit croisé du 29/11 (M2), décision JP du 29/11 : `convertir_j2000_vers_jnow` passe de
+CIRS à TETE (équinoxe vraie, comme le temps sidéral). Le méridien de DriftApp tombait
+~82 s trop tôt ; l'azimut visé était décalé de 0,25° en médiane, jusqu'à 1,27° près du
+zénith. Rejeu `preuve_01` §2 : ΔHA −0,4 s, |ΔAz| max 0,007°.
+- **Reste à valider** : au prochain passage au méridien, `meridian_transit delta` du log
+  doit être proche de 0 (+83 s le 27/10) et la règle 6.24 (attente du côté du pied
+  ASIAIR) toujours respectée, avec une attente un peu plus courte. Puis clore.
+
 ## En attente d'un événement
 
 ### Capteur 45° : remplacement du microswitch par un capteur optique ou inductif
@@ -502,10 +512,6 @@ en retard (en local, binaire non versionné).
     série (voulu, sinon le STOP attend la fin du MOVE) ; « troncature avant `flock` »
     (fenêtre de quelques µs, le lecteur relit 50 ms plus tard) ; `DEBUG=False` sous
     `runserver` casserait le service des fichiers statiques (pas de whitenoise).
-- **Angle horaire décalé de +82 s** (`convertir_j2000_vers_jnow` passe par CIRS, alors que
-  l'angle horaire attend TETE) : le méridien affiché est environ 82 s trop tôt et
-  l'azimut décalé de 0,2 à 0,35°. Corriger retarde d'autant la bascule de la coupole ;
-  la règle 6.26 en était le préalable. Décision JP en attente.
 - **Remesurer la ligne 75° de l'abaque** (az 180°) : la valeur mesurée (124°) était déjà
   « après » le retournement, au lieu de 180°–182° comme aux autres hauteurs ; entre 72,5°
   et 77,5° de hauteur la cible mélangeait les deux branches. **Valeur provisoire 230°**

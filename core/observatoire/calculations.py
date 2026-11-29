@@ -13,7 +13,7 @@ import math
 from datetime import datetime, timedelta, timezone
 from typing import Tuple
 
-from astropy.coordinates import CIRS, TETE, SkyCoord
+from astropy.coordinates import TETE, SkyCoord
 from astropy.time import Time
 import astropy.units as u
 
@@ -66,6 +66,11 @@ class AstronomicalCalculations:
         """
         Convertit les coordonnées J2000 en coordonnées JNOW (époque actuelle).
 
+        L'ascension droite est comptée depuis l'équinoxe vraie (repère TETE),
+        comme le temps sidéral auquel l'angle horaire la soustrait. L'ancien
+        repère CIRS (origine CIO) décalait l'angle horaire de +0,345°, soit
+        environ 82 s (audit croisé M2, 29/11/2026).
+
         Args:
             ad_j2000: Ascension droite J2000 en degrés
             dec_j2000: Déclinaison J2000 en degrés
@@ -74,21 +79,7 @@ class AstronomicalCalculations:
         Returns:
             Tuple (ad_jnow, dec_jnow) en degrés
         """
-        # Créer une coordonnée J2000
-        coord_j2000 = SkyCoord(ra=ad_j2000 * u.degree, dec=dec_j2000 * u.degree, frame="icrs")
-
-        # Convertir en temps Astropy
-        if date_heure.tzinfo is None:
-            dt_utc = date_heure - timedelta(hours=self.tz_offset)
-        else:
-            dt_utc = date_heure.astimezone(timezone.utc).replace(tzinfo=None)
-
-        temps_obs = Time(dt_utc, scale="utc")
-
-        # Appliquer précession/nutation vers l'époque actuelle
-        coord_jnow = coord_j2000.transform_to(CIRS(obstime=temps_obs))
-
-        return coord_jnow.ra.degree, coord_jnow.dec.degree
+        return self.convertir_j2000_vers_jnow_equinoxe(ad_j2000, dec_j2000, date_heure)
 
     def convertir_j2000_vers_jnow_equinoxe(
         self, ad_j2000: float, dec_j2000: float, date_heure: datetime

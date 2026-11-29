@@ -256,6 +256,60 @@ class TestCoordonneesHorizontales:
         assert 0 <= az_coupole < 360
 
 
+class TestCoherenceAstropy:
+    """Angle horaire et azimut comparés à Astropy (TETE + temps sidéral apparent).
+
+    Audit croisé M2 : l'ascension droite CIRS (origine CIO) soustraite au temps
+    sidéral (origine équinoxe) décalait l'angle horaire de +0,345° (+82 s).
+    """
+
+    LAT, LON = 44.15, 5.23
+    DATE = datetime(2026, 11, 29, 22, 0, 0, tzinfo=timezone.utc)
+
+    @pytest.fixture
+    def calc(self):
+        from core.observatoire.calculations import AstronomicalCalculations
+
+        return AstronomicalCalculations(self.LAT, self.LON, 1)
+
+    def _cibles(self):
+        from astropy.time import Time
+        import astropy.units as u
+
+        last = Time(self.DATE).sidereal_time("apparent", longitude=self.LON * u.deg).deg
+        for dec in (-10.0, 20.0, 43.0, 69.0):
+            for decalage in (-40.0, -15.0, 5.0, 30.0):
+                yield (last + decalage) % 360.0, dec, last
+
+    def test_angle_horaire_comme_astropy(self, calc):
+        from astropy.coordinates import TETE, SkyCoord
+        from astropy.time import Time
+        import astropy.units as u
+
+        for ra, dec, last in self._cibles():
+            tete = SkyCoord(ra=ra * u.deg, dec=dec * u.deg, frame="icrs").transform_to(
+                TETE(obstime=Time(self.DATE))
+            )
+            ha_ref = (last - tete.ra.deg + 180.0) % 360.0 - 180.0
+            ha = calc.calculer_angle_horaire(ra, self.DATE, declinaison=dec)
+            assert ha == pytest.approx(ha_ref, abs=0.02), (ra, dec)
+
+    def test_azimut_comme_astropy(self, calc):
+        from astropy.coordinates import AltAz, EarthLocation, SkyCoord
+        from astropy.time import Time
+        import astropy.units as u
+
+        lieu = EarthLocation(lat=self.LAT * u.deg, lon=self.LON * u.deg)
+        repere = AltAz(obstime=Time(self.DATE), location=lieu, pressure=0 * u.hPa)
+        for ra, dec, _ in self._cibles():
+            ref = SkyCoord(ra=ra * u.deg, dec=dec * u.deg, frame="icrs").transform_to(repere)
+            if not 10.0 < ref.alt.deg < 80.0:
+                continue
+            az, _ = calc.calculer_coords_horizontales(ra, dec, self.DATE)
+            ecart = (az - ref.az.deg + 180.0) % 360.0 - 180.0
+            assert abs(ecart) < 0.02, (ra, dec, ecart)
+
+
 class TestRefractionAtmospherique:
     """Tests pour la correction de réfraction."""
 

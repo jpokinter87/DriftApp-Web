@@ -45,8 +45,8 @@
     "M2": {
       "gravite": "majeur",
       "confiance": "CONFIRMÉ",
-      "statut": "accepte",
-      "note": "maintenu — décision JP en attente dans docs/chantiers.md"
+      "statut": "corrige",
+      "note": "décision JP du 29/11 : TETE au lieu de CIRS ; preuve_01 §2 : -0,4 s"
     },
     "M3": {
       "gravite": "majeur",
