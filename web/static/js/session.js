@@ -193,13 +193,11 @@ function updateNoActiveSession() {
     document.getElementById('session-coords').textContent = '-- / --';
 
     // Vider les graphiques
-    if (state.altitudeChart) {
-        state.altitudeChart.data.datasets[0].data = [];
-        state.altitudeChart.update('none');
-    }
-    if (state.azimutChart) {
-        state.azimutChart.data.datasets[0].data = [];
-        state.azimutChart.update('none');
+    // Toutes les séries, points de correction compris (audit I3).
+    for (const chart of [state.altitudeChart, state.azimutChart]) {
+        if (!chart) continue;
+        chart.data.datasets.forEach((dataset) => { dataset.data = []; });
+        chart.update('none');
     }
 
     // Vider les stats
@@ -603,7 +601,7 @@ function displayHistory(sessions) {
         return `
             <div class="history-item" data-session-id="${session.session_id}">
                 <div class="flex items-center justify-between">
-                    <span class="font-mono text-sm text-accent-amber font-medium">${session.object_name || '--'}</span>
+                    <span class="font-mono text-sm text-accent-amber font-medium">${echapperHtml(session.object_name || '--')}</span>
                     <span class="flex items-center gap-2">
                         <button class="btn-delete text-obs-text-muted hover:text-accent-red transition-colors cursor-pointer text-sm" data-session-id="${session.session_id}" aria-label="Supprimer la session">&#x1F5D1;</button>
                         <span class="text-xs text-obs-text-muted font-mono">${dateStr} ${timeStr}</span>
@@ -679,6 +677,24 @@ async function deleteSession(sessionId, btn) {
 // UTILITAIRES
 // =============================================================================
 
+// Nom d'objet saisi à la main (coordonnées manuelles) : texte, jamais du HTML (audit I3).
+function echapperHtml(texte) {
+    return String(texte).replace(/[&<>"']/g, (c) => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+}
+
+// Découpe sexagésimale arrondie une seule fois, sur les secondes : arrondir les
+// secondes seules affichait 60'' / 60.0s au lieu de reporter (audit I3).
+function decouperSexagesimal(valeur, precision) {
+    const facteur = 10 ** precision;
+    const total = Math.round(valeur * 3600 * facteur) / facteur;
+    const unites = Math.floor(total / 3600);
+    const minutes = Math.floor((total - unites * 3600) / 60);
+    const secondes = total - unites * 3600 - minutes * 60;
+    return [unites, minutes, secondes.toFixed(precision)];
+}
+
 /**
  * Convertit une valeur décimale en format DMS (Degrés, Minutes, Secondes)
  * Ex: -1.59 → "-1°35'24''"
@@ -694,12 +710,7 @@ function formatDMS(decimal, precision = 0) {
     const sign = decimal < 0 ? '-' : '';
     const absVal = Math.abs(decimal);
 
-    const degrees = Math.floor(absVal);
-    const minFloat = (absVal - degrees) * 60;
-    const minutes = Math.floor(minFloat);
-    const seconds = (minFloat - minutes) * 60;
-
-    const secStr = precision > 0 ? seconds.toFixed(precision) : Math.round(seconds).toString();
+    const [degrees, minutes, secStr] = decouperSexagesimal(absVal, precision);
 
     return `${sign}${degrees}°${minutes}'${secStr}''`;
 }
@@ -720,12 +731,7 @@ function formatHMS(degrees, precision = 0) {
     const hours = degrees / 15;
     const absHours = Math.abs(hours);
 
-    const h = Math.floor(absHours);
-    const minFloat = (absHours - h) * 60;
-    const m = Math.floor(minFloat);
-    const s = (minFloat - m) * 60;
-
-    const secStr = precision > 0 ? s.toFixed(precision) : Math.round(s).toString();
+    const [h, m, secStr] = decouperSexagesimal(absHours, precision);
 
     return `${h}h${m.toString().padStart(2, '0')}m${secStr.padStart(2, '0')}s`;
 }
@@ -769,10 +775,12 @@ async function loadNight(dateKey) {
         return;
     }
 
-    // Peuple le sélecteur une seule fois, puis reflète la nuit affichée.
-    if (selector.options.length !== (data.available_nights || []).length) {
+    // Repeuple le sélecteur quand la liste change : comparer les longueurs
+    // ratait une nouvelle nuit une fois la limite de nuits gardées atteinte (audit I3).
+    const nights = data.available_nights || [];
+    if (Array.from(selector.options, (o) => o.value).join() !== nights.join()) {
         selector.innerHTML = '';
-        (data.available_nights || []).forEach((night) => {
+        nights.forEach((night) => {
             const option = document.createElement('option');
             option.value = night;
             option.textContent = night;

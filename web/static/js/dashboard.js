@@ -2038,7 +2038,10 @@ async function updateStatus() {
     if (motor.status === 'tracking' && motor.position !== undefined) {
         state.position = motor.position;
     } else {
-        state.position = encoder.angle || motor.position || 0;
+        // 0° (nord exact) est un angle valide : pas de `||` (audit I3) ; un encodeur
+        // en erreur publie 0 et ne compte pas.
+        const encoderOk = encoder && !encoder.error && Number.isFinite(encoder.angle);
+        state.position = encoderOk ? encoder.angle : (motor.position ?? 0);
     }
 
     state.target = motor.target;
@@ -2129,7 +2132,7 @@ function flashEncoderCartouche() {
 
 function updatePositionDisplay(encoder, motor) {
     elements.domePosition.textContent = `${state.position.toFixed(2)}°`;
-    elements.domeTarget.textContent = state.target ? `${state.target.toFixed(2)}°` : '--';
+    elements.domeTarget.textContent = Number.isFinite(state.target) ? `${state.target.toFixed(2)}°` : '--';
 
     // Récupérer l'offset encodeur depuis tracking_info (si suivi actif)
     let encoderOffset = 0;
@@ -2160,12 +2163,12 @@ function updatePositionDisplay(encoder, motor) {
         } else if (!encoder.calibrated) {
             // Marron = non calibré
             encItem.classList.add('enc-uncalibrated');
-            elements.encoderCalibrated.textContent = `${(encoder.angle || 0).toFixed(2)}°`;
+            elements.encoderCalibrated.textContent = `${(encoder.angle ?? 0).toFixed(2)}°`;
             state.encoderFrozenLogged = false;  // Reset pour prochaine alerte
         } else {
             // Vert = calibré
             encItem.classList.add('enc-calibrated');
-            const angle = (encoder.angle || 0).toFixed(2);
+            const angle = (encoder.angle ?? 0).toFixed(2);
             // Afficher l'offset si significatif (> 1°) pendant le suivi
             if (Math.abs(encoderOffset) > 1.0 && motor && motor.status === 'tracking') {
                 const sign = encoderOffset >= 0 ? '+' : '';
@@ -2983,6 +2986,17 @@ function drawTimer() {
 // Formatage des coordonnées
 // =========================================================================
 
+// Découpe sexagésimale arrondie une seule fois, sur les secondes : arrondir les
+// secondes seules affichait 60'' / 60.0s au lieu de reporter (audit I3).
+function decouperSexagesimal(valeur, precision) {
+    const facteur = 10 ** precision;
+    const total = Math.round(valeur * 3600 * facteur) / facteur;
+    const unites = Math.floor(total / 3600);
+    const minutes = Math.floor((total - unites * 3600) / 60);
+    const secondes = total - unites * 3600 - minutes * 60;
+    return [unites, minutes, secondes.toFixed(precision)];
+}
+
 /**
  * Convertit une valeur décimale en format DMS (Degrés, Minutes, Secondes)
  * Ex: -1.59 → "-1°35'24''"
@@ -2998,13 +3012,7 @@ function formatDMS(decimal, precision = 0) {
     const sign = decimal < 0 ? '-' : '';
     const absVal = Math.abs(decimal);
 
-    const degrees = Math.floor(absVal);
-    const minFloat = (absVal - degrees) * 60;
-    const minutes = Math.floor(minFloat);
-    const seconds = (minFloat - minutes) * 60;
-
-    // Formater les secondes selon la précision demandée
-    const secStr = precision > 0 ? seconds.toFixed(precision) : Math.round(seconds).toString();
+    const [degrees, minutes, secStr] = decouperSexagesimal(absVal, precision);
 
     return `${sign}${degrees}°${minutes}'${secStr}''`;
 }
@@ -3026,12 +3034,7 @@ function formatHMS(degrees, precision = 0) {
     const hours = degrees / 15;
     const absHours = Math.abs(hours);
 
-    const h = Math.floor(absHours);
-    const minFloat = (absHours - h) * 60;
-    const m = Math.floor(minFloat);
-    const s = (minFloat - m) * 60;
-
-    const secStr = precision > 0 ? s.toFixed(precision) : Math.round(s).toString();
+    const [h, m, secStr] = decouperSexagesimal(absHours, precision);
 
     return `${h}h${m.toString().padStart(2, '0')}m${secStr.padStart(2, '0')}s`;
 }

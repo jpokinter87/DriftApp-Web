@@ -122,7 +122,8 @@
 
   <!-- Confirmation : le redémarrage coupe un suivi en cours et relance la
        calibration au boot — la coupole bouge. Jamais sur un simple clic. -->
-  <div class="cfg-modal-backdrop" x-show="confirmRestart" x-cloak @click.self="confirmRestart = false">
+  <div class="cfg-modal-backdrop" x-show="confirmRestart" x-cloak @click.self="confirmRestart = false"
+       @keydown.escape.window="confirmRestart = false">
     <div class="cfg-modal" role="dialog" aria-modal="true" aria-labelledby="cfg-restart-title">
       <h2 id="cfg-restart-title" class="cfg-modal-title">⚠ Redémarrer les services ?</h2>
       <p class="cfg-modal-text">

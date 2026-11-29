@@ -124,3 +124,49 @@ def test_frise_nuit_de_23_h():
     # 02h n'existe pas cette nuit-là (01:59 → 03:00).
     attendues = [e for e in ATTENDUES if e != "02h"]
     assert _graduations("2026-03-28T12:00:00", "2026-03-29T12:00:00") == attendues
+
+
+# I3 : finitions front-end.
+def test_onglet_controle_actif_sur_le_dashboard():
+    urls = (WEB / "driftapp_web" / "urls.py").read_text()
+    assert 'template_name="dashboard.html", extra_context={"active_tab": "control"}' in urls
+
+
+def test_angle_zero_n_est_pas_traite_comme_absent():
+    js = _lire("static/js/dashboard.js")
+    assert "encoder.angle ||" not in js
+    assert "state.target ?" not in js
+
+
+def _format(fonction: str, valeur: float, precision: int) -> str:
+    import shutil
+    import subprocess
+
+    import pytest
+
+    if shutil.which("node") is None:
+        pytest.skip("node absent")
+    js = _lire("static/js/session.js")
+    code = "".join(
+        re.search(rf"function {nom}\(.*?\n\}}\n", js, re.S).group(0)
+        for nom in ("decouperSexagesimal", fonction)
+    )
+    harnais = f"{code}\nconsole.log({fonction}({valeur}, {precision}));"
+    return subprocess.run(
+        ["node", "-e", harnais], capture_output=True, text=True, check=True
+    ).stdout.strip()
+
+
+def test_dms_reporte_les_60_secondes():
+    # 10,99999° = 10°59'59,96'' : l'arrondi donnait 10°59'60''.
+    assert _format("formatDMS", 10.99999, 0) == "11°0'0''"
+
+
+def test_hms_reporte_les_60_secondes():
+    # 15° × (1 h − 0,02 s) : l'arrondi au dixième donne 1h00m00.0s, pas 0h59m60.0s.
+    assert _format("formatHMS", 15 * (1 - 0.02 / 3600), 1) == "1h00m0.0s"
+
+
+def test_nom_d_objet_echappe_dans_l_historique():
+    js = _lire("static/js/session.js")
+    assert "${echapperHtml(session.object_name || '--')}" in js

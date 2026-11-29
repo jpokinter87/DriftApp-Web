@@ -77,7 +77,10 @@ function configPage() {
       const onChange = `onchange="window.__configSet('${field.path}', this, '${field.type}')"`;
       let input;
       if (field.type === 'bool') {
-        input = `<input type="checkbox" class="cfg-input" style="flex:none;width:auto" ${val ? 'checked' : ''} ${onChange}>`;
+        // Case de 28 px et ligne entière cliquable (<label>) : 22 px se ratait au doigt (audit I3).
+        input = `<input type="checkbox" class="cfg-input" style="flex:none;width:28px;height:28px" ${val ? 'checked' : ''} ${onChange}>`;
+        const aideCase = field.help ? `<div class="cfg-help-text">${field.help}</div>` : '';
+        return `<label class="cfg-row" style="cursor:pointer">${label}${input}</label>${aideCase}`;
       } else if (field.enum) {
         const opts = field.enum
           .map((o) => `<option value="${o}" ${o === val ? 'selected' : ''}>${o}</option>`)

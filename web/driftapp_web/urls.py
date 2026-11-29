@@ -17,7 +17,13 @@ urlpatterns = [
     path("api/cimier/", include("cimier.urls")),
     path("api/configuration/", include("configuration.urls")),
     # Interface web principale
-    path("", TemplateView.as_view(template_name="dashboard.html"), name="dashboard"),
+    path(
+        "",
+        TemplateView.as_view(
+            template_name="dashboard.html", extra_context={"active_tab": "control"}
+        ),
+        name="dashboard",
+    ),
     path(
         "session/",
         TemplateView.as_view(template_name="session.html", extra_context={"active_tab": "session"}),
