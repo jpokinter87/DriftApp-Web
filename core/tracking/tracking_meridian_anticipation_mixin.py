@@ -21,10 +21,14 @@ Flag OFF ou exception → fallback silencieux vers le comportement v5.10.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from core.config.config import FAST_MOTOR_DELAY, motor_delay_for
+from core.config.config import (
+    FAST_MOTOR_DELAY,
+    SINGLE_SPEED_CORRECTION_THRESHOLD_DEG,
+    motor_delay_for,
+)
 from core.tracking.meridian_anticipation import (
     MeridianFlipDetector,
     MeridianSlewScheduler,
@@ -150,6 +154,14 @@ class TrackingMeridianAnticipationMixin:
         # Skip si un schedule est armé en attente (ne pas perturber le timing).
         if self._anticipation_schedule is not None and not self._anticipation_consumed:
             return
+        # Flip déjà servi mais pas encore passé : un re-scan le redétecterait et
+        # relancerait le slew (audit C3).
+        if self._anticipation_schedule is not None and self._anticipation_anchor_utc is not None:
+            fin_flip = self._anticipation_anchor_utc + timedelta(
+                seconds=self._anticipation_schedule.flip.end
+            )
+            if now_utc < fin_flip:
+                return
         # Throttle : 1 scan max toutes les _RESCAN_INTERVAL_SEC secondes.
         # `_compute_anticipation_schedule` met lui-même `_anticipation_last_scan_at`
         # à jour, donc start() initialise le timer et le rescan le rafraîchit.
@@ -198,6 +210,17 @@ class TrackingMeridianAnticipationMixin:
             f"meridian_anticipation_slew_start | target={target:.1f} "
             f"direction={direction:+d} current={previous_position:.1f}"
         )
+
+        # Déjà sur la cible : force_direction transformerait un écart de 0,1° en
+        # tour complet (audit C3).
+        if abs(shortest_angular_distance(previous_position, target)) < (
+            SINGLE_SPEED_CORRECTION_THRESHOLD_DEG
+        ):
+            self.logger.info(
+                f"meridian_anticipation_slew_skipped | deja_sur_cible current={previous_position:.1f}"
+            )
+            self._anticipation_consumed = True
+            return
 
         try:
             self.moteur.rotation_absolue(

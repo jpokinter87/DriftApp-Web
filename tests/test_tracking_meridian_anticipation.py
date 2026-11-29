@@ -492,3 +492,49 @@ class TestAnticipationRescan:
         debug_records = [r for r in caplog.records if r.levelno == logging.DEBUG]
         assert not any("meridian_anticipation_no_flip" in r.message for r in info_records)
         assert any("meridian_anticipation_rescan_no_flip" in r.message for r in debug_records)
+
+
+# ============================================================================
+# Audit croisé 29/11, constat C3 : pas de second slew pour le même flip
+# ============================================================================
+
+
+class TestAnticipationPasDeSecondSlew:
+    """Après le slew, le re-scan ne doit pas ré-armer le flip qu'il vient de servir."""
+
+    def test_pas_de_rescan_avant_la_fin_du_flip_servi(self, sample_schedule):
+        stub = _SessionStub(enabled=True)
+        anchor = datetime.now(timezone.utc)
+        stub._anticipation_schedule = sample_schedule
+        stub._anticipation_anchor_utc = anchor
+        stub._anticipation_consumed = True
+        # Dernier scan très ancien : seul le flip encore à venir doit bloquer.
+        stub._anticipation_last_scan_at = anchor - timedelta(hours=1)
+        avant_fin = anchor + timedelta(seconds=sample_schedule.flip.end - 10)
+        with patch.object(stub, "_compute_anticipation_schedule") as mock_compute:
+            stub._maybe_rescan_anticipation(avant_fin)
+        mock_compute.assert_not_called()
+
+    def test_rescan_permis_apres_la_fin_du_flip_servi(self, sample_schedule):
+        stub = _SessionStub(enabled=True)
+        anchor = datetime.now(timezone.utc)
+        stub._anticipation_schedule = sample_schedule
+        stub._anticipation_anchor_utc = anchor
+        stub._anticipation_consumed = True
+        stub._anticipation_last_scan_at = anchor - timedelta(hours=1)
+        apres_fin = anchor + timedelta(seconds=sample_schedule.flip.end + 1)
+        with patch.object(stub, "_compute_anticipation_schedule") as mock_compute:
+            stub._maybe_rescan_anticipation(apres_fin)
+        mock_compute.assert_called_once_with(log_no_flip=False)
+
+    def test_deja_sur_la_cible_pas_de_tour_complet(self, sample_schedule):
+        # Coupole 0,1° « après » la cible dans le sens imposé : force_direction
+        # ferait faire 359,9° à la coupole.
+        stub = _SessionStub(enabled=True, position_relative=169.9)
+        stub._anticipation_schedule = sample_schedule  # target 170°, direction -1
+        stub._anticipation_anchor_utc = datetime.now(timezone.utc) - timedelta(seconds=1200)
+
+        stub._execute_anticipatory_slew()
+
+        stub.moteur.rotation_absolue.assert_not_called()
+        assert stub._anticipation_consumed is True
