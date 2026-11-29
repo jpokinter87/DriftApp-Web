@@ -2199,26 +2199,6 @@ function updateGotoModal(motor, encoder) {
     }
 }
 
-// Grise/réactive les boutons de déplacement manuel + GOTO angulaire.
-// STOP reste toujours actif (sécurité).
-// Garde-fou anti-erreur (incident NGC 3675 24/04/2026) : empêche un GOTO ou JOG
-// involontaire pendant tracking actif (clic fantôme sur écran tactile).
-function setManualControlsDisabled(disabled) {
-    const buttons = [
-        elements.btnJogCCW10,
-        elements.btnJogCCW1,
-        elements.btnJogCW1,
-        elements.btnJogCW10,
-        elements.btnContCCW,
-        elements.btnContCW,
-        elements.btnGoto,
-    ];
-    for (const btn of buttons) {
-        if (btn) btn.disabled = disabled;
-    }
-    if (elements.gotoAngle) elements.gotoAngle.disabled = disabled;
-}
-
 // v6.24 : côté du pied ASIAIR et attente du retournement de la monture
 // (option asiair.dome_flip_on_pierside). Rien d'affiché si l'option est inactive
 // ou l'ASIAIR muet. Journal aux transitions de l'attente.
@@ -2310,7 +2290,6 @@ function updateTrackingDisplay(motor) {
         elements.trackingInfo.classList.remove('hidden');
         elements.btnStartTracking.disabled = true;
         elements.btnStopTracking.disabled = false;
-        setManualControlsDisabled(true);
 
         // Afficher le nom de l'objet (simplifié - la modal gère les détails du GOTO)
         if (isInitializing) {
@@ -2391,7 +2370,6 @@ function updateTrackingDisplay(motor) {
         updatePierDisplay({});
         elements.btnStartTracking.disabled = !state.searchedObject;
         elements.btnStopTracking.disabled = true;
-        setManualControlsDisabled(false);
 
         // Arrêter le countdown quand pas de suivi
         stopCountdown();
