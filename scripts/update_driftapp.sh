@@ -59,6 +59,13 @@ done
 # Détachement automatique (sauf --detached ou --foreground)
 # =============================================================================
 if [ "$RUN_MODE" != "--detached" ] && [ "$RUN_MODE" != "--foreground" ]; then
+    # Une MAJ déjà en cours (double clic) : ne pas vider son journal.
+    exec 9>"$LOG_DIR/.update.lock"
+    if ! flock -n 9; then
+        echo "Une mise à jour est déjà en cours" >&2
+        exit 1
+    fi
+    exec 9>&-
     # Réinitialiser le status + log pour cette session
     : > "$LOG_FILE"
     nohup "$0" --detached >> "$LOG_FILE" 2>&1 &

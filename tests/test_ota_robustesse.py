@@ -75,3 +75,13 @@ def test_deux_mises_a_jour_ne_tournent_pas_en_meme_temps():
 
 def test_script_syntaxiquement_valide():
     subprocess.run(["bash", "-n", str(UPDATE_SCRIPT)], check=True)
+
+
+def test_double_clic_ne_vide_pas_le_journal_de_la_maj_en_cours():
+    # Contre-vérification Gemini (round 3, note sur M7) : `: > update.log` était
+    # exécuté avant le verrou, donc par le second clic aussi.
+    content = _contenu()
+    lancement = content[content.find('if [ "$RUN_MODE" != "--detached" ]') :]
+    lancement = lancement[: lancement.find("\nfi\n")]
+    assert "flock -n" in lancement
+    assert lancement.find("flock -n") < lancement.find(': > "$LOG_FILE"')

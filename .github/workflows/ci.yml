@@ -24,6 +24,11 @@ jobs:
       - name: Install dependencies
         run: uv sync --extra dev --frozen
 
+      # uv.lock en retard sur pyproject.toml (bump sans `uv lock`) : sans effet
+      # sur --frozen, mais le verrou ment sur la version (audit croisé, I4).
+      - name: Lockfile à jour
+        run: uv lock --check
+
       - name: Format
         run: uv run --extra dev --frozen ruff format --check .
 
