@@ -11,6 +11,7 @@ Spec : `docs/superpowers/specs/2026-11-27-controle-materiel-demarrage.md`.
 """
 
 import json
+import os
 from pathlib import Path
 from typing import Optional
 
@@ -26,13 +27,11 @@ EVENEMENT_DUREE_S = 24 * 3600
 
 def relever(ems22: Optional[dict], pico_port: Optional[str], noyau: str, now: float) -> dict:
     """Empreinte du matériel. Un élément vaut True, False ou None (inconnu)."""
-    encodeur = bool(
-        ems22
-        and now - float(ems22.get("ts", 0)) < ENCODEUR_MAX_AGE_S
-        and str(ems22.get("status", "")).startswith("OK")
-    )
+    frais = bool(ems22 and now - float(ems22.get("ts", 0)) < ENCODEUR_MAX_AGE_S)
+    encodeur = frais and str(ems22.get("status", "")).startswith("OK")
     # Un démon antérieur au 27/11 ne publie pas `gpio_chip` : on ne sait pas.
-    if ems22 and "gpio_chip" in ems22:
+    # Fichier périmé (démon mort) : le capteur 45°, qu'il lit, est inconnu.
+    if frais and "gpio_chip" in ems22:
         controleur = ems22["gpio_chip"]
         capteur = controleur is not None
     else:
@@ -99,7 +98,7 @@ def _lire(path: Path) -> dict:
 
 
 def _ecrire(path: Path, data: dict) -> None:
-    tmp = path.with_suffix(".tmp")
+    tmp = path.with_suffix(f".{os.getpid()}.tmp")
     tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False))
     tmp.replace(path)
 
@@ -124,7 +123,13 @@ def verifier(
     elif evenement and now - float(evenement.get("at", 0)) > EVENEMENT_DUREE_S:
         evenement = None
 
-    nouveau = {"empreinte": actuelle, "evenement": evenement}
+    # Un élément connu bon le reste tant qu'il n'est pas vu en panne : une
+    # lecture inconnue (config illisible, démon mort) ne l'efface pas (audit M6).
+    reference = dict(actuelle)
+    for k in ELEMENTS:
+        if (stocke.get("empreinte") or {}).get(k) is True and actuelle[k] is None:
+            reference[k] = True
+    nouveau = {"empreinte": reference, "evenement": evenement}
     if nouveau != stocke:
         _ecrire(ref_path, nouveau)
 

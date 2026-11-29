@@ -54,6 +54,11 @@ class TestRelever:
         assert e["capteur_45"] is False
         assert e["pico"] is None
 
+    def test_demon_mort_capteur_inconnu(self):
+        # Audit croisé 29/11, constat M6 : fichier périmé = démon mort ; le
+        # capteur 45° (lu par ce démon) ne peut pas être déclaré « répond ».
+        assert relever(_ems22(ts=NOW - 120), None, "k", NOW)["capteur_45"] is None
+
     def test_ancien_demon_sans_la_cle(self):
         data = _ems22()
         del data["gpio_chip"]
@@ -135,3 +140,28 @@ class TestVerifier:
     def test_reference_illisible_repart_de_zero(self, tmp_path):
         (tmp_path / "ref.json").write_text("{pas du json")
         assert self._verifier(tmp_path, _ems22(ts=NOW))["etat"] == "ok"
+
+    # Audit croisé 29/11, constat M6.
+    def test_inconnu_n_efface_pas_un_element_connu_bon(self, tmp_path):
+        self._verifier(tmp_path, _ems22(gpio_chip="gpiochip0", ts=NOW))
+        # config.json momentanément illisible : port du Pico inconnu.
+        verifier(_ems22(gpio_chip="gpiochip0", ts=NOW), None, "6.12.75", NOW, tmp_path / "ref.json")
+        ref = json.loads((tmp_path / "ref.json").read_text())
+        assert ref["empreinte"]["pico"] is True
+
+        v = verifier(
+            _ems22(gpio_chip="gpiochip0", ts=NOW),
+            str(tmp_path / "absent"),
+            "6.12.75",
+            NOW,
+            tmp_path / "ref.json",
+        )
+        assert v["etat"] == "panne"
+        assert v["pannes"] == ["pico"]
+
+    def test_premier_demarrage_en_panne_puis_surveille_des_qu_il_marche(self, tmp_path):
+        ref = tmp_path / "ref.json"
+        absent = str(tmp_path / "absent")
+        assert verifier(_ems22(ts=NOW), absent, "k", NOW, ref)["etat"] == "ok"
+        self._verifier(tmp_path, _ems22(ts=NOW), noyau="k")  # Pico branché, il répond
+        assert verifier(_ems22(ts=NOW), absent, "k", NOW, ref)["pannes"] == ["pico"]
