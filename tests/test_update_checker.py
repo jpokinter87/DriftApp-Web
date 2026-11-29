@@ -444,6 +444,18 @@ class TestRepairGitObjects:
         assert _git(depot, "rev-parse", "origin/main") == _git(depot, "rev-parse", "HEAD")
         assert len(reparations) == 2
 
+    def test_fichier_temporaire_de_git_epargne(self, depot):
+        # Audit M7 : un `git fetch` concurrent écrit ses objets dans des
+        # `tmp_obj_*` d'abord vides ; les effacer corromprait le fetch.
+        from web.health.update_checker import repair_git_objects
+
+        tmp_obj = depot / ".git" / "objects" / "ab" / "tmp_obj_enCours"
+        tmp_obj.parent.mkdir(exist_ok=True)
+        tmp_obj.write_bytes(b"")
+
+        assert repair_git_objects() == []
+        assert tmp_obj.exists()
+
     def test_depot_sain_rien_a_reparer(self, depot):
         from web.health.update_checker import repair_git_objects
 

@@ -104,7 +104,13 @@ def repair_git_objects() -> list[str]:
     repaired = []
     try:
         for obj in sorted((PROJECT_ROOT / ".git" / "objects").glob("??/*")):
-            if obj.is_file() and obj.stat().st_size == 0:
+            # Seuls les vrais objets (38 hex) : un `tmp_obj_*` vide est un
+            # objet qu'un `git fetch` concurrent est en train d'écrire.
+            if (
+                re.fullmatch(r"[0-9a-f]{38}", obj.name)
+                and obj.is_file()
+                and obj.stat().st_size == 0
+            ):
                 obj.unlink()
                 repaired.append(f"objet vide {obj.parent.name}{obj.name}")
         lisible = subprocess.run(

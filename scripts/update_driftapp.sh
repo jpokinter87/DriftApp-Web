@@ -112,6 +112,38 @@ else
 fi
 run_as_owner() { sudo -u "$REPO_OWNER" "$@"; }
 
+# Une seule MAJ à la fois (double clic sur le bouton MAJ).
+exec 9>"$LOG_DIR/.update.lock"
+if ! flock -n 9; then
+    log "Une mise à jour est déjà en cours — abandon"
+    exit 0
+fi
+
+# Ce qui a mal tourné sans bloquer la MAJ : rapporté dans le bilan final.
+AVERTISSEMENTS=()
+
+start_service() {
+    local svc="$1"
+    systemctl enable "$svc" 2>/dev/null || true
+    systemctl restart "$svc"
+    sleep 2
+    if systemctl is-active --quiet "$svc"; then
+        log "$svc actif"
+    else
+        log "ERREUR : $svc non actif"
+        AVERTISSEMENTS+=("$svc non actif")
+        journalctl -u "$svc" -n 10 --no-pager 2>/dev/null >> "$LOG_FILE" || true
+    fi
+}
+
+# Services arrêtés à l'étape 1 (Django tourne toujours : il porte la requête).
+relancer_services() {
+    start_service "ems22d.service"
+    start_service "motor_service.service"
+    start_service "cimier_service.service"
+    start_service "asiair_monitor.service"
+}
+
 # =============================================================================
 # Démarrage
 # =============================================================================
@@ -220,6 +252,9 @@ else
     if [ "$STASH_APPLIED" = true ]; then
         run_as_owner git stash pop >> "$LOG_FILE" 2>&1 || true
     fi
+    # Sans ce redémarrage, l'observatoire reste sans moteur ni protection pluie.
+    log "Redémarrage des services sur l'ancien code"
+    relancer_services
     write_status "fetch" 2 "Échec du git pull (voir update.log)" false true "git pull failed"
     exit 1
 fi
@@ -236,8 +271,9 @@ if [ "$STASH_APPLIED" = true ]; then
             while IFS= read -r f; do
                 [ -z "$f" ] && continue
                 log "Conflit : $f → version user gardée, upstream en $f.upstream"
-                # Version upstream = celle qui vient d'être pull (stage 1 ou HEAD)
-                run_as_owner git show ":1:$f" > "$PROJECT_DIR/$f.upstream" 2>/dev/null \
+                # Version upstream = celle qui vient d'être pull (stage 2 = HEAD ;
+                # le stage 1 est l'ancêtre commun d'avant le pull)
+                run_as_owner git show ":2:$f" > "$PROJECT_DIR/$f.upstream" 2>/dev/null \
                     || run_as_owner git show HEAD:"$f" > "$PROJECT_DIR/$f.upstream" 2>/dev/null \
                     || log "WARN : impossible d'extraire la version upstream de $f"
                 # Garder la version user (stash = stage 3 = theirs dans un stash pop)
@@ -279,6 +315,7 @@ if UV_BIN="$(trouver_uv "$OWNER_HOME")"; then
         log "Dépendances synchronisées (--frozen, uv.lock inchangé)"
     else
         log "WARN : uv sync --frozen a échoué — uv.lock probablement incohérent avec pyproject (regénérer le lock côté dev)"
+        AVERTISSEMENTS+=("uv sync --frozen a échoué")
     fi
 else
     log "uv introuvable (ni dans le PATH ni dans ~$REPO_OWNER/.local/bin) — étape sautée"
@@ -332,12 +369,13 @@ SUDOERS_SRC="$PROJECT_DIR/setup/driftapp-updater.sudoers"
 SUDOERS_DST="/etc/sudoers.d/driftapp-updater"
 if [ -f "$SUDOERS_SRC" ]; then
     if ! cmp -s "$SUDOERS_SRC" "$SUDOERS_DST" 2>/dev/null; then
-        if cp "$SUDOERS_SRC" "$SUDOERS_DST" 2>/dev/null && chmod 0440 "$SUDOERS_DST" 2>/dev/null; then
-            if visudo -cf "$SUDOERS_DST" >> "$LOG_FILE" 2>&1; then
-                log "Sudoers mis à jour : $SUDOERS_DST"
-            else
-                log "WARN : visudo a rejeté le nouveau sudoers — restoration nécessaire"
-            fi
+        # Vérifier AVANT de copier : un fichier invalide dans sudoers.d casse
+        # sudo sur tout le Pi, donc toute MAJ et tout bouton de l'UI.
+        if ! visudo -cf "$SUDOERS_SRC" >> "$LOG_FILE" 2>&1; then
+            log "WARN : visudo a rejeté le nouveau sudoers — l'ancien est conservé"
+            AVERTISSEMENTS+=("sudoers rejeté par visudo")
+        elif cp "$SUDOERS_SRC" "$SUDOERS_DST" 2>/dev/null && chmod 0440 "$SUDOERS_DST" 2>/dev/null; then
+            log "Sudoers mis à jour : $SUDOERS_DST"
         else
             log "WARN : impossible de copier le sudoers (besoin root ?)"
         fi
@@ -356,27 +394,17 @@ chown -R "$REPO_OWNER:$REPO_OWNER" "$PROJECT_DIR/data" 2>/dev/null || true
 write_status "restart" 5 "Redémarrage des services..."
 log "--- Étape 5/5 : restart ---"
 
-start_service() {
-    local svc="$1"
-    systemctl enable "$svc" 2>/dev/null || true
-    systemctl restart "$svc"
-    sleep 2
-    if systemctl is-active --quiet "$svc"; then
-        log "$svc actif"
-    else
-        log "ERREUR : $svc non actif"
-        journalctl -u "$svc" -n 10 --no-pager 2>/dev/null >> "$LOG_FILE" || true
-    fi
-}
-
-start_service "ems22d.service"
-start_service "motor_service.service"
-start_service "cimier_service.service"
-start_service "asiair_monitor.service"
+relancer_services
 
 # Marquer done AVANT de redémarrer Django (sinon le status n'est jamais écrit
 # si Django crashe au restart)
-write_status "done" 5 "Mise à jour terminée avec succès" true true
+if [ "${#AVERTISSEMENTS[@]}" -gt 0 ]; then
+    BILAN="$(IFS='; '; echo "${AVERTISSEMENTS[*]}")"
+    log "Avertissements : $BILAN"
+    write_status "done" 5 "Mise à jour terminée avec avertissements (voir update.log)" false true "$BILAN"
+else
+    write_status "done" 5 "Mise à jour terminée avec succès" true true
+fi
 log "=== Mise à jour terminée — redémarrage Django ==="
 
 start_service "driftapp_web.service"
