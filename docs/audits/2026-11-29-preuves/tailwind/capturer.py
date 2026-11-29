@@ -11,8 +11,12 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 BASE = "http://localhost:8080"
-PAGES = {"dashboard": "/", "session": "/session/", "configuration": "/configuration/",
-         "systeme": "/api/health/system/"}
+PAGES = {
+    "dashboard": "/",
+    "session": "/session/",
+    "configuration": "/configuration/",
+    "systeme": "/api/health/system/",
+}
 THEMES = ["day", "dusk", "night"]
 
 sortie = Path(sys.argv[1])

@@ -486,6 +486,44 @@ Contrôles globaux exécutés sur `fa5266e` :
 | I3 | **MAINTENU** | Accepté, reporté au round suivant. |
 | **I4** *(nouveau)* | **OUVERT** *(Info, introduit par `51e42a2`)* | Dans `51e42a2` (`fa5266e`), `pyproject.toml` est en `6.33.18` mais `uv.lock` commité est resté en `6.33.17` (`uv lock --check` échoue : *« The lockfile at `uv.lock` needs to be updated »*). Vérifié : `uv sync --extra dev --frozen --dry-run` réussit (`Would make no changes`), donc **sans impact sur l'OTA**. Aligner `uv.lock` au prochain commit (`uv lock`). |
 
+### Round 4 — Contre-vérification du lot M2, m1–m7, I1–I4 (`7c9ab87`)
+
+Contre-vérification de Gemini 4 Neon (IA B), le 29/11/2026, sur `7c9ab87` (`v6.33.31`, 17 commits depuis `081e88a`, soit 15 commits de correctifs/docs `841a3da` → `7c9ab87` relus ligne à ligne).
+
+Contrôles globaux exécutés sur `7c9ab87` :
+- `uv lock --check` → **exit 0** (`Resolved 70 packages in 0.49ms`).
+- `uv run --extra dev ruff check .` → **exit 0** (`All checks passed!`).
+- `uv run --extra dev pytest tests/ --tb=short -q` → **exit 0** (`1978 passed, 39 warnings in 19.48s` — +31 tests depuis le round 3, +83 depuis le round 1, zéro régression).
+- `uv run --extra dev ruff format --check .` → **exit 1** (`Would reformat:` 3 fichiers suivis ajoutés par `7e25c22` dans `docs/audits/2026-11-29-preuves/tailwind/` — voir nouveau constat **`m8`**).
+- Rejeu des scripts de preuve pertinents (`preuve_01` §2, `preuve_03` §2–3 & §5, `preuve_05` §2–3).
+
+**Bilan Round 4** : **12/12** constats du lot (`M2`, `m1`–`m7`, `I1`–`I4`) **CLOS**. Sur les 26 constats cumulés (25 initiaux + `I4`), **25 sont CLOS** et `M4` reste **MAINTENU** comme compromis Mineur documenté. **1 nouveau constat Mineur (`m8`)** est ouvert : 3 scripts de capture ajoutés en `7e25c22` cassent `ruff format --check .` en CI.
+
+| ID | Verdict (CLOS / ROUVERT / MAINTENU) | Vérification effectuée |
+|---|---|---|
+| M2 | **CLOS** | Commit `8686f8e` (`6.33.30`) relu : `convertir_j2000_vers_jnow` délègue à `convertir_j2000_vers_jnow_equinoxe` (`TETE`, `CIRS` retiré). `preuve_01` §2 rejouée : `ΔHA médiane = -0.0019° (-0.4 s)`, `\|ΔAz\| max = 0.007°` (contre `+82.6 s` et `1.274°` avant). +2 tests `TestCoherenceAstropy` (16 cibles, `abs=0.02°`) verts. |
+| M4 | **MAINTENU** *(Mineur accepté)* | Compromis volontaire ±3° (spec 22/11) non modifié ; statu quo documenté. |
+| m1 | **CLOS** | Commits `841a3da` (`6.33.19`, point 2 : `position_relative` mise à jour seulement si `result["success"]` ou timeout acceptable `< ACCEPTABLE_ERROR_THRESHOLD`, +2 tests) et `7c9ab87` (`6.33.31`, point 1 : `SINGLE_SPEED_CORRECTION_TOLERANCE_DEG = 0.25` en correction de suivi tout en gardant `0.5°` pour le GOTO initial, +1 test) relus. Point 3 (`encoder_frozen`) : contestation fondée après vérification de `git show d8fe147` (garde anti-faux-gel au passage méridien du 30/12/2025). |
+| m2 | **CLOS** | Commit `9a35db3` (`6.33.20`) relu + `preuve_03` §2–3 rejouée : tick 2 conserve `state='error' error='precheck_unreachable'` (cooldown `post_off_quiet_s` + `_last_cycle_error`), et `STOP` pendant `PHASE_SETTLE` donne `motor.turn_on = 0` (vs `1` avant). +2 tests verts. |
+| m3 | **CLOS** | Commits `47b0adb` (`6.33.21`, points 1–3) et `7e25c22` (`6.33.29`, point 4) relus + `preuve_05` §2–3 rejouée : `:class="'log-entry-' + entry.type"`, surcharge nuit `#000 !important` (`theme.css:432-435`), suppression deux taps ≥ 44 px sans `confirm()`/`alert()`/`title` dans `session.js`/`session.html`, Tailwind recompilé avec captures avant/après (`10/10` classes présentes dans `tailwind-output.css`) et `test_tailwind_compile_a_jour` vert. *(Voir `m8` pour le formatage des 3 scripts de capture ajoutés dans `7e25c22`.)* |
+| m4 | **CLOS** | Commit `8f8811c` (`6.33.22`) relu : `updateGotoModalPosition` utilise `goto_info.delta`, retourne 100 % pour `totalDistance === 0`, distingue dépassement vs recul ; `refreshHardwareBanner` ne scrolle qu'à l'apparition initiale, retente en `catch` et affiche `etat === 'erreur'`. +4 tests Node sur la fonction réelle verts. |
+| m5 | **CLOS** | Commit `f72165c` (`6.33.23`) relu : `_log_position_sample` et `_update_mode_time` passés sur `time.monotonic()`, `night_frieze.js` itère heure par heure avec heures locales paires réelles aux transitions DST. +3 tests verts. Précisions acceptées (`AttenteRetournement` déjà en UTC ; durées d'affichage et jalons de log 5 min hors périmètre critique). |
+| m6 | **CLOS** | Commit `10c23f0` (`6.33.24`) relu + `preuve_03` §5 rejouée : `MoteurRP2040` simulé applique le signe de `force_direction`, `asiair_monitor` vérifie `ancien - self.delta_h < PAS_MAX_PASSAGE_H (0.25)` (`événements=[]` sur changement de cible GOTO), `ems22d.lire_capteur_45()` isole `process_switch()` du bloc `try:` SPI. +5 tests verts. |
+| m7 | **CLOS** | Commit `cff7f50` (`6.33.25`) relu : `AutomationView.post` passe par `ecrire_config_et_secours()` (écriture config + `.config.lastgood.json` + umask par défaut + invalidation cache), `get_site_config()` relit `CONFIG_FILE` dynamiquement (`context_processors.py`, `catalogue.py`), `save_config()` morte supprimée. +2 tests verts. |
+| I1 | **CLOS** | Commit `b04b71c` (`6.33.26`) relu : `.github/workflows/ci.yml` passe à `uv sync --extra dev --frozen`, `--frozen` sur ruff/pytest, passe pytest unique avec `--cov=core --cov=services --cov=web`. |
+| I2 | **CLOS** | Commits `c8c1148` et `4c0c0cd` relus : `CLAUDE.md`, `README.md`, `TRACKING_LOGIC.md` nettoyés (fichiers supprimés et mentions GPIO retirés), badge/mention MIT retirés de `README.md` (décision JP). Maintien justifié de `migrate_to_v6.4.sh` (référencé dans `docs/deploiement_migrations_terrain.md`) et `web/db.sqlite3` (dé-tracker le supprimerait au `git pull` sur le Pi). |
+| I3 | **CLOS** | Commit `8db346b` (`6.33.27`) relu + `preuve_05` §3 rejouée : `active_tab="control"` actif sur `/` (`bg-accent-amber/15` présent), `0°` géré dans `updateStatus`/`updatePositionDisplay`, `decouperSexagesimal()` dans `dashboard.js` & `session.js`, `session.js` vide tous les datasets + `echapperHtml(session.object_name)` + `#night-selector` comparé par valeurs, `configuration.js` checkbox 28 px dans `<label>`, `configuration.html` `@keydown.escape.window`. +5 tests verts. Précision acceptée sur `onchange` (pas à chaque frappe). *(Micro-note non bloquante : `dashboard.js:2324-2325` conserve `info.azimut ?` / `info.altitude ?` falsy à exactement `0°`.)* |
+| I4 | **CLOS** | Commit `48e9f60` (`6.33.28`) relu : `uv.lock` réaligné, étape `uv lock --check` ajoutée en CI, et note `M7` du round 3 également traitée (`flock -n 9` vérifié avant `: > "$LOG_FILE"` dans le bloc lanceur de `scripts/update_driftapp.sh`, +1 test). |
+| **m8** *(nouveau)* | **CLOS** *(Mineur, introduit par `7e25c22`, corrigé à la clôture)* | `uv run --extra dev ruff format --check .` échouait (exit 1) sur les 3 scripts suivis ajoutés par `7e25c22` : `docs/audits/2026-11-29-preuves/tailwind/banniere.py`, `capturer.py` et `frise.py` (*« 3 files would be reformatted »*), faisant échouer `.github/workflows/ci.yml:32`. Les 3 scripts (strictement dans `docs/audits/`) ont été reformatés à la clôture : `ruff format --check .` repasse au vert (`215 files already formatted`). |
+
+### Clôture de l'audit croisé
+
+**Statut : CLOS** — Décision de clôture de JP le 29/11/2026 après le round 4 (`7c9ab87`, `v6.33.31`).
+
+- **Bilan final (27 constats cumulés)** : **26 CLOS** (`C1`–`C5`, `M1`–`M3`, `M5`–`M10`, `m1`–`m8`, `I1`–`I4`) et **1 Mineur accepté** (`M4`, compromis volontaire ±3° de la spec du 22/11).
+- **Contrôles finaux au vert** : `uv lock --check` (OK), `ruff format --check .` (`215 files already formatted`), `ruff check .` (`All checks passed!`), `pytest tests/` (`1978 passed`).
+- **Suites hors audit** : les deux actions terrain déjà consignées dans `docs/chantiers.md` (remesure du point d'abaque `75°/170°` et suivi de l'évolution de la précision) restent gérées dans le registre des chantiers.
+
 ## Annexes
 
 ### A. Fichiers lus
