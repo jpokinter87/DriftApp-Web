@@ -294,6 +294,17 @@ class TestValidateAndCoerce:
 from core.config.config_resilience import _REPORT_CACHE, write_user_config  # noqa: E402
 
 
+def _profond(base: dict, surcharge: dict) -> dict:
+    """Copie de `base` où `surcharge` remplace les feuilles (et les sections non-dict)."""
+    out = json.loads(json.dumps(base))
+    for k, v in surcharge.items():
+        if isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = _profond(out[k], v)
+        else:
+            out[k] = v
+    return out
+
+
 class TestWriteUserConfig:
     def _paths(self, tmp_path):
         return (
@@ -337,6 +348,53 @@ class TestWriteUserConfig:
                 backup_path=backup,
             )
         assert not cfg.exists()  # rien écrit
+
+    # Audit croisé 29/11, constat C4 : une valeur qui ferait planter les services
+    # au démarrage ne doit écraser ni config.json ni la copie de secours.
+    @pytest.mark.parametrize(
+        "valeurs",
+        [
+            {"site": "corrompu"},
+            {"cimier": {"cycle_timeout_s": 0}},
+            {"site": {"fuseau": "Pas/UnFuseau"}},
+            {"site": {"latitude": float("nan")}},
+            {"logging": {"level": "BAVARD"}},
+        ],
+        ids=["section_en_texte", "borne_metier", "fuseau", "nan", "enum"],
+    )
+    def test_config_inutilisable_refusee_sans_rien_ecrire(self, tmp_path, valeurs):
+        from core.config.config_resilience import DEFAULT_TEMPLATE_PATH
+
+        cfg, _, backup = self._paths(tmp_path)
+        template = json.loads(DEFAULT_TEMPLATE_PATH.read_text())
+        _atomic_write_json(cfg, template)
+        _atomic_write_json(backup, template)
+        avant = cfg.read_text()
+
+        with pytest.raises(ConfigValidationError):
+            write_user_config(
+                _profond(template, valeurs),
+                config_path=cfg,
+                template_path=DEFAULT_TEMPLATE_PATH,
+                backup_path=backup,
+            )
+
+        assert cfg.read_text() == avant
+        assert backup.read_text() == avant
+
+    def test_config_complete_valide_acceptee(self, tmp_path):
+        from core.config.config_resilience import DEFAULT_TEMPLATE_PATH
+
+        cfg, _, backup = self._paths(tmp_path)
+        template = json.loads(DEFAULT_TEMPLATE_PATH.read_text())
+        report = write_user_config(
+            _profond(template, {"cimier": {"cycle_timeout_s": 40}}),
+            config_path=cfg,
+            template_path=DEFAULT_TEMPLATE_PATH,
+            backup_path=backup,
+        )
+        assert report.status == "saved"
+        assert json.loads(cfg.read_text())["cimier"]["cycle_timeout_s"] == 40
 
     def test_invalide_le_cache_report(self, tmp_path):
         cfg, tmpl, backup = self._paths(tmp_path)

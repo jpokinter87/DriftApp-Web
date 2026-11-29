@@ -7,9 +7,11 @@ configuration. Voir docs/superpowers/specs/2026-06-19-config-resilience-design.m
 from __future__ import annotations
 
 import json
+import math
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_CONFIG_PATH = _PROJECT_ROOT / "data" / "config.json"
@@ -557,7 +559,9 @@ def validate_and_coerce(values: dict, template: dict, prefix: str = "") -> dict:
         if key not in template:
             continue  # clé inconnue : ignorée ici, retirée par le merge
         tmpl_val = template[key]
-        if isinstance(tmpl_val, dict) and isinstance(val, dict):
+        if isinstance(tmpl_val, dict):
+            if not isinstance(val, dict):
+                raise ConfigValidationError(path)
             out[key] = validate_and_coerce(val, tmpl_val, path)
             continue
         expected = _infer_type(tmpl_val)
@@ -572,12 +576,34 @@ def validate_and_coerce(values: dict, template: dict, prefix: str = "") -> dict:
         elif expected == "float":
             if isinstance(val, bool) or not isinstance(val, (int, float)):
                 raise ConfigValidationError(path)
+            if not math.isfinite(val):
+                raise ConfigValidationError(path, f"Valeur non finie pour « {path} »")
             out[key] = float(val)
         else:  # str
             if not isinstance(val, str):
                 raise ConfigValidationError(path)
             out[key] = val
+        options = ENUM_REGISTRY.get(path)
+        if options is not None and out[key] not in options:
+            raise ConfigValidationError(path, f"Valeur hors liste pour « {path} »")
     return out
+
+
+def _verifier_utilisable(config: dict) -> None:
+    """Refuse une config que les services ne pourraient pas charger (audit C4).
+
+    Le même parseur que les services au démarrage (bornes métier comprises),
+    plus le fuseau, qui n'est résolu qu'à l'usage.
+    """
+    from core.config.config_loader import ConfigLoader
+
+    loader = ConfigLoader()
+    loader.cfg = config
+    try:
+        site = loader._build_config().site
+        ZoneInfo(site.fuseau)
+    except Exception as exc:
+        raise ConfigValidationError("", f"Configuration refusée : {exc}") from exc
 
 
 def _atomic_write_json(path: Path, data: dict) -> None:
@@ -757,6 +783,7 @@ def write_user_config(
 
     coerced = validate_and_coerce(values, template)
     merged, added, removed = _structural_merge(coerced, template)
+    _verifier_utilisable(merged)
 
     _atomic_write_json(config_path, merged)
     _atomic_write_json(backup_path, merged)
