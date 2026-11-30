@@ -539,7 +539,8 @@
         <div class="panel panel-astro" x-data x-show="$store.dashboard.cimier" x-cloak>
             <div class="flex items-center justify-between gap-3 flex-wrap mb-2">
                 <h2 class="section-title section-title-fire">Supervision</h2>
-                <span id="readiness-pill" class="level-pill text-right"
+                <span id="readiness-pill" class="cimier-state-badge text-sm font-mono font-bold tracking-wider
+                             px-3 py-1 rounded-badge text-right transition-colors duration-300"
                       :class="window.readinessClass ? window.readinessClass() : ''"
                       x-text="window.readinessLabel ? window.readinessLabel() : ''"
                       role="status" aria-live="polite" aria-label="État des capteurs"></span>

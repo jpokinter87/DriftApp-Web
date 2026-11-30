@@ -1280,11 +1280,11 @@ header h1 span {
     border: 1px solid transparent;
     white-space: nowrap;
 }
-/* Pastille « prêt » : la liste de pannes peut être longue, elle passe à la
+/* Pastille « prêt » : même style que le badge d'état du cimier (.cimier-state-badge,
+   titre du panneau voisin). La liste de pannes peut être longue, elle passe à la
    ligne au lieu de déborder de la colonne. */
 #readiness-pill {
     white-space: normal;
-    border-radius: 0.6rem;
     min-width: 0;
 }
 .level-ok {

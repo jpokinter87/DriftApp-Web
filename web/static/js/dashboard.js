@@ -1742,11 +1742,12 @@ function readinessLabel() {
 }
 window.readinessLabel = readinessLabel;
 
+// Couleur du texte, comme le badge d'état du cimier (fond teinté par currentColor).
 function readinessClass() {
     const problems = readinessProblems();
-    if (problems === null) return 'level-warn';
-    if (problems.length > 0) return 'level-bad';
-    return rainSensorSilent() ? 'level-warn' : 'level-ok';
+    if (problems === null) return 'text-accent-amber-light';
+    if (problems.length > 0) return 'text-accent-red';
+    return rainSensorSilent() ? 'text-accent-amber-light' : 'text-accent-green';
 }
 window.readinessClass = readinessClass;
 
