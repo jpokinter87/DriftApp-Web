@@ -3,7 +3,8 @@
 // refresh_s secondes. L'image suivante n'est demandée qu'une fois la précédente
 // reçue (pas d'accumulation si le Pi ou le réseau rame) ; en erreur, la dernière
 // image reste affichée avec l'heure. Plein écran = calque CSS (le kiosque est
-// déjà en plein écran), flux HD ; le même bouton (ou Échap) ramène à la vignette.
+// déjà en plein écran), flux HD ; le même bouton, un tap sur l'image ou Échap
+// ramène à la vignette.
 (() => {
     const STORAGE_KEY = 'driftapp.camera';
     const panel = document.getElementById('cameras');
@@ -93,6 +94,10 @@
             if (t.dataset.cam !== current) select(t.dataset.cam);
         }));
         fsButton.addEventListener('click', () => setFull(!isFull()));
+        // En plein écran, un tap sur l'image ramène au dashboard (comme l'icône).
+        panel.querySelector('.cameras-view').addEventListener('click', () => {
+            if (isFull()) setFull(false);
+        });
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && isFull()) setFull(false);
         });
