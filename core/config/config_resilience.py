@@ -450,6 +450,22 @@ HELP_REGISTRY: dict[str, str] = {
         "dans logs/asiair/ (un fichier par nuit, 14 nuits gardées). Appliqué par "
         "« Redémarrer les services »."
     ),
+    # --- cameras ---
+    "cameras.enabled": (
+        "Affiche le cadre Caméras sous la boussole du dashboard (Ciel / Cimier, plein écran)."
+    ),
+    "cameras.user": (
+        "Identifiant du « compte caméra » créé dans l'appli Tapo (Paramètres avancés → "
+        "Compte caméra), le même que pour le NAS. Pas le compte cloud Tapo."
+    ),
+    "cameras.password": "Mot de passe du compte caméra Tapo.",
+    "cameras.rtsp_port": "Port RTSP des caméras (554 sur les Tapo).",
+    "cameras.refresh_s": "Intervalle (secondes) entre deux images affichées.",
+    "cameras.timeout_s": (
+        "Délai maximal (secondes) pour obtenir une image avant d'afficher « injoignable »."
+    ),
+    "cameras.ciel_host": "Adresse IP de la caméra du ciel (sommet de la coupole). Vide = absente.",
+    "cameras.cimier_host": "Adresse IP de la caméra qui regarde le cimier. Vide = absente.",
 }
 
 

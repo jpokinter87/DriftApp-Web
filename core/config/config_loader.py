@@ -453,6 +453,24 @@ class AsiairConfig:
 
 
 @dataclass
+class CamerasConfig:
+    """Caméras Tapo affichées sous la boussole (v6.34) : une image capturée en
+    RTSP (port 554) toutes les ``refresh_s`` secondes, seulement quand le
+    dashboard la demande. ``user``/``password`` = compte caméra de l'appli Tapo.
+    Host vide = caméra absente. IP réelles uniquement dans ``data/config.json``.
+    """
+
+    enabled: bool = False
+    user: str = ""
+    password: str = ""
+    rtsp_port: int = 554
+    refresh_s: float = 3.0
+    timeout_s: float = 5.0
+    ciel_host: str = ""
+    cimier_host: str = ""
+
+
+@dataclass
 class SerialConfig:
     """Configuration du port serie pour RP2040."""
 
@@ -521,6 +539,7 @@ class DriftAppConfig:
     cimier: CimierConfig = field(default_factory=CimierConfig)
     boot_calibration: BootCalibrationConfig = field(default_factory=BootCalibrationConfig)
     asiair: AsiairConfig = field(default_factory=AsiairConfig)
+    cameras: CamerasConfig = field(default_factory=CamerasConfig)
 
     def __str__(self) -> str:
         return (
@@ -614,6 +633,7 @@ class ConfigLoader:
             cimier=self._parse_cimier(),
             boot_calibration=self._parse_boot_calibration(),
             asiair=self._parse_asiair(),
+            cameras=self._parse_cameras(),
         )
 
     # =========================================================================
@@ -719,6 +739,23 @@ class ConfigLoader:
             ),
             max_wait_minutes=float(c.get("max_wait_minutes", defaults.max_wait_minutes)),
             monitor_enabled=bool(c.get("monitor_enabled", defaults.monitor_enabled)),
+        )
+
+    def _parse_cameras(self) -> CamerasConfig:
+        """Parse la section cameras (section absente ou malformée = défauts)."""
+        c = self.cfg.get("cameras", {})
+        if not isinstance(c, dict):
+            c = {}
+        d = CamerasConfig()
+        return CamerasConfig(
+            enabled=bool(c.get("enabled", d.enabled)),
+            user=str(c.get("user", d.user)).strip(),
+            password=str(c.get("password", d.password)),
+            rtsp_port=int(c.get("rtsp_port", d.rtsp_port)),
+            refresh_s=float(c.get("refresh_s", d.refresh_s)),
+            timeout_s=float(c.get("timeout_s", d.timeout_s)),
+            ciel_host=str(c.get("ciel_host", d.ciel_host)).strip(),
+            cimier_host=str(c.get("cimier_host", d.cimier_host)).strip(),
         )
 
     def _parse_meridian_anticipation(self) -> MeridianAnticipationConfig:

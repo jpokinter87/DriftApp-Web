@@ -196,5 +196,16 @@
     "dome_flip_on_pierside": false,
     "max_wait_minutes": 30,
     "monitor_enabled": true
+  },
+  "cameras": {
+    "_comment": "Caméras Tapo affichées sous la boussole (image RTSP rafraîchie, port 554). user/password = « compte caméra » de l'appli Tapo (Paramètres avancés), pas le compte cloud. host vide = caméra absente.",
+    "enabled": false,
+    "user": "",
+    "password": "",
+    "rtsp_port": 554,
+    "refresh_s": 3.0,
+    "timeout_s": 5.0,
+    "ciel_host": "192.168.1.53",
+    "cimier_host": "192.168.1.54"
   }
 }

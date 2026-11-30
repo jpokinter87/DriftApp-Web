@@ -217,6 +217,26 @@
             <!-- v6.30 : site (ou heure) de l'ASIAIR faux, retournement décalé -->
             <div id="tracking-site-alert" class="tracking-site-alert hidden" role="alert"></div>
         </div>
+        <!-- ══ Caméras Tapo (v6.34) : une vue à la fois, bascule Ciel/Cimier,
+             plein écran par calque (même bouton pour revenir). Piloté par cameras.js,
+             masqué tant que /api/cameras/ ne dit pas enabled. -->
+        <div id="cameras" class="cameras-panel hidden">
+            <div class="cameras-bar">
+                <div class="cameras-switch" role="group" aria-label="Caméra affichée">
+                    <button type="button" class="cameras-tab" data-cam="ciel" aria-pressed="true">Ciel</button>
+                    <button type="button" class="cameras-tab" data-cam="cimier" aria-pressed="false">Cimier</button>
+                </div>
+                <button type="button" id="cameras-fullscreen" class="cameras-fs" aria-pressed="false"
+                        aria-label="Plein écran">
+                    <svg class="icon-expand" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+                    <svg class="icon-collapse" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+                </button>
+            </div>
+            <div class="cameras-view">
+                <img id="cameras-img" alt="Image de la caméra">
+                <div id="cameras-status" class="cameras-status">Connexion…</div>
+            </div>
+        </div>
         <!-- Spans compat (bookkeeping JS interne) — conservés, déplacés ici. -->
         <span id="tracking-corrections" class="hidden">0</span>
         <span id="tracking-remaining" class="hidden">--s</span>
@@ -913,4 +933,5 @@
 
 {% block extra_js %}
 <script src="/static/js/dashboard.js?v={{ APP_VERSION }}"></script>
+<script src="/static/js/cameras.js?v={{ APP_VERSION }}"></script>
 {% endblock %}

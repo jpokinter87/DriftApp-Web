@@ -299,6 +299,19 @@ et la coupole traînait de 0,3 à 0,8°. Le GOTO initial garde 0,5°.
 - **Reste à valider** : sur une nuit de suivi, plus de corrections en `0 iter`, écart
   ENC/cible sous 0,3°, et pas d'aller-retour du moteur autour de la cible. Puis clore.
 
+### Caméras Tapo sur le dashboard (6.34.0)
+
+Demande de Serge du 30/11, décisions de JP du 30/11 : spec
+`docs/superpowers/specs/2026-11-30-cameras-dashboard.md`. Sous « Suivi actif », une image
+(RTSP `stream2`, `stream1` en plein écran) rafraîchie toutes les 3 s, bascule Ciel/Cimier,
+plein écran par calque. Capture à la demande dans Django (PyAV), sans nouveau service.
+Section `cameras` de la page Configuration, `enabled=false` par défaut.
+- **Reste à faire par Serge** : saisir le compte caméra Tapo (`user`/`password`), vérifier
+  les IP (.53 ciel, .54 cimier), cocher `enabled`.
+- **Reste à valider** : image des deux caméras, temps de capture sur le Pi (< 2 s en
+  vignette), charge CPU pendant un suivi, lisibilité du ciel la nuit. Ensuite, décider si
+  on passe à la vidéo fluide (go2rtc), puis clore.
+
 ## En attente d'un événement
 
 ### Capteur 45° : remplacement du microswitch par un capteur optique ou inductif

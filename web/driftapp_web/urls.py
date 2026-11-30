@@ -16,6 +16,7 @@ urlpatterns = [
     path("api/session/", include("session.urls")),
     path("api/cimier/", include("cimier.urls")),
     path("api/configuration/", include("configuration.urls")),
+    path("api/cameras/", include("cameras.urls")),
     # Interface web principale
     path(
         "",

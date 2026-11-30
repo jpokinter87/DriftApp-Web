@@ -1382,3 +1382,114 @@ header h1 span {
 #cimier-timeline-list {
     height: 6rem;
 }
+
+/* =========================================================================
+   Caméras Tapo sous la boussole (v6.34) — cameras.js
+   Vignette 16/9, bascule Ciel/Cimier, plein écran par calque fixe (le kiosque
+   est déjà en plein écran). Cibles tactiles ≥ 40 px, rien au survol.
+   ========================================================================= */
+.cameras-panel {
+    margin-top: 0.75rem;
+}
+.cameras-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+}
+.cameras-switch {
+    display: inline-flex;
+    border: 1px solid var(--color-obs-border);
+    border-radius: var(--radius-button, 0.5rem);
+    overflow: hidden;
+}
+.cameras-tab {
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-obs-text-muted);
+    background: transparent;
+}
+.cameras-tab + .cameras-tab { border-left: 1px solid var(--color-obs-border); }
+.cameras-tab[aria-pressed="true"] {
+    color: var(--color-accent-green);
+    background: rgba(0, 210, 106, 0.12);
+    font-weight: 700;
+}
+.cameras-tab:disabled { opacity: 0.35; }
+.cameras-fs {
+    width: 2.5rem;
+    height: 2.5rem;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--color-obs-border);
+    border-radius: var(--radius-button, 0.5rem);
+    color: var(--color-obs-text);
+    background: transparent;
+}
+.cameras-fs svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.cameras-fs .icon-collapse,
+.cameras-panel--full .cameras-fs .icon-expand { display: none; }
+.cameras-panel--full .cameras-fs .icon-collapse { display: block; }
+
+.cameras-view {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    border: 1px solid var(--color-obs-border);
+    border-radius: var(--radius-button, 0.5rem);
+    overflow: hidden;
+}
+.cameras-view img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+.cameras-view img:not([src]) { visibility: hidden; }
+.cameras-status {
+    position: absolute;
+    right: 0.4rem;
+    bottom: 0.4rem;
+    max-width: calc(100% - 0.8rem);
+    padding: 0.1rem 0.4rem;
+    border-radius: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: #e8e2d6;
+    background: rgba(0, 0, 0, 0.55);
+}
+.cameras-status.error {
+    left: 0.4rem;
+    color: #fff;
+    background: rgba(200, 60, 40, 0.85);
+}
+
+/* Plein écran : calque sur toute la fenêtre, image la plus grande possible. */
+.cameras-panel--full {
+    position: fixed;
+    inset: 0;
+    z-index: 900;             /* sous les modales (1000+) : une confirmation reste visible */
+    margin: 0;
+    padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    background: #000;
+}
+.cameras-panel--full .cameras-view {
+    flex: 1;
+    aspect-ratio: auto;
+    border: none;
+}

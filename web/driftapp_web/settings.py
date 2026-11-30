@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "session",
     "cimier",
     "configuration",
+    "cameras",
 ]
 
 MIDDLEWARE = [
