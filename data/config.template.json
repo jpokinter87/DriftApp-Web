@@ -206,6 +206,7 @@
     "refresh_s": 3.0,
     "timeout_s": 5.0,
     "ciel_host": "192.168.1.53",
-    "cimier_host": "192.168.1.54"
+    "cimier_host": "192.168.1.54",
+    "acces_host": "192.168.1.58"
   }
 }

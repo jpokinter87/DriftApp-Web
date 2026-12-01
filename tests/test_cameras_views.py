@@ -40,6 +40,7 @@ def test_liste_production(client):
     assert [(c["id"], c["configured"]) for c in data["cameras"]] == [
         ("ciel", True),
         ("cimier", False),
+        ("acces", False),
     ]
 
 

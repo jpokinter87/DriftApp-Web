@@ -468,6 +468,7 @@ class CamerasConfig:
     timeout_s: float = 5.0
     ciel_host: str = ""
     cimier_host: str = ""
+    acces_host: str = ""
 
 
 @dataclass
@@ -756,6 +757,7 @@ class ConfigLoader:
             timeout_s=float(c.get("timeout_s", d.timeout_s)),
             ciel_host=str(c.get("ciel_host", d.ciel_host)).strip(),
             cimier_host=str(c.get("cimier_host", d.cimier_host)).strip(),
+            acces_host=str(c.get("acces_host", d.acces_host)).strip(),
         )
 
     def _parse_meridian_anticipation(self) -> MeridianAnticipationConfig:

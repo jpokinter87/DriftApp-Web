@@ -452,7 +452,7 @@ HELP_REGISTRY: dict[str, str] = {
     ),
     # --- cameras ---
     "cameras.enabled": (
-        "Affiche le cadre Caméras sous la boussole du dashboard (Ciel / Cimier, plein écran)."
+        "Affiche le cadre Caméras sous la boussole du dashboard (Ciel / Cimier / Accès, plein écran)."
     ),
     "cameras.user": (
         "Identifiant du « compte caméra » créé dans l'appli Tapo (Paramètres avancés → "
@@ -466,6 +466,7 @@ HELP_REGISTRY: dict[str, str] = {
     ),
     "cameras.ciel_host": "Adresse IP de la caméra du ciel (sommet de la coupole). Vide = absente.",
     "cameras.cimier_host": "Adresse IP de la caméra qui regarde le cimier. Vide = absente.",
+    "cameras.acces_host": "Adresse IP de la caméra qui filme l'entrée de la coupole. Vide = absente.",
 }
 
 

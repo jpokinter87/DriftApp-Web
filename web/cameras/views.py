@@ -1,7 +1,7 @@
 """Caméras Tapo du dashboard (v6.34) : liste et image JPEG à la demande.
 
 GET /api/cameras/                          → {enabled, refresh_s, cameras: [...]}
-GET /api/cameras/<ciel|cimier>/snapshot.jpg[?hd=1] → image/jpeg (404 inconnue, 503 indisponible)
+GET /api/cameras/<ciel|cimier|acces>/snapshot.jpg[?hd=1] → image/jpeg (404 inconnue, 503 indisponible)
 """
 
 from pathlib import Path

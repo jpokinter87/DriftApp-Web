@@ -19,6 +19,7 @@ def _cfg(**kw):
         password="s3cr/t@",
         ciel_host="10.0.0.53",
         cimier_host="10.0.0.54",
+        acces_host="10.0.0.58",
         refresh_s=3.0,
     )
     base.update(kw)
@@ -37,6 +38,7 @@ def test_rtsp_url_echappe_les_identifiants_et_choisit_le_flux():
     cfg = _cfg()
     assert cs.rtsp_url(cfg, "ciel", hd=False) == ("rtsp://serge:s3cr%2Ft%40@10.0.0.53:554/stream2")
     assert cs.rtsp_url(cfg, "cimier", hd=True).endswith("@10.0.0.54:554/stream1")
+    assert cs.rtsp_url(cfg, "acces", hd=False).endswith("@10.0.0.58:554/stream2")
 
 
 def test_cache_resert_l_image_sous_refresh_s():
@@ -101,7 +103,7 @@ def test_camera_non_configuree(kw, msg):
 
 def test_simulation_ignore_la_config_et_rend_un_jpeg():
     cams = cs.CameraSnapshots(capture=lambda *a: pytest.fail("pas de RTSP en simulation"))
-    for cam in ("ciel", "cimier"):
+    for cam in ("ciel", "cimier", "acces"):
         img = cams.get(CamerasConfig(), cam, hd=False, simulated=True)
         assert img.startswith(JPEG)
 

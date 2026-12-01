@@ -19,7 +19,7 @@ from core.config.config_loader import CamerasConfig
 
 logger = logging.getLogger(__name__)
 
-CAMERAS = {"ciel": "Ciel", "cimier": "Cimier"}
+CAMERAS = {"ciel": "Ciel", "cimier": "Cimier", "acces": "Accès"}
 
 
 class CameraError(Exception):
@@ -69,7 +69,7 @@ def capture_rtsp(url: str, timeout_s: float) -> bytes:
 
 
 def simulated_jpeg(cam_id: str, now: float) -> bytes:
-    """Image de dev (pas de caméra) : ciel étoilé ou cimier, barre des secondes en bas."""
+    """Image de dev (pas de caméra) : ciel étoilé, cimier ou porte, barre des secondes en bas."""
     import av
     import numpy as np
 
@@ -80,9 +80,12 @@ def simulated_jpeg(cam_id: str, now: float) -> bytes:
         rng = np.random.default_rng(42)
         ys, xs = rng.integers(0, h - 12, 120), rng.integers(0, w, 120)
         img[ys, xs] = 230
-    else:
+    elif cam_id == "cimier":
         img = np.full((h, w, 3), 45, np.uint8)
         img[90:270, 200:440] = (150, 150, 140)  # ouverture du cimier
+    else:
+        img = np.full((h, w, 3), 60, np.uint8)
+        img[60:330, 260:380] = (110, 80, 50)  # porte d'entrée
     img[h - 8 :, : int(w * (now % 60) / 60)] = (0, 210, 106)
 
     return _encode_jpeg(av.VideoFrame.from_ndarray(img, format="rgb24"))

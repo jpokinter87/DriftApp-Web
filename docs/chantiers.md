@@ -69,6 +69,12 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   L'arrêt anticipé est **validé** (5 s au lieu de 26 s à vide). Même tableau que le
   06/11 : transmission qui patine ou collée par le gel. Demandé à Serge : moteur entendu
   au 1er essai ? photo de la transmission ?
+- **01/12, 03:21–03:25 (−2 °C, zip `logs/terrain/2026-11-30.zip`)** : 3 fermetures
+  manuelles, chacune `poll_stalled switch=open_switch waited_s=5.1` puis
+  `result=stalled` (butée haute jamais libérée, moteur et 24 V coupés à 7,5 s). Fermeture
+  réussie à 08:05 (+1 °C) : course de 22,1 s, normale. 2e nuit de gel confirmée ; aucune
+  coupure à tort. Toujours sans retour de Serge sur le bruit du moteur ni photo de la
+  transmission.
 
 ### Revue critique du 15/10 (6.21.3 → 6.21.7)
 - **État** : tout est livré : suivi en UTC (changement d'heure du 25/10), STOP pendant un
@@ -306,9 +312,14 @@ Demande de Serge du 30/11, décisions de JP du 30/11 : spec
 (RTSP `stream2`, `stream1` en plein écran) rafraîchie toutes les 3 s, bascule Ciel/Cimier,
 plein écran par calque. Capture à la demande dans Django (PyAV), sans nouveau service.
 Section `cameras` de la page Configuration, `enabled=false` par défaut.
-- **Reste à faire par Serge** : saisir le compte caméra Tapo (`user`/`password`), vérifier
-  les IP (.53 ciel, .54 cimier), cocher `enabled`.
-- **Reste à valider** : image des deux caméras, temps de capture sur le Pi (< 2 s en
+- **01/12** : les deux caméras affichent une image (caméra cimier : 401 jusqu'à ce que son
+  « Compte de la caméra » Tapo soit activé avec les mêmes identifiants). Serge trouve le
+  plein écran pixellisé (carrés du H.264 dans le ciel bleu) ; JPEG de Django mesuré à
+  qualité ≈ q3, réglage au max sans gain visible → piste : qualité vidéo de la caméra
+  (appli Tapo) ; demandé à Serge les dimensions de `snapshot.jpg?hd=1`.
+- **6.34.3** : 3e caméra « Accès » (entrée, `cameras.acces_host` .58), même compte caméra
+  Tapo à activer avec les mêmes identifiants.
+- **Reste à valider** : temps de capture sur le Pi (< 2 s en
   vignette), charge CPU pendant un suivi, lisibilité du ciel la nuit. Ensuite, décider si
   on passe à la vidéo fluide (go2rtc), puis clore.
 
