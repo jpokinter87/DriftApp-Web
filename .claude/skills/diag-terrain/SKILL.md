@@ -21,7 +21,8 @@ La machine de dev est à **800 km du Pi de production**. Aucun accès au runtime
 (`/dev/shm`, `systemctl`, `journalctl`, processus), ni au matériel. **Ce skill ne lance
 aucune commande Pi/hardware en local.** Il :
 
-1. **génère** un protocole copier-coller pour Serge (en français, prêt pour WhatsApp/SMS) ;
+1. **génère** un protocole copier-coller pour Serge (en français, prêt pour WhatsApp/SMS,
+   sur le ton de copain décrit dans `/message-user` : ami d'enfance, tutoiement) ;
 2. **interprète** ce que Serge recolle, et propose **une** prochaine étape.
 
 Les seules choses lisibles ici : le code du dépôt, les logs déjà copiés dans `logs/`

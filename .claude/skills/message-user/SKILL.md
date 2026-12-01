@@ -19,6 +19,18 @@ Le destinataire n'est pas développeur. Il lit sur son téléphone (WhatsApp) et
 clavier du Pi, devant le dashboard en kiosque, sans SSH. C'est JP qui envoie le message :
 ne rien envoyer soi-même.
 
+**Ton : Serge est un ami d'enfance de JP, pas un client.** Écrire comme un pote sur
+WhatsApp, le moins formel possible, à l'image de leurs vrais échanges (Serge : « c'est
+quand même assez pixelisé », « je me suis dit que j'essaierais d'écouter ce qui n'allait
+pas ce matin… ») :
+- tutoiement, « Salut Serge », « Bises » ou rien en fin de message ;
+- phrases courtes et parlées (« c'est bien le gel, pas le logiciel », « fermeture nickel,
+  comme d'hab », « deux trucs qui m'aideraient ») ;
+- jamais de formules de service ni de politesse administrative (« je reste à ta
+  disposition », « n'hésite pas à revenir vers moi », « cordialement », « merci de bien
+  vouloir ») ;
+- la clarté prime quand même : une consigne à suivre reste précise et numérotée.
+
 ## 1. Choisir la sorte de message
 
 **Annonce de mise à jour**
@@ -48,7 +60,7 @@ rester ; envoyer en plus un court message WhatsApp qui l'annonce.
 
 ## 2. Écrire au format WhatsApp
 
-- Ouverture courte (« Bonsoir Serge, »), puis l'essentiel dans les deux premières lignes :
+- Ouverture courte (« Salut Serge, »), puis l'essentiel dans les deux premières lignes :
   sur l'écran du téléphone, c'est ce qu'on lit sans dérouler.
 - Mise en forme permise : `*gras*`, `_italique_`, puces `•`, listes `1.` `2.`, quelques
   emojis repères (✅ fait/ok, ⚠️ attention, 👉 à faire, 🕘 heure). Paragraphes de 1 à 3
