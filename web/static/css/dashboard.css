@@ -902,6 +902,11 @@ header h1 span {
     color: var(--color-obs-text);
 }
 
+/* Bouton « Logs » (6.37.0) : un lien habillé comme « ↻ MAJ ». */
+a.btn-update-check {
+    text-decoration: none;
+}
+
 .btn-update-check:disabled {
     opacity: 0.6;
     cursor: not-allowed;

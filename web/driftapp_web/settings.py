@@ -139,8 +139,18 @@ DRIFTAPP_CONFIG = PROJECT_ROOT / "data" / "config.json"
 # racine (lus par health/views.py, écrits par l'ancien script pendant une MAJ).
 from core.utils.log_paths import logs_subdir, ranger_anciens_logs  # noqa: E402
 
-LOGS_DIR = logs_subdir("web")
-ranger_anciens_logs(["django_*.log"], "web")
+# logs/ non inscriptible (effacé puis recréé au nom de root, incident du
+# 02/12/2026) : Django démarre quand même, logs vers la console seulement
+# (journal systemd). Le dashboard doit rester joignable pour réparer.
+try:
+    LOGS_DIR = logs_subdir("web")
+    if not os.access(LOGS_DIR, os.W_OK):
+        raise PermissionError(f"{LOGS_DIR} non inscriptible")
+except OSError as _logs_error:
+    print(f"DriftApp : logs Django vers la console seulement ({_logs_error})", file=sys.stderr)
+    LOGS_DIR = None
+else:
+    ranger_anciens_logs(["django_*.log"], "web")
 
 # Rétention des fichiers de log Django par âge (en jours)
 MAX_DJANGO_LOG_AGE_DAYS = 7
@@ -151,6 +161,8 @@ MAX_DJANGO_LOG_FILES_SAFETY = 200
 # Nettoyage des vieux logs Django au démarrage
 def _cleanup_old_django_logs():
     """Supprime les fichiers de log Django plus anciens que MAX_DJANGO_LOG_AGE_DAYS."""
+    if LOGS_DIR is None:
+        return
     cutoff = time.time() - (MAX_DJANGO_LOG_AGE_DAYS * 86400)
     log_files = sorted(LOGS_DIR.glob("django_*.log"), key=lambda f: f.stat().st_mtime, reverse=True)
     for log_file in log_files:
@@ -172,7 +184,7 @@ _cleanup_old_django_logs()
 
 # Fichier de log horodaté pour cette session Django
 _django_log_timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-DJANGO_LOG_FILE = LOGS_DIR / f"django_{_django_log_timestamp}.log"
+DJANGO_LOG_FILE = LOGS_DIR / f"django_{_django_log_timestamp}.log" if LOGS_DIR else None
 
 LOGGING = {
     "version": 1,
@@ -199,3 +211,7 @@ LOGGING = {
         "level": "INFO",
     },
 }
+
+if DJANGO_LOG_FILE is None:
+    del LOGGING["handlers"]["file"]
+    LOGGING["root"]["handlers"] = ["console"]

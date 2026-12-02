@@ -44,6 +44,18 @@ class TestShutdownScript:
             ["bash", str(script)], capture_output=True, text=True, env=env, timeout=10
         )
 
+    def test_rend_logs_au_proprietaire_du_depot(self, tmp_path):
+        # Incident du 02/12/2026 : logs/ effacé, recréé ici en root au moment de
+        # l'extinction ; au redémarrage Django (slenk) plantait faute de droits.
+        script, fake_bin, model_file, _ = self._sandbox(tmp_path, None)
+        chown_appels = tmp_path / "chown_appels"
+        chown = fake_bin / "chown"
+        chown.write_text(f'#!/bin/bash\necho "$*" >> {chown_appels}\n', encoding="utf-8")
+        chown.chmod(0o755)
+        self._run(script, fake_bin, model_file)
+        proprio = tmp_path.owner()
+        assert f"{proprio}:{proprio} {tmp_path / 'logs'}" in chown_appels.read_text().splitlines()
+
     def test_existe_et_executable(self):
         assert SHUTDOWN_SCRIPT.exists()
         assert os.access(SHUTDOWN_SCRIPT, os.X_OK)

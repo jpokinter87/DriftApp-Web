@@ -26,6 +26,9 @@ MODEL_FILE="${DRIFTAPP_MODEL_FILE:-/proc/device-tree/model}"
 
 mkdir -p "$LOG_DIR"
 REPO_OWNER="$(stat -c '%U' "$PROJECT_DIR" 2>/dev/null || echo root)"
+# logs/ recréé ici en root (après un effacement) bloquait Django et ems22d,
+# qui tournent au nom du propriétaire du dépôt (incident du 02/12/2026).
+chown "$REPO_OWNER:$REPO_OWNER" "$LOG_DIR" 2>/dev/null || true
 
 log() {
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" >> "$LOG_FILE"

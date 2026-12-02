@@ -23,6 +23,7 @@ urlpatterns = [
     # Redémarrage des services backend (applique un changement de config)
     path("restart/", views.restart_services, name="restart_services"),
     path("shutdown/", views.shutdown_pi, name="shutdown_pi"),
+    path("logs/zip/", views.logs_zip, name="logs_zip"),
     # Page HTML de diagnostic système
     path(
         "system/",

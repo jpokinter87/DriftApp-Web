@@ -19,15 +19,20 @@ Usage:
 import json
 import logging
 import subprocess
+import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
 
 from django.conf import settings
+from django.http import FileResponse
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 from core.hardware.daemon_encoder_reader import statut_encodeur_valide
+from core.utils.log_paths import logs_root
+from driftapp_web.context_processors import _get_version
+from health.logs_zip import build_logs_zip
 from web.common.cimier_client import cimier_client
 from web.common.ipc_client import motor_client
 
@@ -695,6 +700,22 @@ def _raison_refus_extinction() -> str:
             "vérifiez-le, ou éteignez par le bouton du Pi."
         )
     return ""
+
+
+def logs_zip(request):
+    """Télécharge le zip de tout logs/ (bouton « 📦 Logs », 6.37.0).
+
+    Lecture seule : remplace le zip fait à la main, qui a effacé logs/ le
+    02/12/2026. Le zip passe par un fichier temporaire (logs/ fait des dizaines
+    de Mo) supprimé à la fermeture de la réponse.
+    """
+    out = tempfile.TemporaryFile()
+    skipped = build_logs_zip(logs_root(), out, version=_get_version())
+    if skipped:
+        logger.warning("Zip des logs : %d fichier(s) illisible(s) : %s", len(skipped), skipped)
+    out.seek(0)
+    filename = f"driftapp_logs_{datetime.now().strftime('%Y-%m-%d_%H%M')}.zip"
+    return FileResponse(out, as_attachment=True, filename=filename, content_type="application/zip")
 
 
 @api_view(["GET", "POST"])

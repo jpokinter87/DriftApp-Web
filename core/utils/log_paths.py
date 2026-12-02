@@ -26,12 +26,23 @@ def logs_subdir(nom: str) -> Path:
 
     Créé sous `sudo` (scripts de diagnostic), il est rendu à l'utilisateur qui a
     tapé sudo : sinon les scripts lancés ensuite sans sudo ne pourraient plus y
-    écrire. Un service root sous systemd (pas de SUDO_UID) garde son dossier.
+    écrire. Un service root sous systemd (pas de SUDO_UID) garde son dossier,
+    mais s'il recrée la racine logs/ (effacée), celle-ci est rendue au
+    propriétaire du dépôt : au nom de root, Django et ems22d (slenk) ne
+    pourraient plus y créer leur sous-dossier (incident du 02/12/2026).
     """
-    dossier = logs_root() / nom
+    racine = logs_root()
+    dossier = racine / nom
     if dossier.is_dir():
         return dossier
+    racine_absente = not racine.is_dir()
     dossier.mkdir(parents=True, exist_ok=True)
+    if racine_absente and os.geteuid() == 0:
+        try:
+            depot = racine.parent.stat()
+            os.chown(racine, depot.st_uid, depot.st_gid)
+        except OSError:
+            pass
     sudo_uid = os.environ.get("SUDO_UID")
     if os.geteuid() == 0 and sudo_uid:
         try:

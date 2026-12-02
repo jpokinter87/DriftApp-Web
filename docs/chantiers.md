@@ -8,6 +8,16 @@ sort du registre : son histoire est dans `CHANGELOG.md`, les specs et plans
 
 Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement).
 
+### Bouton « ⤓ Logs » et logs/ au mauvais propriétaire (6.37.0)
+- **Ouvert le** 02/12/2026. `logs/` du Pi effacé entre 8 h 50 et 11 h 14 (zip fait à la
+  main), recréé en root par l'extinction de 11 h 14 → Django en boucle d'échec
+  (`status=1/FAILURE`), dashboard « Unable to connect ». Réparation envoyée à Serge :
+  `sudo chown -R slenk:slenk ~/DriftApp/logs` puis redémarrage de `driftapp_web`,
+  `ems22d`, `asiair_monitor`. Question posée : comment il fabrique le zip.
+- **À valider** : dashboard revenu après la réparation ; MAJ 6.37.0 appliquée ;
+  bouton « ⤓ Logs » → fichier dans `~/Téléchargements`, que Serge envoie à la place
+  de son zip ; `/analyse-nuit` le lit sans retouche.
+
 ### Sonde de température extérieure et indicateur de gel (6.35.0)
 - **Ouvert le** 02/12/2026. Sonde câblée par Serge sur le Plus Uni .87
   (`Temperature.GetStatus?id=100` → `{"tC": 2.8}` le 02/12 à 11:03). Pastille
