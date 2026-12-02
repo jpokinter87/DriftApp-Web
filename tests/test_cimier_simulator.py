@@ -166,6 +166,14 @@ def test_temperature_probe_default_and_dev_change(sim):
     assert read_temperature(host, TEMPERATURE_SENSOR, timeout_s=2.0) == -2.5
 
 
+def test_indoor_temperature_probe(sim):
+    from core.hardware.cimier_simulator import TEMPERATURE_INDOOR
+    from core.hardware.shelly_rpc import read_temperature
+
+    host = sim.url.removeprefix("http://")
+    assert read_temperature(host, TEMPERATURE_INDOOR, timeout_s=2.0) == 11.5
+
+
 def test_unknown_temperature_sensor_is_404(sim):
     with pytest.raises(urllib.error.HTTPError):
         _get_json(sim.url + "/rpc/Temperature.GetStatus?id=7")

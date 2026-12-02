@@ -1782,27 +1782,46 @@ function voltageClass(key) {
 }
 window.voltageClass = voltageClass;
 
-// Sonde extérieure (6.35.0). La zone vient du service cimier (seuils de
-// cimier.temperature) : normal → vert, vigilance « risque de gel » → ambre,
-// gel → rouge avec flocon. Le Shelly .87 est toujours alimenté : muet, c'est
-// une anomalie (ambre).
+// Sondes de température (6.35.0 extérieure, 6.36.0 intérieure).
+function formatCelsius(t) {
+    return `${t.toFixed(1).replace('.', ',').replace('-', '−')} °C`;
+}
+
+// Extérieure : la zone vient du service cimier (seuils de cimier.temperature) :
+// normal → vert, vigilance « risque de gel » → ambre, gel → rouge avec flocon.
+// Le Shelly .87 est toujours alimenté : muet, c'est une anomalie (ambre).
+// Sans erreur ni valeur, la sonde n'est pas configurée : pas de pastille.
 function temperatureLabel() {
     const reading = Alpine.store('dashboard').cimier?.temperature;
     if (!reading) return '';
-    if (typeof reading.t_c !== 'number') return 'Extérieur injoignable';
-    const value = reading.t_c.toFixed(1).replace('.', ',').replace('-', '−');
-    return `${reading.zone === 'frost' ? '❄ ' : ''}Extérieur ${value} °C`;
+    if (typeof reading.t_c !== 'number') return reading.error ? 'Ext. injoignable' : '';
+    return `${reading.zone === 'frost' ? '❄ ' : ''}Ext. ${formatCelsius(reading.t_c)}`;
 }
 window.temperatureLabel = temperatureLabel;
 
 function temperatureClass() {
     const reading = Alpine.store('dashboard').cimier?.temperature;
-    if (!reading) return '';
+    if (!reading || (typeof reading.t_c !== 'number' && !reading.error)) return '';
     if (reading.zone === 'normal') return 'level-ok';
     if (reading.zone === 'frost') return 'level-bad';
     return 'level-warn';
 }
 window.temperatureClass = temperatureClass;
+
+// Intérieure : information seule, pastille neutre. Le Uni+ des butées n'est
+// alimenté que coupole sous tension : muet, c'est « hors tension ».
+function indoorTemperatureLabel() {
+    const indoor = Alpine.store('dashboard').cimier?.temperature?.indoor;
+    if (!indoor) return '';
+    if (typeof indoor.t_c !== 'number') return 'Int. hors tension';
+    return `Int. ${formatCelsius(indoor.t_c)}`;
+}
+window.indoorTemperatureLabel = indoorTemperatureLabel;
+
+function indoorTemperatureClass() {
+    return Alpine.store('dashboard').cimier?.temperature?.indoor ? 'level-off' : '';
+}
+window.indoorTemperatureClass = indoorTemperatureClass;
 
 // Butées brutes du cimier (open_switch / closed_switch du Shelly Uni+, après
 // inversion) : allumée = butée atteinte, grise = au repos, ambre = pas encore lue.

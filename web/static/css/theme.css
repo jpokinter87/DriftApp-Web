@@ -272,6 +272,10 @@ html[data-theme="night"] .level-warn {
     color: var(--color-accent-red);
     border-color: var(--color-accent-red);
     background: transparent;
+    /* Contour doublé (6.36.0, demande de JP) : en tout-rouge, l'alerte ne se
+       distingue de « tout va bien » que par son trait. L'ombre épaissit le
+       contour sans changer la hauteur de la pastille. */
+    box-shadow: 0 0 0 1px var(--color-accent-red);
 }
 
 html[data-theme="night"] .level-bad {

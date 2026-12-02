@@ -52,3 +52,22 @@ on lit `tC`.
 ## Hors périmètre
 
 Allers-retours anti-gel du cimier, prise en compte dans la pastille « prêt ».
+
+## Ajout du 02/12 (6.36.0) : sonde intérieure, libellés courts
+
+Demande de JP : sonde de température intérieure sur le Shelly Uni+ des butées
+(`192.168.1.84`, `Temperature.GetStatus?id=100`), **information seule, aucun rôle
+opérationnel**.
+
+- Config : `cimier.temperature.indoor_host` / `indoor_sensor_id` (vide = non lue).
+  Lue par le même `TemperatureMonitor`, dans le même tick ; ne compte pas dans la zone.
+- Publication : `temperature.indoor` = `t_c`, `read_at`, `error`. Journal : champ
+  `indoor_t_c` dans l'événement `temperature` ; `change` aussi quand la sonde
+  apparaît ou disparaît (le .84 n'est alimenté que coupole sous tension).
+- Dashboard : pastille neutre « Int. 6,4 °C », grise « Int. hors tension » quand le
+  .84 est éteint. Libellés raccourcis pour tenir sur une ligne : « Batt. »,
+  « Charg. », « Ext. », « Int. ».
+- Thème nuit : contour de la pastille d'alerte (`level-warn`) doublé (ombre de
+  1 px, sans changer la hauteur) pour la distinguer de « tout va bien ».
+- Frise : ligne « Temp. », extérieure en trait plein avec ses bandes, intérieure
+  en pointillés sans seuils. Simulateur : sonde intérieure sur `id=101`.

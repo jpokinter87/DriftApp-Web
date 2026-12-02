@@ -1430,6 +1430,10 @@ def test_dev_mode_points_voltmeters_at_simulator():
     assert (cfg.voltages.battery_host, cfg.voltages.battery_id) == ("127.0.0.1:8001", 100)
     assert (cfg.voltages.charger_host, cfg.voltages.charger_id) == ("127.0.0.1:8001", 101)
     assert (cfg.temperature.host, cfg.temperature.sensor_id) == ("127.0.0.1:8001", 100)
+    assert (cfg.temperature.indoor_host, cfg.temperature.indoor_sensor_id) == (
+        "127.0.0.1:8001",
+        101,
+    )
 
 
 class TestPreflightGuard:

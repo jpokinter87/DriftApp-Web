@@ -1568,7 +1568,8 @@ def _apply_dev_mode_overrides(cimier_cfg) -> None:
       - le capteur de pluie sur l'entrée id=2 (GET /dev/rain?on=0|1),
       - les voltmètres batteries (id=100) et chargeur (id=101), modifiables
         par GET /dev/voltage?id=<n>&v=<V>,
-      - la sonde de température (id=100), modifiable par GET /dev/temperature?id=100&t=<°C>.
+      - les sondes de température extérieure (id=100) et intérieure (id=101),
+        modifiables par GET /dev/temperature?id=<n>&t=<°C>.
     Conventions naturelles côté sim (relais ON = actif) ; les conventions
     terrain potentiellement inversées sont validées au banc, pas en dev.
     Ne touche jamais data/config.json sur disque (patch mémoire seulement).
@@ -1612,6 +1613,9 @@ def _apply_dev_mode_overrides(cimier_cfg) -> None:
     # Sonde de température simulée (6.35.0) : GET /dev/temperature?id=100&t=-2.
     cimier_cfg.temperature.host = "127.0.0.1:8001"
     cimier_cfg.temperature.sensor_id = 100
+    # Sonde intérieure simulée (6.36.0) : id 101 du même Shelly simulé.
+    cimier_cfg.temperature.indoor_host = "127.0.0.1:8001"
+    cimier_cfg.temperature.indoor_sensor_id = 101
 
 
 def _build_service_from_config(config_path=None) -> CimierService:

@@ -181,14 +181,16 @@
       "battery_low_v": 12.0
     },
     "temperature": {
-      "_comment": "6.35.0 — sonde de température extérieure (Temperature.GetStatus sur le Shelly Plus Uni du capteur de pluie, .87, toujours sous tension). Pastille « Extérieur » du panneau Supervision : vert au-dessus de vigilance_c, ambre « risque de gel » à vigilance_c et en dessous, rouge avec flocon à frost_c et en dessous. Relevé dans le journal de nuit toutes les journal_interval_s et à chaque changement de zone. Hôte vide = non lue.",
+      "_comment": "6.35.0 — sonde de température extérieure (Temperature.GetStatus sur le Shelly Plus Uni du capteur de pluie, .87, toujours sous tension). Pastille « Extérieur » du panneau Supervision : vert au-dessus de vigilance_c, ambre « risque de gel » à vigilance_c et en dessous, rouge avec flocon à frost_c et en dessous. Relevé dans le journal de nuit toutes les journal_interval_s et à chaque changement de zone. Hôte vide = non lue. 6.36.0 — sonde intérieure (indoor_host/indoor_sensor_id) sur le Shelly Uni+ des butées (.84, alimenté seulement coupole sous tension) : pastille « Int. » neutre, information seule, aucun rôle opérationnel.",
       "host": "192.168.1.87",
       "sensor_id": 100,
       "timeout_s": 2.0,
       "read_interval_s": 60.0,
       "journal_interval_s": 300.0,
       "vigilance_c": 3.0,
-      "frost_c": 0.0
+      "frost_c": 0.0,
+      "indoor_host": "192.168.1.84",
+      "indoor_sensor_id": 100
     }
   },
   "boot_calibration": {

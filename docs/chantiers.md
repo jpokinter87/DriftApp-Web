@@ -18,6 +18,10 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   une valeur proche de celle de Serge ; dans le zip suivant,
   `cimier_event=temperature … reason=start` puis des relevés `periodic` toutes les
   5 min, et `reason=change` au passage de 3 °C et de 0 °C.
+- **6.36.0** : sonde intérieure sur le Uni+ .84 (`id=100` supposé, à confirmer par
+  Serge : `http://192.168.1.84/rpc/Temperature.GetStatus?id=100`), information seule.
+  À valider : pastille « Int. » avec une valeur plausible coupole sous tension, « Int.
+  hors tension » coupole coupée ; `indoor_t_c` dans les relevés `temperature` du zip.
 - **Suite** : anti-gel du cimier (allers-retours sous le seuil de gel), une fois
   connues la capacité des batteries et la cause de leur baisse la nuit.
 

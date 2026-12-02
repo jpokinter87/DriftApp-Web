@@ -20,7 +20,8 @@
     ``{"id": n, "voltage": <V>}`` (100 batteries, 101 chargeur), modifiables
     par ``GET /dev/voltage?id=<n>&v=<V>`` ;
   - sonde de température (6.35.0) : ``GET /rpc/Temperature.GetStatus?id=100`` →
-    ``{"id": 100, "tC": <°C>}``, modifiable par ``GET /dev/temperature?id=100&t=<°C>``.
+    ``{"id": 100, "tC": <°C>}``, modifiable par ``GET /dev/temperature?id=100&t=<°C>`` ;
+    sonde intérieure (6.36.0) sur ``id=101``.
   - ``GET /relay/<n>`` sans ``turn`` : état du relais, sans le commuter
     (comme un vrai Gen 1 ; c'est la sonde de la pastille « prêt »).
 
@@ -69,6 +70,9 @@ VOLTMETER_CHARGER = 101
 # Sonde de température extérieure (6.35.0) : id=100 du Plus Uni .87 sur le
 # terrain. Valeur modifiable par GET /dev/temperature?id=100&t=<°C>.
 TEMPERATURE_SENSOR = 100
+# Sonde intérieure (6.36.0) : id=100 du Uni+ .84 sur le terrain ; ici id=101
+# sur le même Shelly simulé, absorbé par les overrides de dev-mode.
+TEMPERATURE_INDOOR = 101
 
 
 class _SilentHandler(BaseHTTPRequestHandler):
@@ -210,7 +214,7 @@ class CimierSimulator:
         self._raining = False  # entrée pluie simulée (bascule via /dev/rain)
         self._stalled = False  # transmission qui patine (bascule via /dev/stall)
         self._voltages = {VOLTMETER_BATTERY: 12.55, VOLTMETER_CHARGER: 13.6}
-        self._temperatures = {TEMPERATURE_SENSOR: 8.0}
+        self._temperatures = {TEMPERATURE_SENSOR: 8.0, TEMPERATURE_INDOOR: 11.5}
         self._last_advance_ts = None
 
     # --- lifecycle -----------------------------------------------------

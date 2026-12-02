@@ -56,7 +56,7 @@ const ROWS = [
     { key: 'tracking', label: 'Suivi' },
     // Plus haute : une tension se lit sur un axe, pas sur une bande.
     { key: 'battery', label: 'Batteries', height: 64 },
-    { key: 'temperature', label: 'Extérieur', height: 64 },
+    { key: 'temperature', label: 'Temp.', height: 64 },
 ];
 
 const rowHeightOf = (index) => ROWS[index].height || FRIEZE.rowHeight;
@@ -283,7 +283,7 @@ function renderNightFrieze(container, data) {
         }
     });
 
-    // Lignes 4 et 5 — tension des batteries, température extérieure.
+    // Lignes 4 et 5 — tension des batteries, températures extérieure et intérieure.
     const measureBox = (index) => ({
         top: yOf(index),
         height: rowHeightOf(index),
@@ -312,6 +312,8 @@ function renderNightFrieze(container, data) {
         marginAbove: 3,
         air: 0.5,
         format: formatCelsius,
+        prefix: 'ext. ',
+        secondary: { field: 'indoor_t_c', label: 'int. (pointillés)' },
     }, measureBox(4));
 
     // Nuit en cours : voiler ce qui n'a pas encore eu lieu et marquer
@@ -401,20 +403,25 @@ function formatCelsius(t) {
 }
 
 /**
- * Ligne de mesure (batteries 6.31.0, température 6.35.0) : valeur sur une
- * échelle verticale propre à la ligne. Fonds ambre sous `good`, rouge sous
+ * Ligne de mesure (batteries 6.31.0, températures 6.35.0 / 6.36.0) : valeur sur
+ * une échelle verticale propre à la ligne. Fonds ambre sous `good`, rouge sous
  * `low` (le niveau se lit sans légende), trait coupé sur les trous, dernière
- * valeur et minimum de la nuit écrits en clair.
+ * valeur et minimum de la nuit écrits en clair. `spec.secondary` ajoute une
+ * courbe d'information en pointillés (température intérieure), sans seuils.
  */
 function drawMeasureRow(svg, events, spec, box) {
     const goodV = spec.good;
     const lowV = spec.low;
-    const points = events
-        .filter((e) => e.event === spec.event)
-        .map((e) => ({ ts: parseIso(e.ts), v: typeof e[spec.field] === 'number' ? e[spec.field] : null }))
-        .filter((p) => p.ts !== null && p.ts >= box.startMs && p.ts <= box.knownEnd)
-        .sort((a, b) => a.ts - b.ts);
+    const pointsOf = (field) =>
+        events
+            .filter((e) => e.event === spec.event)
+            .map((e) => ({ ts: parseIso(e.ts), v: typeof e[field] === 'number' ? e[field] : null }))
+            .filter((p) => p.ts !== null && p.ts >= box.startMs && p.ts <= box.knownEnd)
+            .sort((a, b) => a.ts - b.ts);
+    const points = pointsOf(spec.field);
     const values = points.filter((p) => p.v !== null).map((p) => p.v);
+    const second = spec.secondary ? pointsOf(spec.secondary.field) : [];
+    const secondValues = second.filter((p) => p.v !== null).map((p) => p.v);
 
     const text = (x, y, content, anchor, size = 10) => {
         const el = svgEl('text', {
@@ -429,17 +436,21 @@ function drawMeasureRow(svg, events, spec, box) {
         svg.appendChild(el);
     };
 
-    if (values.length === 0) {
+    if (values.length === 0 && secondValues.length === 0) {
         text(box.left + 8, box.top + box.height / 2 + 4, 'aucun relevé', 'start');
         return;
     }
 
     // Échelle : englobe les seuils et les mesures, avec un peu d'air.
-    const vMin = Math.min(lowV - spec.marginBelow, ...values) - spec.air;
-    const vMax = Math.max(goodV + spec.marginAbove, ...values) + spec.air;
+    const all = values.concat(secondValues);
+    const vMin = Math.min(lowV - spec.marginBelow, ...all) - spec.air;
+    const vMax = Math.max(goodV + spec.marginAbove, ...all) + spec.air;
+    // Marge haute réservée au texte « dernière · min » : les courbes passent
+    // dessous au lieu de le barrer.
+    const padTop = 17;
     const pad = 4;
     const yOfV = (v) =>
-        box.top + pad + ((vMax - v) / (vMax - vMin)) * (box.height - 2 * pad);
+        box.top + padTop + ((vMax - v) / (vMax - vMin)) * (box.height - padTop - pad);
     const band = (from, to, fill) => {
         const y1 = yOfV(Math.min(to, vMax));
         const y2 = yOfV(Math.max(from, vMin));
@@ -450,39 +461,46 @@ function drawMeasureRow(svg, events, spec, box) {
     band(lowV, goodV, FRIEZE.colors.voltWarnBand);
     band(vMin, lowV, FRIEZE.colors.voltBadBand);
 
-    // Trait coupé aux trous (mesure absente ou relevés trop espacés).
-    let path = '';
-    let prev = null;
-    points.forEach((p) => {
-        if (p.v === null) {
-            prev = null;
-            return;
-        }
-        const cmd = prev && p.ts - prev.ts <= VOLT_GAP_MS ? 'L' : 'M';
-        path += `${cmd}${box.xOf(p.ts).toFixed(1)},${yOfV(p.v).toFixed(1)} `;
-        prev = p;
-    });
-    svg.appendChild(
-        svgEl('path', {
+    // Trait coupé aux trous (mesure absente ou relevés trop espacés) ; relevé
+    // isolé (entouré de trous) : un point, sinon il serait invisible.
+    const drawSeries = (series, dash) => {
+        let path = '';
+        let prev = null;
+        series.forEach((p) => {
+            if (p.v === null) {
+                prev = null;
+                return;
+            }
+            const cmd = prev && p.ts - prev.ts <= VOLT_GAP_MS ? 'L' : 'M';
+            path += `${cmd}${box.xOf(p.ts).toFixed(1)},${yOfV(p.v).toFixed(1)} `;
+            prev = p;
+        });
+        const attrs = {
             d: path.trim(),
             fill: 'none',
             stroke: FRIEZE.colors.voltLine,
             'stroke-width': 2,
             'stroke-linejoin': 'round',
             'stroke-linecap': 'round',
-        })
-    );
-
-    // Relevé isolé (entouré de trous) : un point, sinon il serait invisible.
-    points.forEach((p, i) => {
-        if (p.v === null) return;
-        const near = (q) => q && q.v !== null && Math.abs(q.ts - p.ts) <= VOLT_GAP_MS;
-        if (!near(points[i - 1]) && !near(points[i + 1])) {
-            svg.appendChild(
-                svgEl('circle', { cx: box.xOf(p.ts), cy: yOfV(p.v), r: 2.5, fill: FRIEZE.colors.voltLine })
-            );
+        };
+        if (dash) {
+            attrs['stroke-dasharray'] = '4 4';
+            attrs['stroke-width'] = 1.5;
+            attrs['stroke-linecap'] = 'butt';
         }
-    });
+        if (path) svg.appendChild(svgEl('path', attrs));
+        series.forEach((p, i) => {
+            if (p.v === null) return;
+            const near = (q) => q && q.v !== null && Math.abs(q.ts - p.ts) <= VOLT_GAP_MS;
+            if (!near(series[i - 1]) && !near(series[i + 1])) {
+                svg.appendChild(
+                    svgEl('circle', { cx: box.xOf(p.ts), cy: yOfV(p.v), r: 2.5, fill: FRIEZE.colors.voltLine })
+                );
+            }
+        });
+    };
+    drawSeries(points, false);
+    drawSeries(second, true);
 
     // Valeurs des seuils au bord gauche des bandes, puis dernière valeur et
     // minimum de la nuit en haut à gauche : à droite, le voile « maintenant »
@@ -490,9 +508,17 @@ function drawMeasureRow(svg, events, spec, box) {
     const fmt = (v) => v.toFixed(1).replace('.', ',').replace('-', '−');
     text(box.left + 4, yOfV(goodV) + 9, fmt(goodV), 'start', 9);
     text(box.left + 4, yOfV(lowV) + 9, fmt(lowV), 'start', 9);
-    const last = [...points].reverse().find((p) => p.v !== null);
-    const minV = Math.min(...values);
-    text(box.left + 6, box.top + 12, `dernière ${spec.format(last.v)} · min ${spec.format(minV)}`, 'start');
+    const lastOf = (series) => [...series].reverse().find((p) => p.v !== null);
+    const parts = [];
+    if (values.length > 0) {
+        parts.push(
+            `${spec.prefix || ''}dernière ${spec.format(lastOf(points).v)} · min ${spec.format(Math.min(...values))}`
+        );
+    }
+    if (secondValues.length > 0) {
+        parts.push(`${spec.secondary.label} ${spec.format(lastOf(second).v)}`);
+    }
+    text(box.left + 6, box.top + 12, parts.join(' · '), 'start');
 }
 
 window.renderNightFrieze = renderNightFrieze;

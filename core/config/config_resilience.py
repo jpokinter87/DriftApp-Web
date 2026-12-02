@@ -352,6 +352,13 @@ HELP_REGISTRY: dict[str, str] = {
     "cimier.temperature.frost_c": (
         "Température (°C) à partir de laquelle la pastille passe en rouge avec un flocon."
     ),
+    "cimier.temperature.indoor_host": (
+        "Hôte/IP du Shelly qui porte la sonde de température intérieure (Uni+ des "
+        "butées, alimenté seulement coupole sous tension). Information seule. Vide = non lue."
+    ),
+    "cimier.temperature.indoor_sensor_id": (
+        "Index de la sonde intérieure (Temperature.GetStatus), 100."
+    ),
     # cimier.automation (scheduler astropy)
     "cimier.automation.mode": (
         "Mode d'automatisation du cimier. « manual » : pilotage manuel. « semi » : "

@@ -286,7 +286,7 @@ class VoltagesConfig:
 
 @dataclass
 class TemperatureConfig:
-    """Sonde de température extérieure et indicateur de gel (6.35.0).
+    """Sondes de température extérieure (indicateur de gel, 6.35.0) et intérieure (6.36.0).
 
     Lue en RPC ``Temperature.GetStatus`` sur le Shelly Plus Uni du capteur de
     pluie (toujours sous tension). Hôte vide = fonction absente. Zones : gel si
@@ -301,6 +301,10 @@ class TemperatureConfig:
     journal_interval_s: float = 300.0
     vigilance_c: float = 3.0
     frost_c: float = 0.0
+    # Sonde intérieure (6.36.0) : information seule, sur le Uni+ des butées
+    # (alimenté seulement coupole sous tension). Hôte vide = non lue.
+    indoor_host: str = ""
+    indoor_sensor_id: int = 100
 
 
 VALID_AUTOMATION_MODES = ("manual", "semi", "full")
@@ -815,6 +819,8 @@ class ConfigLoader:
             journal_interval_s=float(t.get("journal_interval_s", d.journal_interval_s)),
             vigilance_c=float(t.get("vigilance_c", d.vigilance_c)),
             frost_c=float(t.get("frost_c", d.frost_c)),
+            indoor_host=str(t.get("indoor_host", d.indoor_host)),
+            indoor_sensor_id=int(t.get("indoor_sensor_id", d.indoor_sensor_id)),
         )
 
     def _parse_cimier(self) -> CimierConfig:
