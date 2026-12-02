@@ -1429,6 +1429,7 @@ def test_dev_mode_points_voltmeters_at_simulator():
     _apply_dev_mode_overrides(cfg)
     assert (cfg.voltages.battery_host, cfg.voltages.battery_id) == ("127.0.0.1:8001", 100)
     assert (cfg.voltages.charger_host, cfg.voltages.charger_id) == ("127.0.0.1:8001", 101)
+    assert (cfg.temperature.host, cfg.temperature.sensor_id) == ("127.0.0.1:8001", 100)
 
 
 class TestPreflightGuard:
@@ -3581,6 +3582,11 @@ class _StubVoltageMonitor:
         return {"battery": {"voltage": 12.5, "read_at": "x", "error": ""}}
 
 
+class _StubTemperatureMonitor(_StubVoltageMonitor):
+    def describe(self):
+        return {"t_c": -2.5, "zone": "frost"}
+
+
 class _ProbedPowerSwitch(CountingPowerSwitch):
     def __init__(self, reachable=True):
         super().__init__()
@@ -3594,7 +3600,9 @@ class _ProbedPowerSwitch(CountingPowerSwitch):
 
 
 class TestVoltagesAndHealth:
-    def _service(self, ipc_manager, reader=None, power=None, voltage_monitor=None):
+    def _service(
+        self, ipc_manager, reader=None, power=None, voltage_monitor=None, temperature_monitor=None
+    ):
         cfg = CimierConfig(
             enabled=True,
             post_off_quiet_s=0.0,
@@ -3608,6 +3616,7 @@ class TestVoltagesAndHealth:
             switch_reader=reader or FakeSwitchReader(script=[(False, True)]),
             ipc_manager=ipc_manager,
             voltage_monitor=voltage_monitor,
+            temperature_monitor=temperature_monitor,
             clock=clock,
             sleep=clock.sleep,
         )
@@ -3624,6 +3633,18 @@ class TestVoltagesAndHealth:
         service, _ = self._service(ipc_manager)
         service.tick()
         assert "voltages" not in ipc_manager.history[-1]
+
+    def test_temperature_published_and_ticked(self, ipc_manager) -> None:
+        monitor = _StubTemperatureMonitor()
+        service, _ = self._service(ipc_manager, temperature_monitor=monitor)
+        service.tick()
+        assert monitor.ticks == [0.0]
+        assert ipc_manager.history[-1]["temperature"] == {"t_c": -2.5, "zone": "frost"}
+
+    def test_no_temperature_key_when_not_configured(self, ipc_manager) -> None:
+        service, _ = self._service(ipc_manager)
+        service.tick()
+        assert "temperature" not in ipc_manager.history[-1]
 
     def test_health_all_reachable(self, ipc_manager) -> None:
         service, _ = self._service(ipc_manager)

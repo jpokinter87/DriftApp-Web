@@ -156,6 +156,21 @@ def test_read_voltage_via_real_http(sim):
     assert read_voltage(host, 101, timeout_s=2.0) == 13.6
 
 
+def test_temperature_probe_default_and_dev_change(sim):
+    from core.hardware.cimier_simulator import TEMPERATURE_SENSOR
+    from core.hardware.shelly_rpc import read_temperature
+
+    host = sim.url.removeprefix("http://")
+    assert read_temperature(host, TEMPERATURE_SENSOR, timeout_s=2.0) == 8.0
+    assert _get_json(sim.url + "/dev/temperature?id=100&t=-2.5") == {"id": 100, "tC": -2.5}
+    assert read_temperature(host, TEMPERATURE_SENSOR, timeout_s=2.0) == -2.5
+
+
+def test_unknown_temperature_sensor_is_404(sim):
+    with pytest.raises(urllib.error.HTTPError):
+        _get_json(sim.url + "/rpc/Temperature.GetStatus?id=7")
+
+
 # --- Transmission qui patine (nuit du 06/11/2026) ---
 
 

@@ -56,6 +56,7 @@ const ROWS = [
     { key: 'tracking', label: 'Suivi' },
     // Plus haute : une tension se lit sur un axe, pas sur une bande.
     { key: 'battery', label: 'Batteries', height: 64 },
+    { key: 'temperature', label: 'Température', height: 64 },
 ];
 
 const rowHeightOf = (index) => ROWS[index].height || FRIEZE.rowHeight;
@@ -282,16 +283,36 @@ function renderNightFrieze(container, data) {
         }
     });
 
-    // Ligne 4 — tension des batteries.
-    drawBatteryRow(svg, events, data.battery_thresholds, {
-        top: yOf(3),
-        height: rowHeightOf(3),
+    // Lignes 4 et 5 — tension des batteries, température extérieure.
+    const measureBox = (index) => ({
+        top: yOf(index),
+        height: rowHeightOf(index),
         left: FRIEZE.marginLeft,
         width: plotWidth,
         xOf,
         startMs,
         knownEnd,
     });
+    drawMeasureRow(svg, events, {
+        event: 'voltages',
+        field: 'battery',
+        good: data.battery_thresholds?.good_v ?? 12.4,
+        low: data.battery_thresholds?.low_v ?? 12.0,
+        marginBelow: 0.3,
+        marginAbove: 0.4,
+        air: 0.05,
+        format: formatVolts,
+    }, measureBox(3));
+    drawMeasureRow(svg, events, {
+        event: 'temperature',
+        field: 't_c',
+        good: data.temperature_thresholds?.good ?? 3.0,
+        low: data.temperature_thresholds?.low ?? 0.0,
+        marginBelow: 3,
+        marginAbove: 3,
+        air: 0.5,
+        format: formatCelsius,
+    }, measureBox(4));
 
     // Nuit en cours : voiler ce qui n'a pas encore eu lieu et marquer
     // l'instant présent. Le repère est étiqueté en clair — l'écran de
@@ -375,17 +396,22 @@ function formatVolts(v) {
     return v.toFixed(2).replace('.', ',') + ' V';
 }
 
+function formatCelsius(t) {
+    return t.toFixed(1).replace('.', ',').replace('-', '−') + ' °C';
+}
+
 /**
- * Ligne « Batteries » : tension sur une échelle verticale propre à la ligne.
- * Fonds ambre / rouge sous les seuils (le niveau se lit sans légende), trait
- * coupé sur les trous, dernière valeur et minimum de la nuit écrits en clair.
+ * Ligne de mesure (batteries 6.31.0, température 6.35.0) : valeur sur une
+ * échelle verticale propre à la ligne. Fonds ambre sous `good`, rouge sous
+ * `low` (le niveau se lit sans légende), trait coupé sur les trous, dernière
+ * valeur et minimum de la nuit écrits en clair.
  */
-function drawBatteryRow(svg, events, thresholds, box) {
-    const goodV = thresholds?.good_v ?? 12.4;
-    const lowV = thresholds?.low_v ?? 12.0;
+function drawMeasureRow(svg, events, spec, box) {
+    const goodV = spec.good;
+    const lowV = spec.low;
     const points = events
-        .filter((e) => e.event === 'voltages')
-        .map((e) => ({ ts: parseIso(e.ts), v: typeof e.battery === 'number' ? e.battery : null }))
+        .filter((e) => e.event === spec.event)
+        .map((e) => ({ ts: parseIso(e.ts), v: typeof e[spec.field] === 'number' ? e[spec.field] : null }))
         .filter((p) => p.ts !== null && p.ts >= box.startMs && p.ts <= box.knownEnd)
         .sort((a, b) => a.ts - b.ts);
     const values = points.filter((p) => p.v !== null).map((p) => p.v);
@@ -409,8 +435,8 @@ function drawBatteryRow(svg, events, thresholds, box) {
     }
 
     // Échelle : englobe les seuils et les mesures, avec un peu d'air.
-    const vMin = Math.min(lowV - 0.3, ...values) - 0.05;
-    const vMax = Math.max(goodV + 0.4, ...values) + 0.05;
+    const vMin = Math.min(lowV - spec.marginBelow, ...values) - spec.air;
+    const vMax = Math.max(goodV + spec.marginAbove, ...values) + spec.air;
     const pad = 4;
     const yOfV = (v) =>
         box.top + pad + ((vMax - v) / (vMax - vMin)) * (box.height - 2 * pad);
@@ -461,12 +487,12 @@ function drawBatteryRow(svg, events, thresholds, box) {
     // Valeurs des seuils au bord gauche des bandes, puis dernière valeur et
     // minimum de la nuit en haut à gauche : à droite, le voile « maintenant »
     // de la nuit en cours les masquerait.
-    const fmt = (v) => v.toFixed(1).replace('.', ',');
+    const fmt = (v) => v.toFixed(1).replace('.', ',').replace('-', '−');
     text(box.left + 4, yOfV(goodV) + 9, fmt(goodV), 'start', 9);
     text(box.left + 4, yOfV(lowV) + 9, fmt(lowV), 'start', 9);
     const last = [...points].reverse().find((p) => p.v !== null);
     const minV = Math.min(...values);
-    text(box.left + 6, box.top + 12, `dernière ${formatVolts(last.v)} · min ${formatVolts(minV)}`, 'start');
+    text(box.left + 6, box.top + 12, `dernière ${spec.format(last.v)} · min ${spec.format(minV)}`, 'start');
 }
 
 window.renderNightFrieze = renderNightFrieze;

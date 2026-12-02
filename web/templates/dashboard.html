@@ -533,7 +533,8 @@
 
         <!-- Supervision (6.31.3, idée de Serge) : tout ce qui surveille la coupole,
              regroupé sous le panneau Cimier — pastille « prêt » dans la ligne de
-             titre (comme l'état du cimier), puis tensions et capteur de pluie. La
+             titre (comme l'état du cimier), puis tensions, température extérieure
+             (6.35.0) et capteur de pluie. La
              colonne gauche ne garde que la position de la coupole. La case
              « Protection pluie » reste dans Cimier : c'est une commande, pas une
              mesure. Tout est lisible sans survol (écran tactile). -->
@@ -547,7 +548,7 @@
                       role="status" aria-live="polite" aria-label="État des capteurs"></span>
             </div>
             <div class="flex flex-wrap items-center gap-2 text-xs font-mono"
-                 role="status" aria-label="Tensions et capteur de pluie">
+                 role="status" aria-label="Tensions, température extérieure et capteur de pluie">
                 <span id="voltage-battery" class="level-pill"
                       x-show="$store.dashboard.cimier?.voltages?.battery"
                       :class="window.voltageClass ? window.voltageClass('battery') : ''"
@@ -556,6 +557,10 @@
                       x-show="$store.dashboard.cimier?.voltages?.charger"
                       :class="window.voltageClass ? window.voltageClass('charger') : ''"
                       x-text="window.voltageLabel ? window.voltageLabel('charger', 'Chargeur') : ''"></span>
+                <span id="outdoor-temperature" class="level-pill"
+                      x-show="$store.dashboard.cimier?.temperature"
+                      :class="window.temperatureClass ? window.temperatureClass() : ''"
+                      x-text="window.temperatureLabel ? window.temperatureLabel() : ''"></span>
                 <span id="cimier-rain-state"
                       :class="window.rainStateClass ? window.rainStateClass() : ''"
                       x-text="window.rainStateLabel ? window.rainStateLabel() : ''"

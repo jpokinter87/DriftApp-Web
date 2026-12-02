@@ -8,6 +8,19 @@ sort du registre : son histoire est dans `CHANGELOG.md`, les specs et plans
 
 Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement).
 
+### Sonde de température extérieure et indicateur de gel (6.35.0)
+- **Ouvert le** 02/12/2026. Sonde câblée par Serge sur le Plus Uni .87
+  (`Temperature.GetStatus?id=100` → `{"tC": 2.8}` le 02/12 à 11:03). Pastille
+  « Extérieur » du panneau Supervision, zones vigilance ≤ 3 °C / gel ≤ 0 °C, journal
+  de nuit, ligne « Température » de la frise Session.
+- **À valider** : après la MAJ, la section `cimier.temperature` arrive dans le
+  `config.json` du Pi par le merge structurel (clé nouvelle) ; pastille affichée avec
+  une valeur proche de celle de Serge ; dans le zip suivant,
+  `cimier_event=temperature … reason=start` puis des relevés `periodic` toutes les
+  5 min, et `reason=change` au passage de 3 °C et de 0 °C.
+- **Suite** : anti-gel du cimier (allers-retours sous le seuil de gel), une fois
+  connues la capacité des batteries et la cause de leur baisse la nuit.
+
 ### Bascule de la coupole sur le côté du pied ASIAIR
 - **Ouvert le** 21/10/2026. Livré en 6.24.0 (monture en retard : la coupole attend le
   feu vert de l'ASIAIR) et en 6.26.0 (monture retournée en avance : cible = abaque au
@@ -75,6 +88,18 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   réussie à 08:05 (+1 °C) : course de 22,1 s, normale. 2e nuit de gel confirmée ; aucune
   coupure à tort. Toujours sans retour de Serge sur le bruit du moteur ni photo de la
   transmission.
+- **Nuit du 01 au 02/12 (−4 °C, zip `logs/terrain/2026-12-01.zip`)** : ouvert à 17:25
+  (course normale de 22,4 s), suivi jusqu'à 01:18, puis 9 fermetures toutes
+  `result=stalled` (6 entre 01:18 et 01:25, à intervalles irréguliers donc manuelles ;
+  Serge passe en mode manuel à 01:26 ; 3 de plus entre 07:57 et 07:59). Cimier resté
+  ouvert, bloqué en butée haute. **Vidéo de Serge (02/12)** : bourdonnement à 247 Hz,
+  accouplement à griffes, engrenages et crémaillère immobiles → le moteur cale, pas de
+  patinage : c'est la trappe qui est retenue (garniture fibreuse le long de la trappe,
+  suspectée gelée). Batterie : 12,40 V stable avant l'ouverture, puis baisse continue
+  jusqu'à 11,31 V à 08:43, sans mouvement du cimier → une charge s'allume avec la
+  séance ? Idée de JP à l'étude : aller-retour périodique anti-gel (garde batterie
+  obligatoire). Questions à Serge (capacité batteries, courant DM556T, chargeur, ce
+  qui est branché sur cette batterie) en attente.
 
 ### Revue critique du 15/10 (6.21.3 → 6.21.7)
 - **État** : tout est livré : suivi en UTC (changement d'heure du 25/10), STOP pendant un

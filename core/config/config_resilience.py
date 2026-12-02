@@ -334,6 +334,24 @@ HELP_REGISTRY: dict[str, str] = {
     "cimier.voltages.battery_low_v": (
         "Tension (V) sous laquelle la pastille est rouge ; ambre entre les deux seuils."
     ),
+    # cimier.temperature (sonde extérieure, 6.35.0)
+    "cimier.temperature.host": (
+        "Hôte/IP du Shelly qui porte la sonde de température extérieure (Plus Uni "
+        "du capteur de pluie). Vide = non lue."
+    ),
+    "cimier.temperature.sensor_id": "Index de la sonde (Temperature.GetStatus), 100.",
+    "cimier.temperature.timeout_s": "Délai d'attente (secondes) d'une lecture de température.",
+    "cimier.temperature.read_interval_s": "Cadence (secondes) des lectures de température.",
+    "cimier.temperature.journal_interval_s": (
+        "Cadence (secondes) du relevé de température dans le journal de nuit."
+    ),
+    "cimier.temperature.vigilance_c": (
+        "Température (°C) à partir de laquelle la pastille passe en ambre « risque de "
+        "gel » : par ciel clair, la trappe peut geler au-dessus de 0 °C."
+    ),
+    "cimier.temperature.frost_c": (
+        "Température (°C) à partir de laquelle la pastille passe en rouge avec un flocon."
+    ),
     # cimier.automation (scheduler astropy)
     "cimier.automation.mode": (
         "Mode d'automatisation du cimier. « manual » : pilotage manuel. « semi » : "

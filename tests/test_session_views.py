@@ -280,6 +280,24 @@ class TestNightView:
         data = api_client.get("/api/session/night/?date=2026-08-14").json()
         assert data["battery_thresholds"] == {"good_v": 12.5, "low_v": 11.9}
 
+    def test_payload_carries_temperature_thresholds(
+        self, api_client, mock_nights, mock_sessions, tmp_path, monkeypatch
+    ):
+        # Ligne « Température » de la frise (6.35.0) : seuils de cimier.temperature.
+        import json
+        from datetime import datetime
+
+        from django.conf import settings
+
+        config = tmp_path / "config.json"
+        config.write_text(
+            json.dumps({"cimier": {"temperature": {"vigilance_c": 4.0, "frost_c": -1.0}}})
+        )
+        monkeypatch.setattr(settings, "DRIFTAPP_CONFIG", str(config))
+        write_night_event(mock_nights, datetime(2026, 8, 14, 22, 0), "temperature", t_c=2.0)
+        data = api_client.get("/api/session/night/?date=2026-08-14").json()
+        assert data["temperature_thresholds"] == {"good": 4.0, "low": -1.0}
+
     def test_includes_tracking_sessions_of_the_night(self, api_client, mock_nights, mock_sessions):
         # 3e ligne de la frise : lue des sessions déjà persistées, sans
         # coupler cimier_service et motor_service.

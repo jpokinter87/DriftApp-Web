@@ -64,6 +64,7 @@ from core.hardware.shelly_switch_reader import (
     ShellySwitchReader,
     SwitchReaderError,
 )
+from core.hardware.temperature_monitor import TemperatureMonitor
 from core.hardware.voltage_monitor import VoltageMonitor
 from core.hardware.weather_provider import (
     RAIN_DRY,
@@ -224,6 +225,7 @@ class CimierService:
         scheduler_state_file: Optional[Path] = None,
         alert_file: Optional[Path] = None,
         voltage_monitor: Optional[VoltageMonitor] = None,
+        temperature_monitor: Optional[TemperatureMonitor] = None,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
         cycle_poll_interval_s: float = DEFAULT_CYCLE_POLL_INTERVAL_S,
@@ -348,6 +350,12 @@ class CimierService:
             voltage_monitor
             if voltage_monitor is not None
             else VoltageMonitor(cimier_config.voltages)
+        )
+        # Sonde extérieure et indicateur de gel (6.35.0).
+        self._temperature_monitor = (
+            temperature_monitor
+            if temperature_monitor is not None
+            else TemperatureMonitor(cimier_config.temperature)
         )
         # Joignabilité des capteurs vérifiables au repos (MOT/UPDN ne sont
         # alimentés qu'une fois le 24 V allumé) : publiée sous « health ».
@@ -541,7 +549,7 @@ class CimierService:
         # 2. Cooldown terminé : traiter une commande fraîche (mode drop, pas de rejeu).
         cmd = self._ipc.read_command()
         if cmd is None:
-            # Pastille « prêt » et tensions : lectures lentes (une par minute),
+            # Pastille « prêt », tensions et température : lectures lentes (une par minute),
             # seulement au repos — elles ne retardent jamais une commande.
             now_mono = self._clock()
             if (
@@ -551,6 +559,7 @@ class CimierService:
                 self._health_check()
                 self._last_health_ts = now_mono
             self._voltage_monitor.tick(now_mono)
+            self._temperature_monitor.tick(now_mono)
             self._publish_status(
                 state=STATE_IDLE,
                 phase=PHASE_IDLE,
@@ -1189,6 +1198,8 @@ class CimierService:
             payload.setdefault("rain", {})["heater"] = self._rain_heater_status
         if self._voltage_monitor.enabled:
             payload["voltages"] = self._voltage_monitor.describe()
+        if self._temperature_monitor.enabled:
+            payload["temperature"] = self._temperature_monitor.describe()
         if self._health:
             payload["health"] = self._health
         if remaining_quiet_s is not None:
@@ -1556,7 +1567,8 @@ def _apply_dev_mode_overrides(cimier_cfg) -> None:
       - 3 relais legacy : id=0 → 24V, id=1 → MOT, id=2 → UPDN,
       - le capteur de pluie sur l'entrée id=2 (GET /dev/rain?on=0|1),
       - les voltmètres batteries (id=100) et chargeur (id=101), modifiables
-        par GET /dev/voltage?id=<n>&v=<V>.
+        par GET /dev/voltage?id=<n>&v=<V>,
+      - la sonde de température (id=100), modifiable par GET /dev/temperature?id=100&t=<°C>.
     Conventions naturelles côté sim (relais ON = actif) ; les conventions
     terrain potentiellement inversées sont validées au banc, pas en dev.
     Ne touche jamais data/config.json sur disque (patch mémoire seulement).
@@ -1597,6 +1609,9 @@ def _apply_dev_mode_overrides(cimier_cfg) -> None:
     cimier_cfg.voltages.battery_id = 100
     cimier_cfg.voltages.charger_host = "127.0.0.1:8001"
     cimier_cfg.voltages.charger_id = 101
+    # Sonde de température simulée (6.35.0) : GET /dev/temperature?id=100&t=-2.
+    cimier_cfg.temperature.host = "127.0.0.1:8001"
+    cimier_cfg.temperature.sensor_id = 100
 
 
 def _build_service_from_config(config_path=None) -> CimierService:

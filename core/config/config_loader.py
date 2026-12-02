@@ -284,6 +284,25 @@ class VoltagesConfig:
     battery_low_v: float = 12.0
 
 
+@dataclass
+class TemperatureConfig:
+    """Sonde de température extérieure et indicateur de gel (6.35.0).
+
+    Lue en RPC ``Temperature.GetStatus`` sur le Shelly Plus Uni du capteur de
+    pluie (toujours sous tension). Hôte vide = fonction absente. Zones : gel si
+    ``tC`` ≤ ``frost_c``, vigilance si ≤ ``vigilance_c``, normale au-dessus. IP
+    réelle uniquement dans ``data/config.json``.
+    """
+
+    host: str = ""
+    sensor_id: int = 100
+    timeout_s: float = 2.0
+    read_interval_s: float = 60.0
+    journal_interval_s: float = 300.0
+    vigilance_c: float = 3.0
+    frost_c: float = 0.0
+
+
 VALID_AUTOMATION_MODES = ("manual", "semi", "full")
 
 
@@ -393,6 +412,7 @@ class CimierConfig:
     automation: CimierAutomationConfig = field(default_factory=CimierAutomationConfig)
     motor_shelly: MotorShellyConfig = field(default_factory=MotorShellyConfig)
     voltages: VoltagesConfig = field(default_factory=VoltagesConfig)
+    temperature: TemperatureConfig = field(default_factory=TemperatureConfig)
 
     def __post_init__(self) -> None:
         if self.cycle_timeout_s <= 0:
@@ -782,6 +802,21 @@ class ConfigLoader:
             battery_low_v=float(v.get("battery_low_v", d.battery_low_v)),
         )
 
+    @staticmethod
+    def _parse_temperature(t) -> TemperatureConfig:
+        if not isinstance(t, dict):
+            t = {}
+        d = TemperatureConfig()
+        return TemperatureConfig(
+            host=str(t.get("host", d.host)),
+            sensor_id=int(t.get("sensor_id", d.sensor_id)),
+            timeout_s=float(t.get("timeout_s", d.timeout_s)),
+            read_interval_s=float(t.get("read_interval_s", d.read_interval_s)),
+            journal_interval_s=float(t.get("journal_interval_s", d.journal_interval_s)),
+            vigilance_c=float(t.get("vigilance_c", d.vigilance_c)),
+            frost_c=float(t.get("frost_c", d.frost_c)),
+        )
+
     def _parse_cimier(self) -> CimierConfig:
         """Parse la section cimier (v6.0 Phase 1, opt-in : enabled=False par défaut)."""
         c = self.cfg.get("cimier", {})
@@ -822,6 +857,9 @@ class ConfigLoader:
                 c.get("health_check_interval_s", defaults.health_check_interval_s)
             ),
             voltages=self._parse_voltages(c.get("voltages", {}) if isinstance(c, dict) else {}),
+            temperature=self._parse_temperature(
+                c.get("temperature", {}) if isinstance(c, dict) else {}
+            ),
             rain_heater_keepalive_interval_s=float(
                 c.get(
                     "rain_heater_keepalive_interval_s",

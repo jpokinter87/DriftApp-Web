@@ -1,11 +1,13 @@
-"""Dialogue RPC Gen 2 partagé avec les Shelly (``Input.GetStatus``, ``Voltmeter.GetStatus``).
+"""Dialogue RPC Gen 2 partagé avec les Shelly (``Input.GetStatus``, ``Voltmeter.GetStatus``,
+``Temperature.GetStatus``).
 
 Un seul endroit où vivent la construction d'URL, le timeout, le typage des
 erreurs et la validation du payload. Consommé par :
 
   - ``ShellySwitchReader`` — butées HAUT/BAS du cimier (Shelly Uni+ .84) ;
   - ``ShellyRainWeatherProvider`` — capteur de pluie (Shelly Plus Uni .87) ;
-  - ``VoltageMonitor`` — tensions batteries / chargeur (``read_voltage``).
+  - ``VoltageMonitor`` — tensions batteries / chargeur (``read_voltage``) ;
+  - ``TemperatureMonitor`` — sonde extérieure (``read_temperature``).
 
 L'argument ``urlopen`` permet d'injecter un double dans les tests.
 Aucune valeur terrain ici : host, id et timeout viennent de l'appelant.
@@ -92,8 +94,28 @@ def read_voltage(
             ``voltage`` absent / non numérique.
     """
     url = "http://" + host + "/rpc/Voltmeter.GetStatus?id=" + str(int(voltmeter_id))
-    payload = _get_json(url, timeout_s, urlopen)
-    voltage = payload.get("voltage") if isinstance(payload, dict) else None
-    if isinstance(voltage, bool) or not isinstance(voltage, (int, float)):
-        raise ShellyRpcError("Shelly payload sans 'voltage' numérique: " + repr(payload))
-    return float(voltage)
+    return _number_field(_get_json(url, timeout_s, urlopen), "voltage")
+
+
+def read_temperature(
+    host: str,
+    sensor_id: int,
+    timeout_s: float = 3.0,
+    urlopen: Optional[Any] = None,
+) -> float:
+    """Lit ``GET http://<host>/rpc/Temperature.GetStatus?id=<n>`` → ``tC`` en °C.
+
+    Raises:
+        ShellyRpcError: hôte injoignable, HTTP ≠ 200, JSON invalide, ou
+            ``tC`` absent / non numérique (sonde débranchée : ``tC`` vaut null).
+    """
+    url = "http://" + host + "/rpc/Temperature.GetStatus?id=" + str(int(sensor_id))
+    return _number_field(_get_json(url, timeout_s, urlopen), "tC")
+
+
+def _number_field(payload: Any, key: str) -> float:
+    """``payload[key]`` en float ; absent, null, booléen ou texte → ShellyRpcError."""
+    value = payload.get(key) if isinstance(payload, dict) else None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ShellyRpcError("Shelly payload sans '" + key + "' numérique: " + repr(payload))
+    return float(value)

@@ -176,19 +176,29 @@ def delete_session(request, session_id):
         )
 
 
-def _battery_thresholds() -> dict:
-    """Seuils de couleur de la ligne « Batteries » (cimier.voltages, 6.31.0)."""
+def _frieze_thresholds() -> dict:
+    """Seuils de couleur des lignes « Batteries » (cimier.voltages, 6.31.0) et
+    « Température » (cimier.temperature, 6.35.0) de la frise."""
     from pathlib import Path
 
     from django.conf import settings
 
-    from core.config.config_loader import VoltagesConfig, load_config
+    from core.config.config_loader import CimierConfig, load_config
 
     try:
-        voltages = load_config(Path(settings.DRIFTAPP_CONFIG)).cimier.voltages
+        cimier = load_config(Path(settings.DRIFTAPP_CONFIG)).cimier
     except (OSError, ValueError):
-        voltages = VoltagesConfig()
-    return {"good_v": voltages.battery_good_v, "low_v": voltages.battery_low_v}
+        cimier = CimierConfig()
+    return {
+        "battery_thresholds": {
+            "good_v": cimier.voltages.battery_good_v,
+            "low_v": cimier.voltages.battery_low_v,
+        },
+        "temperature_thresholds": {
+            "good": cimier.temperature.vigilance_c,
+            "low": cimier.temperature.frost_c,
+        },
+    }
 
 
 @api_view(["GET"])
@@ -264,7 +274,7 @@ def night_report(request):
             "now": datetime.now().isoformat(timespec="seconds"),
             "events": night_journal.read_night(requested),
             "tracking": tracking,
-            "battery_thresholds": _battery_thresholds(),
+            **_frieze_thresholds(),
             "available_nights": available,
         }
     )

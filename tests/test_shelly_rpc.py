@@ -131,3 +131,26 @@ def test_read_voltage_raises_on_network_error():
 
     with pytest.raises(ShellyRpcError):
         read_voltage("h", 100, urlopen=_urlopen)
+
+
+# --- Temperature.GetStatus (sonde extérieure, 6.35.0) ---
+
+from core.hardware.shelly_rpc import read_temperature  # noqa: E402
+
+
+def test_read_temperature_returns_celsius_and_builds_url():
+    captured = []
+    celsius = read_temperature(
+        "1.2.3.4",
+        100,
+        timeout_s=2.0,
+        urlopen=make_urlopen(b'{"id":100,"tC":-2.8,"tF":27.0}', captured=captured),
+    )
+    assert celsius == pytest.approx(-2.8)
+    assert captured == [("http://1.2.3.4/rpc/Temperature.GetStatus?id=100", 2.0)]
+
+
+@pytest.mark.parametrize("body", [b'{"id":100}', b'{"tC":null}', b'{"tC":true}', b"[]"])
+def test_read_temperature_rejects_payload_without_number(body):
+    with pytest.raises(ShellyRpcError):
+        read_temperature("h", 100, urlopen=make_urlopen(body))

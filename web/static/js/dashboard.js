@@ -1782,6 +1782,28 @@ function voltageClass(key) {
 }
 window.voltageClass = voltageClass;
 
+// Sonde extérieure (6.35.0). La zone vient du service cimier (seuils de
+// cimier.temperature) : normal → vert, vigilance « risque de gel » → ambre,
+// gel → rouge avec flocon. Le Shelly .87 est toujours alimenté : muet, c'est
+// une anomalie (ambre).
+function temperatureLabel() {
+    const reading = Alpine.store('dashboard').cimier?.temperature;
+    if (!reading) return '';
+    if (typeof reading.t_c !== 'number') return 'Extérieur injoignable';
+    const value = reading.t_c.toFixed(1).replace('.', ',').replace('-', '−');
+    return `${reading.zone === 'frost' ? '❄ ' : ''}Extérieur ${value} °C`;
+}
+window.temperatureLabel = temperatureLabel;
+
+function temperatureClass() {
+    const reading = Alpine.store('dashboard').cimier?.temperature;
+    if (!reading) return '';
+    if (reading.zone === 'normal') return 'level-ok';
+    if (reading.zone === 'frost') return 'level-bad';
+    return 'level-warn';
+}
+window.temperatureClass = temperatureClass;
+
 // Butées brutes du cimier (open_switch / closed_switch du Shelly Uni+, après
 // inversion) : allumée = butée atteinte, grise = au repos, ambre = pas encore lue.
 function switchPillClass(key) {

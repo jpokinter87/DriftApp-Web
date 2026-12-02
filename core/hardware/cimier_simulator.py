@@ -18,7 +18,9 @@
     Le moteur tourne mais le cimier reste immobile (gel, nuit du 06/11/2026).
   - voltmètres (6.31.0) : ``GET /rpc/Voltmeter.GetStatus?id=100|101`` →
     ``{"id": n, "voltage": <V>}`` (100 batteries, 101 chargeur), modifiables
-    par ``GET /dev/voltage?id=<n>&v=<V>``.
+    par ``GET /dev/voltage?id=<n>&v=<V>`` ;
+  - sonde de température (6.35.0) : ``GET /rpc/Temperature.GetStatus?id=100`` →
+    ``{"id": 100, "tC": <°C>}``, modifiable par ``GET /dev/temperature?id=100&t=<°C>``.
   - ``GET /relay/<n>`` sans ``turn`` : état du relais, sans le commuter
     (comme un vrai Gen 1 ; c'est la sonde de la pastille « prêt »).
 
@@ -63,6 +65,10 @@ INPUT_RAIN = 2
 # overrides de dev-mode. Valeurs modifiables par GET /dev/voltage?id=&v=.
 VOLTMETER_BATTERY = 100
 VOLTMETER_CHARGER = 101
+
+# Sonde de température extérieure (6.35.0) : id=100 du Plus Uni .87 sur le
+# terrain. Valeur modifiable par GET /dev/temperature?id=100&t=<°C>.
+TEMPERATURE_SENSOR = 100
 
 
 class _SilentHandler(BaseHTTPRequestHandler):
@@ -113,6 +119,24 @@ class _SilentHandler(BaseHTTPRequestHandler):
                 self._send_json(404, {"error": "unknown_voltmeter", "id": vm_id})
                 return
             self._send_json(200, {"id": vm_id, "voltage": volts})
+            return
+
+        if parsed.path in ("/rpc/Temperature.GetStatus", "/dev/temperature"):
+            try:
+                sensor_id = int(qs.get("id", ["-1"])[0])
+            except (TypeError, ValueError):
+                sensor_id = -1
+            if parsed.path == "/dev/temperature":
+                try:
+                    celsius = sim.set_temperature(sensor_id, float(qs.get("t", [""])[0]))
+                except ValueError:
+                    celsius = None
+            else:
+                celsius = sim.temperature(sensor_id)
+            if celsius is None:
+                self._send_json(404, {"error": "unknown_sensor", "id": sensor_id})
+                return
+            self._send_json(200, {"id": sensor_id, "tC": celsius})
             return
 
         if parsed.path.startswith("/relay/"):
@@ -186,6 +210,7 @@ class CimierSimulator:
         self._raining = False  # entrée pluie simulée (bascule via /dev/rain)
         self._stalled = False  # transmission qui patine (bascule via /dev/stall)
         self._voltages = {VOLTMETER_BATTERY: 12.55, VOLTMETER_CHARGER: 13.6}
+        self._temperatures = {TEMPERATURE_SENSOR: 8.0}
         self._last_advance_ts = None
 
     # --- lifecycle -----------------------------------------------------
@@ -310,6 +335,19 @@ class CimierSimulator:
                 return None
             self._voltages[vm_id] = round(float(volts), 2)
             return self._voltages[vm_id]
+
+    def temperature(self, sensor_id):
+        """Température d'une sonde simulée (None si id inconnu)."""
+        with self._lock:
+            return self._temperatures.get(sensor_id)
+
+    def set_temperature(self, sensor_id, celsius):
+        """Fixe la température d'une sonde simulée. None si id inconnu."""
+        with self._lock:
+            if sensor_id not in self._temperatures:
+                return None
+            self._temperatures[sensor_id] = round(float(celsius), 1)
+            return self._temperatures[sensor_id]
 
     def set_rain(self, raining):
         """Bascule l'averse simulée. Retourne l'état courant."""
