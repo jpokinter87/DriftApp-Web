@@ -555,7 +555,7 @@
                       x-text="window.readinessLabel ? window.readinessLabel() : ''"
                       role="status" aria-live="polite" aria-label="État des capteurs"></span>
             </div>
-            <div class="flex flex-wrap items-center gap-2 text-xs font-mono"
+            <div class="supervision-pills text-xs font-mono"
                  role="status" aria-label="Tensions, températures et capteur de pluie">
                 <span id="voltage-battery" class="level-pill"
                       x-show="$store.dashboard.cimier?.voltages?.battery"

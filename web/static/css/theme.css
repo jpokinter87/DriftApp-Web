@@ -643,3 +643,13 @@ html[data-theme="day"] ::selection {
     background: #f3e7d2;
     color: var(--color-obs-text);
 }
+
+/* Sous-titre « Observatoire / Ubik » sur deux lignes centrées (6.37.1, Serge) :
+   la barre du haut n'a plus la place de l'écrire sur une ligne en 720p. */
+@media (min-width: 640px) {
+    .brand-subtitle {
+        display: inline-block;
+        text-align: center;
+        line-height: 1.25;
+    }
+}

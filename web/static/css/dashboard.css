@@ -1285,6 +1285,22 @@ a.btn-update-check {
     border: 1px solid transparent;
     white-space: nowrap;
 }
+/* Panneau Supervision (6.37.1, Serge) : deux lignes, par paires superposées —
+   Batt. sur Charg., Ext. sur Int., pluie sur alimentation du capteur. Le
+   remplissage en colonnes suit l'ordre du HTML. */
+.supervision-pills {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: auto auto;
+    justify-content: start;
+    justify-items: stretch;
+    align-items: center;
+    gap: 0.4rem 0.5rem;
+}
+.supervision-pills > span {
+    text-align: center;
+}
+
 /* Pastille « prêt » : même style que le badge d'état du cimier (.cimier-state-badge,
    titre du panneau voisin). La liste de pannes peut être longue, elle passe à la
    ligne au lieu de déborder de la colonne. */
