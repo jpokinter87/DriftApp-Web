@@ -56,7 +56,7 @@ const ROWS = [
     { key: 'tracking', label: 'Suivi' },
     // Plus haute : une tension se lit sur un axe, pas sur une bande.
     { key: 'battery', label: 'Batteries', height: 64 },
-    { key: 'temperature', label: 'Température', height: 64 },
+    { key: 'temperature', label: 'Extérieur', height: 64 },
 ];
 
 const rowHeightOf = (index) => ROWS[index].height || FRIEZE.rowHeight;
