@@ -22,7 +22,8 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   (`status=1/FAILURE`), dashboard « Unable to connect ». Réparation envoyée à Serge :
   `sudo chown -R slenk:slenk ~/DriftApp/logs` puis redémarrage de `driftapp_web`,
   `ems22d`, `asiair_monitor`. Question posée : comment il fabrique le zip.
-- **À valider** : dashboard revenu après la réparation ; MAJ 6.37.0 appliquée ;
+- **02/12** : ✅ droits réparés, dashboard revenu, mises à jour de nouveau possibles (JP).
+- **À valider** : MAJ ≥ 6.37.0 appliquée ;
   bouton « ⤓ Logs » → fichier dans `~/Téléchargements`, que Serge envoie à la place
   de son zip ; `/analyse-nuit` le lit sans retouche.
 
