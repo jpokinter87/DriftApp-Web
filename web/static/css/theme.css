@@ -451,6 +451,10 @@ html[data-theme="day"] .tracking-under-compass {
     background: rgba(15, 107, 59, 0.06);
 }
 
+html[data-theme="day"] .tracking-under-compass.tracking-idle {
+    background: transparent;
+}
+
 /* Encodeur et méridien : mêmes états, versions foncées. */
 html[data-theme="day"] .enc-item.enc-absent,
 html[data-theme="day"] .meridian-item.meridian-passed {

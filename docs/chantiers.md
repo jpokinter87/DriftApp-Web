@@ -8,11 +8,13 @@ sort du registre : son histoire est dans `CHANGELOG.md`, les specs et plans
 
 Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement).
 
-### Dashboard réorganisé, croquis de Serge (6.38.0)
+### Dashboard réorganisé, croquis de Serge (6.38.0) et colonne gauche fixe (6.38.1)
 - **Ouvert le** 02/12/2026. Caméras à droite de Cimier + Supervision ; Supervision en
-  trois blocs avec icône (batteries, températures, pluie).
+  trois blocs avec icône (batteries, températures, pluie). 6.38.1 : cartouche Suivi
+  toujours présent (gris / vert) avec nom, Az/Alt et AD/Déc JNow ; Méridien toujours affiché.
 - **À valider** : sur l'écran 720p du kiosque, tout tient sans défiler ; la ligne
-  « Mode auto » du Cimier reste sur une ligne ; plein écran des caméras OK.
+  « Mode auto » du Cimier reste sur une ligne ; plein écran des caméras OK ; AD/Déc du
+  cartouche Suivi identiques à celles de l'ASIAIR pendant un suivi.
 
 ### Bouton « ⤓ Logs » et logs/ au mauvais propriétaire (6.37.0)
 - **Ouvert le** 02/12/2026. `logs/` du Pi effacé entre 8 h 50 et 11 h 14 (zip fait à la

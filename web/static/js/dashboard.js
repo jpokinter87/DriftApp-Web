@@ -272,6 +272,9 @@ let state = {
     searchedCoords: null,  // {ra_deg, dec_deg} si saisie manuelle (v6.17), sinon null
     lastObjectName: null,  // dernier objet suivi : resté dans le champ, ce n'est pas un nom tapé
     trackingInfo: {},  // Pour position_cible, etc.
+    // Objet choisi (recherche, coordonnées, ASIAIR) : nom et AD/Déc JNow du
+    // cartouche Suivi (6.38.1). null si rien n'est choisi.
+    selected: null,
     gotoInfo: null,    // Pour la modal GOTO
     encoderFrozenLogged: false,  // Pour éviter de logger l'alerte plusieurs fois
     lastSeenCalibrationAt: undefined,  // Baseline ts recalage switch 45° (v6.7.1)
@@ -318,13 +321,14 @@ const elements = {
     objectName: document.getElementById('object-name'),
     btnSearch: document.getElementById('btn-search'),
     btnAsiair: document.getElementById('btn-asiair'),
-    objectInfo: document.getElementById('object-info'),
-    objectCoords: document.getElementById('object-coords'),
     btnStartTracking: document.getElementById('btn-start-tracking'),
     btnStopTracking: document.getElementById('btn-stop-tracking'),
 
     // Tracking info
     trackingInfo: document.getElementById('tracking-info'),
+    trackingState: document.getElementById('tracking-state'),
+    trackingRa: document.getElementById('tracking-ra'),
+    trackingDec: document.getElementById('tracking-dec'),
     trackingObject: document.getElementById('tracking-object'),
     trackingAz: document.getElementById('tracking-az'),
     trackingAlt: document.getElementById('tracking-alt'),
@@ -772,21 +776,18 @@ async function searchObject() {
 
     if (result.error) {
         log(`Objet "${name}" introuvable`, 'error');
-        elements.objectInfo.classList.add('hidden');
         elements.btnStartTracking.disabled = true;
         state.searchedObject = null;
+        state.selected = null;
         setMeridianFromApi(null);
+        renderTrackingCard();
     } else {
-        // Affichage en JNow, comme l'ASIAIR (le suivi utilise ra_deg/dec_deg J2000).
-        const raHMS = formatHMS(result.ra_jnow ?? null, 1);
-        const decDMS = formatDMS(result.dec_jnow ?? null);
-
-        // Affichage compact sur une ligne
-        elements.objectCoords.innerHTML =
-            `RA: ${raHMS} &mdash; DEC: ${decDMS} (JNow)`;
-        elements.objectInfo.classList.remove('hidden');
+        // AD/Déc JNow, comme l'ASIAIR, affichées dans le cartouche Suivi (6.38.1) ;
+        // le suivi utilise ra_deg/dec_deg J2000.
         elements.btnStartTracking.disabled = false;
         state.searchedObject = result.nom || name;
+        state.selected = { name: state.searchedObject, ra: result.ra_jnow, dec: result.dec_jnow };
+        renderTrackingCard();
         log(`Trouvé: ${state.searchedObject}`, 'success');
 
         // Afficher le cartouche méridien dès la recherche
@@ -810,7 +811,7 @@ async function applyManualCoords(name, raDeg, decDeg) {
         log(`Coordonnées refusées : ${result.error}`, 'error');
         return;
     }
-    armCoords(name, raDeg, decDeg, result, 'manuel');
+    armCoords(name, raDeg, decDeg, result);
     log(`Coordonnées saisies : ${name}`, 'success');
 }
 
@@ -830,7 +831,7 @@ async function importAsiair() {
         const name = typed && typed !== state.searchedObject && typed !== state.lastObjectName
             ? typed
             : `ASIAIR RA ${formatHMS(result.ra_jnow, 1)} DEC ${formatDMS(result.dec_jnow)}`;
-        armCoords(name, result.ra_deg, result.dec_deg, result, 'ASIAIR');
+        armCoords(name, result.ra_deg, result.dec_deg, result);
         log(`Coordonnées ASIAIR importées : ${name}`, 'success');
     } finally {
         elements.btnAsiair.disabled = false;
@@ -838,16 +839,15 @@ async function importAsiair() {
 }
 
 // Affiche des coordonnées validées par l'API (avec infos méridien) et arme
-// « Démarrer le suivi », comme une recherche réussie. Affichage en JNow comme
-// l'ASIAIR ; raDeg/decDeg (J2000) partent au suivi.
-function armCoords(name, raDeg, decDeg, result, source) {
+// « Démarrer le suivi », comme une recherche réussie. AD/Déc JNow dans le
+// cartouche Suivi (6.38.1) ; raDeg/decDeg (J2000) partent au suivi.
+function armCoords(name, raDeg, decDeg, result) {
     elements.objectName.value = name;
-    elements.objectCoords.innerHTML =
-        `RA: ${formatHMS(result.ra_jnow, 1)} &mdash; DEC: ${formatDMS(result.dec_jnow)} (${source}, JNow)`;
-    elements.objectInfo.classList.remove('hidden');
     elements.btnStartTracking.disabled = false;
     state.searchedObject = name;
     state.searchedCoords = { ra_deg: raDeg, dec_deg: decDeg };
+    state.selected = { name, ra: result.ra_jnow, dec: result.dec_jnow };
+    renderTrackingCard();
 
     setMeridianFromApi(result.meridian_seconds, result.meridian_time);
     flashButtonSuccess(elements.btnStartTracking, 5000);
@@ -914,9 +914,10 @@ async function stopTracking() {
         log('Suivi arrêté', 'success');
         elements.btnStartTracking.disabled = false;
         elements.btnStopTracking.disabled = true;
-        elements.trackingInfo.classList.add('hidden');
         state.searchedObject = null;
         state.searchedCoords = null;
+        state.selected = null;
+        renderTrackingCard();
         setMeridianFromApi(null);
 
         // Fermer la modal GOTO si ouverte
@@ -2256,6 +2257,37 @@ function updateGotoModal(motor, encoder) {
     }
 }
 
+// Cartouche Suivi sous la boussole (6.38.1, demande de JP) : toujours présent,
+// pour que la colonne gauche garde sa disposition. Sans argument : au repos,
+// gris, avec l'objet choisi s'il y en a un. Pendant un suivi : vert, AD/Déc
+// JNow du service (`tracking_info.ra_jnow`), à défaut celles de l'objet choisi.
+function renderTrackingCard(tracking = null) {
+    const card = elements.trackingInfo;
+    if (!card) return;
+    const active = !!tracking;
+    const sel = state.selected;
+    card.classList.toggle('tracking-active-glow', active);
+    card.classList.toggle('tracking-idle', !active);
+    elements.trackingState.textContent = active ? 'Suivi en cours' : 'Pas de suivi en cours';
+
+    let ra = sel?.ra ?? null;
+    let dec = sel?.dec ?? null;
+    if (active) {
+        const info = tracking.info || {};
+        const mine = sel && sel.name === tracking.object;
+        ra = info.ra_jnow ?? (mine ? ra : null);
+        dec = info.dec_jnow ?? (mine ? dec : null);
+        elements.trackingObject.textContent = tracking.initializing
+            ? `${tracking.object} (GOTO...)` : tracking.object;
+    } else {
+        elements.trackingObject.textContent = sel?.name || 'Aucun objet choisi';
+        elements.trackingAz.textContent = '--°';
+        elements.trackingAlt.textContent = '--°';
+    }
+    elements.trackingRa.textContent = formatHMS(ra, 1);
+    elements.trackingDec.textContent = formatDMS(dec);
+}
+
 // v6.24 : côté du pied ASIAIR et attente du retournement de la monture
 // (option asiair.dome_flip_on_pierside). Rien d'affiché si l'option est inactive
 // ou l'ASIAIR muet. Journal aux transitions de l'attente.
@@ -2276,9 +2308,10 @@ function updatePierDisplay(info) {
         el.textContent = `Monture retournée en avance — coupole tenue à ${early.target.toFixed(1)}° jusqu'au méridien`;
     } else if (info.asiair_pier) {
         el.textContent = `Monture : côté ${info.asiair_pier === 'east' ? 'Est' : 'Ouest'}`;
+    } else {
+        el.textContent = '';  // ligne réservée, vide (6.38.1)
     }
     el.classList.toggle('waiting', !!wait);
-    el.classList.toggle('hidden', !wait && !early && !info.asiair_pier);
 
     if (wait && !flipWaitShown) {
         log('Coupole en attente du retournement de la monture (ASIAIR)', 'warning');
@@ -2344,19 +2377,13 @@ function updateTrackingDisplay(motor) {
         }
 
         Alpine.store('dashboard').trackingVisible = true;
-        elements.trackingInfo.classList.remove('hidden');
         elements.btnStartTracking.disabled = true;
         elements.btnStopTracking.disabled = false;
 
         // Afficher le nom de l'objet (simplifié - la modal gère les détails du GOTO)
-        if (isInitializing) {
-            elements.trackingObject.textContent = `${motor.tracking_object} (GOTO...)`;
-        } else {
-            elements.trackingObject.textContent = motor.tracking_object;
-        }
-
         const info = motor.tracking_info || {};
         state.trackingInfo = info;  // Stocker pour drawCompass
+        renderTrackingCard({ object: motor.tracking_object, initializing: isInitializing, info });
 
         // Mettre à jour le cartouche CIBLE avec position_cible pendant le tracking
         if (info.position_cible !== undefined && info.position_cible !== null) {
@@ -2423,7 +2450,7 @@ function updateTrackingDisplay(motor) {
         }
     } else {
         Alpine.store('dashboard').trackingVisible = false;
-        elements.trackingInfo.classList.add('hidden');
+        renderTrackingCard();
         updatePierDisplay({});
         elements.btnStartTracking.disabled = !state.searchedObject;
         elements.btnStopTracking.disabled = true;
@@ -2489,8 +2516,9 @@ function renderMeridianCartouche(meridianSeconds, timeStr) {
     cart.classList.remove('meridian-safe', 'meridian-warning', 'meridian-danger',
                           'meridian-critical', 'meridian-passed', 'hidden');
 
+    // Sans objet : cartouche présent mais vide (6.38.1), la colonne ne bouge plus.
     if (meridianSeconds === null || meridianSeconds === undefined) {
-        cart.classList.add('hidden');
+        val.textContent = '--';
         return;
     }
 

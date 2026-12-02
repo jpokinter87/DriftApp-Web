@@ -144,7 +144,7 @@
         <h2 class="section-title section-title-fire mb-1">Position Coupole</h2>
         <div id="compass-countdown" class="text-center text-sm font-mono font-bold h-5" style="color: var(--sky-countdown);"></div>
 
-        <div class="flex justify-center mb-4">
+        <div class="compass-wrap flex justify-center mb-4">
             <canvas id="compass" width="320" height="320"
                     class="bg-obs-dark rounded-full border-2 border-obs-border"
                     aria-label="Boussole de position coupole"></canvas>
@@ -189,7 +189,7 @@
                 <span id="dome-target" class="telescope-value font-bold text-accent-green">--&deg;</span>
             </div>
             <!-- MÉRIDIEN -->
-            <div id="meridian-cartouche" class="meridian-item col-span-2 flex justify-between items-center p-2 bg-obs-input rounded-button border-3 border-obs-border hidden">
+            <div id="meridian-cartouche" class="meridian-item col-span-2 flex justify-between items-center p-2 bg-obs-input rounded-button border-3 border-obs-border">
                 <label class="font-bold text-obs-text-secondary">M&Eacute;RIDIEN:</label>
                 <span id="meridian-value" class="font-bold text-obs-text-secondary">--</span>
             </div>
@@ -210,18 +210,29 @@
              pousse Contrôle Manuel / Cimier vers le bas. IDs conservés
              (tracking-info / tracking-object / tracking-az / tracking-alt)
              → aucun changement JS (updateTrackingDisplay pilote toujours ces ID). -->
-        <div id="tracking-info" class="tracking-under-compass tracking-active-glow hidden">
-            <div class="tracking-under-sep">Suivi actif</div>
+        <!-- 6.38.1 (demande de JP) : cartouche toujours présent, la colonne ne
+             change plus de hauteur. Gris « Pas de suivi en cours » avec l'objet
+             choisi (recherche, coordonnées ou ASIAIR), vert « Suivi en cours ».
+             AD/Déc en JNow, comme l'ASIAIR. -->
+        <div id="tracking-info" class="tracking-under-compass tracking-idle" role="status" aria-live="polite">
+            <div id="tracking-state" class="tracking-under-sep">Pas de suivi en cours</div>
             <div class="tracking-under-body">
-                <span id="tracking-object" class="tracking-under-object">--</span>
+                <span id="tracking-object" class="tracking-under-object">Aucun objet choisi</span>
                 <span class="tracking-under-meta">
                     <span class="lbl">Az</span> <span id="tracking-az">--&deg;</span>
                     <span class="sep">&middot;</span>
                     <span class="lbl">Alt</span> <span id="tracking-alt">--&deg;</span>
                 </span>
             </div>
-            <!-- v6.24 : côté du pied ASIAIR / attente du retournement (option asiair.dome_flip_on_pierside) -->
-            <div id="tracking-pier" class="tracking-under-pier hidden">--</div>
+            <div class="tracking-under-coords">
+                <span class="lbl">AD</span> <span id="tracking-ra">--</span>
+                <span class="sep">&middot;</span>
+                <span class="lbl">Déc</span> <span id="tracking-dec">--</span>
+                <span class="lbl">JNow</span>
+            </div>
+            <!-- v6.24 : côté du pied ASIAIR / attente du retournement (option asiair.dome_flip_on_pierside).
+                 Ligne réservée même vide (6.38.1). -->
+            <div id="tracking-pier" class="tracking-under-pier"></div>
             <!-- v6.30 : site (ou heure) de l'ASIAIR faux, retournement décalé -->
             <div id="tracking-site-alert" class="tracking-site-alert hidden" role="alert"></div>
         </div>
@@ -246,9 +257,6 @@
                         @click="$store.dashboard.coordsModalVisible = true">Coordonn&eacute;es</button>
                 <!-- 20/10/2026 — AD/Déc pointée par la monture, lue sur l'ASIAIR. -->
                 <button id="btn-asiair" class="btn btn-secondary">ASIAIR</button>
-            </div>
-            <div id="object-info" class="hidden text-xs text-obs-text-secondary font-mono mb-2 px-1">
-                <span id="object-coords">--</span>
             </div>
             <!-- Calibration invalide : le suivi n'est pas bloqué (JP, 21/11/2026). -->
             <div class="button-group">

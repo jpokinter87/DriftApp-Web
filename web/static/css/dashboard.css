@@ -1171,8 +1171,38 @@ a.btn-update-check {
 .tracking-under-meta .lbl { color: var(--color-obs-text-muted); }
 .tracking-under-meta .sep { color: var(--color-obs-text-muted); margin: 0 0.25rem; }
 
-/* v6.24 : côté du pied ASIAIR, ambre pendant l'attente du retournement */
+/* 6.38.1 : cartouche toujours présent. Au repos, gris, sans animation. */
+.tracking-idle {
+    border: 2px solid var(--color-obs-border);
+    background: transparent;
+}
+.tracking-idle .tracking-under-sep,
+.tracking-idle .tracking-under-object {
+    color: var(--color-obs-text-muted);
+}
+/* Hauteur fixe : un nom long (« ASIAIR RA… DEC… ») est coupé par « … »
+   au lieu de renvoyer Az/Alt à la ligne. */
+.tracking-under-compass .tracking-under-body { flex-wrap: nowrap; }
+.tracking-under-object {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.tracking-under-coords {
+    margin-top: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--color-obs-text);
+    white-space: nowrap;
+}
+.tracking-under-coords .lbl { color: var(--color-obs-text-muted); }
+.tracking-under-coords .sep { color: var(--color-obs-text-muted); margin: 0 0.25rem; }
+.tracking-under-coords .lbl:last-child { margin-left: 0.35rem; font-size: 0.6875rem; }
+
+/* v6.24 : côté du pied ASIAIR, ambre pendant l'attente du retournement.
+   Ligne réservée même vide (6.38.1) : la colonne ne bouge plus. */
 .tracking-under-pier {
+    min-height: 1.1rem;
     margin-top: 0.3rem;
     font-family: var(--font-mono);
     font-size: 0.72rem;
@@ -1215,6 +1245,10 @@ a.btn-update-check {
     .section-divider { margin: 0.45rem 0 !important; }
     .log-container { max-height: 8rem; }
     .tracking-under-compass { margin-top: 0.4rem; padding: 0.4rem 0.55rem; }
+    /* 6.38.1 : cartouche Suivi permanent → colonne gauche resserrée pour 720p. */
+    .compass-wrap { margin-bottom: 0.5rem !important; }
+    .tracking-under-sep { margin-bottom: 0.2rem; }
+    .tracking-under-coords, .tracking-under-pier { margin-top: 0.15rem; }
 }
 
 /* =========================================================================

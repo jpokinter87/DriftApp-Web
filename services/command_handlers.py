@@ -493,7 +493,19 @@ class TrackingHandler:
         self.active = False
         self._consecutive_errors = 0
         self._calc: Optional[AstronomicalCalculations] = None
+        # AD/Déc JNow du cartouche Suivi (6.38.1) : ((ra, dec) J2000, (ra, dec) JNow).
+        self._jnow_cache: Optional[tuple] = None
         self.pier_watcher: Optional[AsiairPierWatcher] = None
+
+    def _jnow(self, ra_deg: float, dec_deg: float, now: datetime) -> tuple:
+        """AD/Déc JNow affichées dans le cartouche Suivi, comme l'ASIAIR.
+        Calculées une fois par objet : la précession d'une nuit est invisible
+        à l'affichage, et la conversion astropy est trop lente pour la boucle."""
+        cle = (ra_deg, dec_deg)
+        if self._jnow_cache is None or self._jnow_cache[0] != cle:
+            ra, dec = self._calc.convertir_j2000_vers_jnow_equinoxe(ra_deg, dec_deg, now)
+            self._jnow_cache = (cle, (round(float(ra), 5), round(float(dec), 5)))
+        return self._jnow_cache[1]
 
     def _demarrer_pier_watcher(self) -> float:
         """Lance la surveillance du côté du pied si `asiair.dome_flip_on_pierside`
@@ -715,6 +727,9 @@ class TrackingHandler:
                         ra_deg, now, declinaison=dec_deg
                     )
                     tracking_info["meridian_time"] = passage.strftime("%Hh%M")
+                    tracking_info["ra_jnow"], tracking_info["dec_jnow"] = self._jnow(
+                        ra_deg, dec_deg, now
+                    )
 
                 current_status["tracking_info"] = tracking_info
 

@@ -643,6 +643,32 @@ class TestTrackingHandler:
         assert isinstance(tracking_info["meridian_seconds"], int)
         assert "h" in tracking_info["meridian_time"]
 
+    def test_update_includes_jnow_coords_computed_once(self, handler):
+        """6.38.1 : tracking_info porte l'AD/Déc JNow du cartouche Suivi,
+        calculée une seule fois par objet (pas à chaque tour de boucle)."""
+        handler.active = True
+        handler.session = MagicMock()
+        handler.session.check_and_correct.return_value = (False, "")
+        handler.session.ra_deg = 83.63
+        handler.session.dec_deg = 7.41
+        handler.session.get_status.return_value = {"running": True}
+        handler.session.get_session_data.return_value = {}
+        handler._calc = MagicMock()
+        handler._calc.calculer_angle_horaire.return_value = 0.0
+        handler._calc.calculer_heure_passage_meridien.return_value = MagicMock(
+            strftime=lambda fmt: "22h10"
+        )
+        handler._calc.convertir_j2000_vers_jnow_equinoxe.return_value = (83.95, 7.42)
+
+        for _ in range(3):
+            current_status = {"status": "tracking"}
+            handler.update(current_status)
+
+        tracking_info = current_status["tracking_info"]
+        assert tracking_info["ra_jnow"] == 83.95
+        assert tracking_info["dec_jnow"] == 7.42
+        assert handler._calc.convertir_j2000_vers_jnow_equinoxe.call_count == 1
+
     def test_update_without_ra_deg_no_meridian(self, handler):
         """update() sans ra_deg n'inclut pas de données méridien."""
         handler.active = True
