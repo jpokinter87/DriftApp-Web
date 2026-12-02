@@ -225,27 +225,6 @@
             <!-- v6.30 : site (ou heure) de l'ASIAIR faux, retournement décalé -->
             <div id="tracking-site-alert" class="tracking-site-alert hidden" role="alert"></div>
         </div>
-        <!-- ══ Caméras Tapo (v6.34) : une vue à la fois, bascule Ciel/Cimier,
-             plein écran par calque (même bouton pour revenir). Piloté par cameras.js,
-             masqué tant que /api/cameras/ ne dit pas enabled. -->
-        <div id="cameras" class="cameras-panel hidden">
-            <div class="cameras-bar">
-                <div class="cameras-switch" role="group" aria-label="Caméra affichée">
-                    <button type="button" class="cameras-tab" data-cam="ciel" aria-pressed="true">Ciel</button>
-                    <button type="button" class="cameras-tab" data-cam="cimier" aria-pressed="false">Cimier</button>
-                    <button type="button" class="cameras-tab" data-cam="acces" aria-pressed="false">Accès</button>
-                </div>
-                <button type="button" id="cameras-fullscreen" class="cameras-fs" aria-pressed="false"
-                        aria-label="Plein écran">
-                    <svg class="icon-expand" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-                    <svg class="icon-collapse" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
-                </button>
-            </div>
-            <div class="cameras-view">
-                <img id="cameras-img" alt="Image de la caméra">
-                <div id="cameras-status" class="cameras-status">Connexion…</div>
-            </div>
-        </div>
         <!-- Spans compat (bookkeeping JS interne) — conservés, déplacés ici. -->
         <span id="tracking-corrections" class="hidden">0</span>
         <span id="tracking-remaining" class="hidden">--s</span>
@@ -394,6 +373,10 @@
             </div>
         </div>
 
+        <!-- Bas de colonne (6.38.0, croquis de Serge) : Cimier et Supervision
+             empilés, caméras à leur droite sur toute leur hauteur. -->
+        <div class="dashboard-lower">
+        <div class="dashboard-lower-main">
         <!-- Cimier — pilotage V3 tout-Shelly -->
         <div x-data="{ timelineOpen: false }" class="panel panel-astro">
             <!-- Badge état dédié dans le titre (v6.11.1) : OUVERT vert / FERMÉ ambre /
@@ -555,35 +538,73 @@
                       x-text="window.readinessLabel ? window.readinessLabel() : ''"
                       role="status" aria-live="polite" aria-label="État des capteurs"></span>
             </div>
-            <div class="supervision-pills text-xs font-mono"
+            <div class="supervision-groups text-xs font-mono"
                  role="status" aria-label="Tensions, températures et capteur de pluie">
-                <span id="voltage-battery" class="level-pill"
-                      x-show="$store.dashboard.cimier?.voltages?.battery"
-                      :class="window.voltageClass ? window.voltageClass('battery') : ''"
-                      x-text="window.voltageLabel ? window.voltageLabel('battery', 'Batt.') : ''"></span>
-                <span id="voltage-charger" class="level-pill"
-                      x-show="$store.dashboard.cimier?.voltages?.charger"
-                      :class="window.voltageClass ? window.voltageClass('charger') : ''"
-                      x-text="window.voltageLabel ? window.voltageLabel('charger', 'Charg.') : ''"></span>
-                <span id="outdoor-temperature" class="level-pill"
-                      x-show="window.temperatureLabel && window.temperatureLabel()"
-                      :class="window.temperatureClass ? window.temperatureClass() : ''"
-                      x-text="window.temperatureLabel ? window.temperatureLabel() : ''"></span>
-                <span id="indoor-temperature" class="level-pill"
-                      x-show="$store.dashboard.cimier?.temperature?.indoor"
-                      :class="window.indoorTemperatureClass ? window.indoorTemperatureClass() : ''"
-                      x-text="window.indoorTemperatureLabel ? window.indoorTemperatureLabel() : ''"></span>
-                <span id="cimier-rain-state"
-                      :class="window.rainStateClass ? window.rainStateClass() : ''"
-                      x-text="window.rainStateLabel ? window.rainStateLabel() : ''"
-                      x-show="$store.dashboard.cimier?.rain" x-cloak
-                      aria-live="polite" aria-label="État du capteur de pluie"></span>
-                <span id="cimier-heater-state"
-                      :class="window.heaterStateClass ? window.heaterStateClass() : ''"
-                      x-text="window.heaterStateLabel ? window.heaterStateLabel() : ''"
-                      x-show="$store.dashboard.cimier?.rain?.heater" x-cloak
-                      aria-live="polite" aria-label="Alimentation du capteur de pluie"></span>
+                <div class="supervision-group"
+                     x-show="$store.dashboard.cimier?.voltages?.battery || $store.dashboard.cimier?.voltages?.charger">
+                    <svg class="supervision-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v11H3zM6 8V5.5h3V8M15 8V5.5h3V8M6 13.5h3M7.5 12v3M15 13.5h3"/></svg>
+                    <div class="supervision-stack">
+                        <span id="voltage-battery" class="level-pill"
+                              x-show="$store.dashboard.cimier?.voltages?.battery"
+                              :class="window.voltageClass ? window.voltageClass('battery') : ''"
+                              x-text="window.voltageLabel ? window.voltageLabel('battery', 'Batt.') : ''"></span>
+                        <span id="voltage-charger" class="level-pill"
+                              x-show="$store.dashboard.cimier?.voltages?.charger"
+                              :class="window.voltageClass ? window.voltageClass('charger') : ''"
+                              x-text="window.voltageLabel ? window.voltageLabel('charger', 'Charg.') : ''"></span>
+                    </div>
+                </div>
+                <div class="supervision-group" x-show="$store.dashboard.cimier?.temperature">
+                    <svg class="supervision-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0zM12 9v8"/></svg>
+                    <div class="supervision-stack">
+                        <span id="outdoor-temperature" class="level-pill"
+                              x-show="window.temperatureLabel && window.temperatureLabel()"
+                              :class="window.temperatureClass ? window.temperatureClass() : ''"
+                              x-text="window.temperatureLabel ? window.temperatureLabel() : ''"></span>
+                        <span id="indoor-temperature" class="level-pill"
+                              x-show="$store.dashboard.cimier?.temperature?.indoor"
+                              :class="window.indoorTemperatureClass ? window.indoorTemperatureClass() : ''"
+                              x-text="window.indoorTemperatureLabel ? window.indoorTemperatureLabel() : ''"></span>
+                    </div>
+                </div>
+                <div class="supervision-group" x-show="$store.dashboard.cimier?.rain" x-cloak>
+                    <svg class="supervision-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.8 6 11a6 6 0 0 1-12 0c0-4.2 6-11 6-11z"/></svg>
+                    <div class="supervision-stack">
+                        <span id="cimier-rain-state"
+                              :class="window.rainStateClass ? window.rainStateClass() : ''"
+                              x-text="window.rainStateLabel ? window.rainStateLabel() : ''"
+                              aria-live="polite" aria-label="État du capteur de pluie"></span>
+                        <span id="cimier-heater-state"
+                              :class="window.heaterStateClass ? window.heaterStateClass() : ''"
+                              x-text="window.heaterStateLabel ? window.heaterStateLabel() : ''"
+                              x-show="$store.dashboard.cimier?.rain?.heater" x-cloak
+                              aria-live="polite" aria-label="Alimentation du capteur de pluie"></span>
+                    </div>
+                </div>
             </div>
+        </div>
+        </div>
+        <!-- ══ Caméras Tapo (v6.34) : une vue à la fois, bascule Ciel/Cimier,
+             plein écran par calque (même bouton pour revenir). Piloté par cameras.js,
+             masqué tant que /api/cameras/ ne dit pas enabled. -->
+        <div id="cameras" class="panel panel-astro cameras-panel hidden">
+            <div class="cameras-bar">
+                <div class="cameras-switch" role="group" aria-label="Caméra affichée">
+                    <button type="button" class="cameras-tab" data-cam="ciel" aria-pressed="true">Ciel</button>
+                    <button type="button" class="cameras-tab" data-cam="cimier" aria-pressed="false">Cimier</button>
+                    <button type="button" class="cameras-tab" data-cam="acces" aria-pressed="false">Accès</button>
+                </div>
+                <button type="button" id="cameras-fullscreen" class="cameras-fs" aria-pressed="false"
+                        aria-label="Plein écran">
+                    <svg class="icon-expand" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+                    <svg class="icon-collapse" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+                </button>
+            </div>
+            <div class="cameras-view">
+                <img id="cameras-img" alt="Image de la caméra">
+                <div id="cameras-status" class="cameras-status">Connexion…</div>
+            </div>
+        </div>
         </div>
     </section>
 </div>

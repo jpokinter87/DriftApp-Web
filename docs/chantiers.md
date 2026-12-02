@@ -8,6 +8,12 @@ sort du registre : son histoire est dans `CHANGELOG.md`, les specs et plans
 
 Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement).
 
+### Dashboard réorganisé, croquis de Serge (6.38.0)
+- **Ouvert le** 02/12/2026. Caméras à droite de Cimier + Supervision ; Supervision en
+  trois blocs avec icône (batteries, températures, pluie).
+- **À valider** : sur l'écran 720p du kiosque, tout tient sans défiler ; la ligne
+  « Mode auto » du Cimier reste sur une ligne ; plein écran des caméras OK.
+
 ### Bouton « ⤓ Logs » et logs/ au mauvais propriétaire (6.37.0)
 - **Ouvert le** 02/12/2026. `logs/` du Pi effacé entre 8 h 50 et 11 h 14 (zip fait à la
   main), recréé en root par l'extinction de 11 h 14 → Django en boucle d'échec

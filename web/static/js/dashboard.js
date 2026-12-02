@@ -1682,9 +1682,9 @@ window.rainStateClass = rainStateClass;
 function heaterStateLabel() {
     const heater = Alpine.store('dashboard').cimier?.rain?.heater;
     if (!heater) return '';
-    if (heater.last_command_ok === false) return '⚠ Capteur de pluie : Shelly injoignable';
-    if (heater.on === true) return 'Capteur de pluie : ON';
-    if (heater.on === false) return 'Capteur de pluie : OFF';
+    if (heater.last_command_ok === false) return '⚠ Capteur injoignable';
+    if (heater.on === true) return 'Capteur ON';
+    if (heater.on === false) return 'Capteur OFF';
     return '';
 }
 window.heaterStateLabel = heaterStateLabel;

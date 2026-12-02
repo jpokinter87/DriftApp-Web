@@ -1206,6 +1206,7 @@ a.btn-update-check {
 @media (max-height: 760px) {
     .dashboard-grid { gap: 0.6rem !important; margin-bottom: 0.6rem !important; }
     .dashboard-right { gap: 0.6rem !important; }
+    .dashboard-lower, .dashboard-lower-main { gap: 0.6rem; }
     .panel { padding: 0.6rem 0.85rem; }
     .section-title { margin-bottom: 0.4rem !important; font-size: 0.78rem; }
     .btn { padding-top: 0.45rem !important; padding-bottom: 0.45rem !important; }
@@ -1285,20 +1286,59 @@ a.btn-update-check {
     border: 1px solid transparent;
     white-space: nowrap;
 }
-/* Panneau Supervision (6.37.1, Serge) : deux lignes, par paires superposées —
-   Batt. sur Charg., Ext. sur Int., pluie sur alimentation du capteur. Le
-   remplissage en colonnes suit l'ordre du HTML. */
-.supervision-pills {
-    display: grid;
-    grid-auto-flow: column;
-    grid-template-rows: auto auto;
-    justify-content: start;
-    justify-items: stretch;
-    align-items: center;
-    gap: 0.4rem 0.5rem;
+/* Panneau Supervision (6.38.0, croquis de Serge) : trois blocs côte à côte,
+   batteries / températures / pluie, chacun avec son icône et ses deux
+   pastilles superposées, de même largeur. */
+.supervision-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
 }
-.supervision-pills > span {
+.supervision-group {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--color-obs-border);
+    border-radius: var(--radius-button, 0.5rem);
+}
+.supervision-icon {
+    width: 1.35rem;
+    height: 1.35rem;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    color: var(--color-obs-text-secondary);
+}
+.supervision-stack {
+    display: grid;
+    gap: 0.35rem;
+}
+.supervision-stack > span {
     text-align: center;
+}
+
+/* Bas de la colonne droite (6.38.0) : Cimier et Supervision empilés, caméras
+   à droite sur toute leur hauteur. Caméras absentes (hidden) : la colonne
+   disparaît et Cimier reprend toute la largeur. */
+.dashboard-lower {
+    display: grid;
+    gap: 1rem;
+}
+.dashboard-lower-main {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+}
+@media (min-width: 1024px) {
+    .dashboard-lower { grid-template-columns: minmax(0, 1fr) auto; }
+    /* 17rem : la ligne « Mode auto » du Cimier tient encore sur une ligne. */
+    .dashboard-lower > .cameras-panel:not(.cameras-panel--full) { width: 17rem; }
+    .dashboard-lower > .cameras-panel:not(.cameras-panel--full) .cameras-tab { padding: 0 0.55rem; }
 }
 
 /* Pastille « prêt » : même style que le badge d'état du cimier (.cimier-state-badge,
@@ -1405,13 +1445,10 @@ a.btn-update-check {
 }
 
 /* =========================================================================
-   Caméras Tapo sous la boussole (v6.34) — cameras.js
+   Caméras Tapo (v6.34, à droite de Cimier depuis 6.38.0) — cameras.js
    Vignette 16/9, bascule Ciel/Cimier, plein écran par calque fixe (le kiosque
    est déjà en plein écran). Cibles tactiles ≥ 40 px, rien au survol.
    ========================================================================= */
-.cameras-panel {
-    margin-top: 0.75rem;
-}
 .cameras-bar {
     display: flex;
     align-items: center;
