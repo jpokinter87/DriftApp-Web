@@ -1371,8 +1371,24 @@ a.btn-update-check {
 @media (min-width: 1024px) {
     .dashboard-lower { grid-template-columns: minmax(0, 1fr) auto; }
     /* 17rem : la ligne « Mode auto » du Cimier tient encore sur une ligne. */
-    .dashboard-lower > .cameras-panel:not(.cameras-panel--full) { width: 17rem; }
-    .dashboard-lower > .cameras-panel:not(.cameras-panel--full) .cameras-tab { padding: 0 0.55rem; }
+    .dashboard-lower > .cameras-panel { width: 17rem; }
+    /* Deux vues (6.38.2) : elles se partagent la hauteur de Cimier + Supervision,
+       images en « contain » (bandes noires plutôt que recadrage). */
+    .dashboard-lower .cameras-viewer:not(.cameras-viewer--full) { flex: 1 1 0; }
+    /* Base = hauteur de la barre Cimier/Accès : le reste se partage à parts
+       égales, les deux images ont la même hauteur. */
+    .dashboard-lower .cameras-viewer:not(.cameras-viewer--full):not(.cameras-viewer--overlay) {
+        flex-basis: calc(2.5rem + 0.4rem);
+    }
+    .dashboard-lower .cameras-viewer:not(.cameras-viewer--full) .cameras-view {
+        flex: 1 1 0;
+        min-height: 0;
+        aspect-ratio: auto;
+    }
+    .dashboard-lower .cameras-viewer:not(.cameras-viewer--full) .cameras-view img {
+        position: absolute;
+        inset: 0;
+    }
 }
 
 /* Pastille « prêt » : même style que le badge d'état du cimier (.cimier-state-badge,
@@ -1483,6 +1499,44 @@ a.btn-update-check {
    Vignette 16/9, bascule Ciel/Cimier, plein écran par calque fixe (le kiosque
    est déjà en plein écran). Cibles tactiles ≥ 40 px, rien au survol.
    ========================================================================= */
+.cameras-panel:not(.hidden) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.cameras-viewer:not(.hidden) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+/* Vue du ciel (6.38.2) : pas de barre, libellé et plein écran posés sur l'image. */
+.cameras-viewer--overlay { position: relative; }
+.cameras-viewer--overlay .cameras-bar {
+    position: absolute;
+    top: 0.3rem;
+    left: 0.3rem;
+    right: 0.3rem;
+    z-index: 1;
+    margin: 0;
+    pointer-events: none;
+}
+.cameras-viewer--overlay .cameras-bar > * { pointer-events: auto; }
+.cameras-viewer--overlay .cameras-fs {
+    color: #e8e2d6;
+    background: rgba(0, 0, 0, 0.5);
+    border-color: rgba(232, 226, 214, 0.35);
+}
+.cameras-label {
+    padding: 0.1rem 0.45rem;
+    border-radius: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #e8e2d6;
+    background: rgba(0, 0, 0, 0.55);
+}
 .cameras-bar {
     display: flex;
     align-items: center;
@@ -1533,8 +1587,8 @@ a.btn-update-check {
     stroke-linejoin: round;
 }
 .cameras-fs .icon-collapse,
-.cameras-panel--full .cameras-fs .icon-expand { display: none; }
-.cameras-panel--full .cameras-fs .icon-collapse { display: block; }
+.cameras-viewer--full .cameras-fs .icon-expand { display: none; }
+.cameras-viewer--full .cameras-fs .icon-collapse { display: block; }
 
 .cameras-view {
     position: relative;
@@ -1569,8 +1623,8 @@ a.btn-update-check {
     background: rgba(200, 60, 40, 0.85);
 }
 
-/* Plein écran : calque sur toute la fenêtre, image la plus grande possible. */
-.cameras-panel--full {
+/* Plein écran d'une vue : calque sur toute la fenêtre, image la plus grande possible. */
+.cameras-viewer--full {
     position: fixed;
     inset: 0;
     z-index: 900;             /* sous les modales (1000+) : une confirmation reste visible */
@@ -1580,7 +1634,7 @@ a.btn-update-check {
     flex-direction: column;
     background: #000;
 }
-.cameras-panel--full .cameras-view {
+.cameras-viewer--full .cameras-view {
     flex: 1;
     aspect-ratio: auto;
     border: none;

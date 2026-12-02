@@ -100,3 +100,10 @@ chaîne (API, cache, UI, plein écran) s'essaie sur la stack dev.
 - Le temps de capture sur le Pi (cible < 2 s en `stream2`) et la charge CPU pendant le
   suivi.
 - La lisibilité du ciel la nuit, en vignette et en plein écran.
+
+## Évolution 6.38.2 (02/12/2026, idée de JP)
+
+Deux vues en permanence à droite de Cimier + Supervision : le ciel en haut (libellé et plein
+écran posés sur l'image, sans barre), Cimier ou Accès en bas. Chaque vue a sa boucle
+d'images et son plein écran ; deux captures par cycle au lieu d'une. Le choix Cimier/Accès
+reste dans `localStorage` (`driftapp.camera`).

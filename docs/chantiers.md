@@ -366,8 +366,10 @@ Section `cameras` de la page Configuration, `enabled=false` par défaut.
   (appli Tapo) ; demandé à Serge les dimensions de `snapshot.jpg?hd=1`.
 - **6.34.3** : 3e caméra « Accès » (entrée, `cameras.acces_host` .58), même compte caméra
   Tapo à activer avec les mêmes identifiants.
+- **6.38.2** : deux vues en permanence (ciel en haut, Cimier/Accès en bas) → deux
+  captures par cycle au lieu d'une.
 - **Reste à valider** : temps de capture sur le Pi (< 2 s en
-  vignette), charge CPU pendant un suivi, lisibilité du ciel la nuit. Ensuite, décider si
+  vignette), charge CPU pendant un suivi avec les deux vues, lisibilité du ciel la nuit. Ensuite, décider si
   on passe à la vidéo fluide (go2rtc), puis clore.
 
 ## En attente d'un événement
