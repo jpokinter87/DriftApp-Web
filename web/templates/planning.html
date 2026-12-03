@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Planification{% endblock %}
+
+{% block extra_css %}
+<style>
+.selector-tab {
+    padding: 0.4rem 0.9rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    font-family: var(--font-mono);
+    border: 1px solid var(--color-obs-border);
+    background: transparent;
+    color: var(--color-obs-text-secondary);
+    cursor: pointer;
+    min-width: 2.75rem;
+}
+.selector-tab:first-child { border-radius: var(--radius-badge) 0 0 var(--radius-badge); }
+.selector-tab:last-child { border-radius: 0 var(--radius-badge) var(--radius-badge) 0; }
+.selector-tab.active {
+    background: rgba(212, 160, 85, 0.15);
+    color: var(--color-accent-amber);
+    border-color: var(--color-accent-amber);
+}
+.chart-wrapper {
+    background: var(--color-obs-dark);
+    border: 1px solid var(--color-obs-border);
+    border-radius: var(--radius-button);
+    padding: 0.5rem;
+    height: 260px;
+    position: relative;
+}
+.plan-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.plan-table th {
+    text-align: left; font-weight: 600; color: var(--color-obs-text-secondary);
+    border-bottom: 1px solid var(--color-obs-border); padding: 0.35rem 0.5rem;
+}
+.plan-table td {
+    padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--color-obs-border);
+    vertical-align: top; color: var(--color-obs-text);
+}
+.plan-table tr.objet td:first-child { border-left: 3px solid var(--color-accent-amber); }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="panel panel-astro mb-3">
+    <div class="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+            <h2 class="section-title section-title-fire">Planification AstroPlan</h2>
+            <div class="font-mono text-sm text-obs-text mt-1" id="plan-objet">--</div>
+            <div class="text-xs text-obs-text-muted mt-0.5" id="plan-contexte">--</div>
+        </div>
+        <div class="flex items-center gap-3 flex-wrap">
+            <div class="flex items-center gap-2">
+                <span class="text-xs text-obs-text-secondary uppercase tracking-wider">Cibles</span>
+                <div class="flex" id="plan-nb-cibles" role="group" aria-label="Nombre de cibles de la soirée">
+                    <button type="button" class="selector-tab" data-n="1">1</button>
+                    <button type="button" class="selector-tab" data-n="2">2</button>
+                    <button type="button" class="selector-tab" data-n="3">3</button>
+                    <button type="button" class="selector-tab" data-n="4">4</button>
+                </div>
+            </div>
+            <button type="button" class="btn btn-secondary whitespace-nowrap" id="plan-recalculer">↻ Recalculer</button>
+            <button type="button" class="btn btn-primary whitespace-nowrap" id="plan-enregistrer" disabled>
+                Enregistrer dans AstroPlan
+            </button>
+        </div>
+    </div>
+    <div class="text-xs font-mono mt-2 min-h-[1rem]" id="plan-etat" aria-live="polite"></div>
+</section>
+
+<section class="panel panel-astro mb-3" id="plan-nuit-panel" hidden>
+    <h2 class="section-title section-title-fire mb-2">La nuit</h2>
+    <div class="text-sm text-obs-text" id="plan-nuit"></div>
+    <div class="text-xs text-obs-text-muted mt-1" id="plan-lune"></div>
+</section>
+
+<section class="panel panel-astro mb-3" id="plan-creneaux-panel" hidden>
+    <h2 class="section-title section-title-fire mb-2">Soirée proposée</h2>
+    <div class="overflow-x-auto">
+        <table class="plan-table">
+            <thead>
+                <tr>
+                    <th>Cible</th><th>Créneau</th><th>Hauteur max</th><th>Culmination</th>
+                    <th>Cadrage</th><th>Filtres</th>
+                </tr>
+            </thead>
+            <tbody id="plan-creneaux"></tbody>
+        </table>
+    </div>
+    <ul class="text-xs text-accent-amber-light mt-2 space-y-1" id="plan-avertissements"></ul>
+</section>
+
+<section class="panel panel-astro mb-3" id="plan-courbe-panel" hidden>
+    <h2 class="section-title section-title-fire mb-2">Hauteur des cibles (créneaux en trait épais)</h2>
+    <div class="chart-wrapper">
+        <canvas id="plan-chart" aria-label="Hauteur des cibles pendant la nuit"></canvas>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/vendor/chart-4.4.1.umd.min.js"></script>
+<script src="/static/js/planning.js?v={{ APP_VERSION }}"></script>
+{% endblock %}

@@ -8,6 +8,16 @@ sort du registre : son histoire est dans `CHANGELOG.md`, les specs et plans
 
 Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement).
 
+### Onglet « Planification » relié à AstroPlan (6.41.0)
+- **Ouvert le** 03/12/2026. Soirée AstroPlan autour de l'objet choisi, bouton
+  « Enregistrer dans AstroPlan ». AstroPlan 0.26.0 (cibles libres par AD/Déc) poussé le
+  même jour. Spec/plan : `docs/superpowers/{specs,plans}/2026-12-03-planification-astroplan.md`.
+- **À décider** : où tourne AstroPlan pendant les nuits (Pi ou PC de l'observatoire),
+  puis renseigner `astroplan.url` sur le Pi (vide aujourd'hui = onglet masqué).
+- **À valider** : onglet visible une fois l'adresse saisie ; soirée affichée pour une
+  cible Messier et pour une cible ASIAIR faible ; soirée enregistrée visible dans
+  AstroPlan (Planifier → Sessions sauvegardées) ; tenue du Pi si AstroPlan y tourne.
+
 ### Nom de la cible importée de l'ASIAIR (6.40.0)
 - **Ouvert le** 03/12/2026. Objet le plus proche de la position de la monture : OpenNGC
   embarqué, puis cache des recherches, puis SIMBAD. Spec/plan :

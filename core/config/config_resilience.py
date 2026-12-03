@@ -492,6 +492,16 @@ HELP_REGISTRY: dict[str, str] = {
         "dans logs/asiair/ (un fichier par nuit, 14 nuits gardées). Appliqué par "
         "« Redémarrer les services »."
     ),
+    # --- astroplan ---
+    "astroplan.url": (
+        "Adresse d'AstroPlan (ex. http://127.0.0.1:8765) interrogée par l'onglet "
+        "« Planification ». Vide = onglet absent. AstroPlan sur une autre machine : le "
+        "lancer avec --host 0.0.0.0 --allowed-host <son adresse>."
+    ),
+    "astroplan.timeout_s": (
+        "Délai maximal (secondes) d'attente d'AstroPlan : le calcul d'une nuit prend "
+        "plusieurs secondes."
+    ),
     # --- cameras ---
     "cameras.enabled": (
         "Affiche le cadre Caméras sous la boussole du dashboard (Ciel / Cimier / Accès, plein écran)."

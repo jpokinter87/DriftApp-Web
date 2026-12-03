@@ -790,6 +790,7 @@ async function searchObject() {
         state.searchedObject = result.nom || name;
         state.selected = { name: state.searchedObject, ra: result.ra_jnow, dec: result.dec_jnow };
         renderTrackingCard();
+        rememberSelection(state.searchedObject, result.ra_deg, result.dec_deg);
         log(`Trouvé: ${state.searchedObject}`, 'success');
 
         // Afficher le cartouche méridien dès la recherche
@@ -857,10 +858,18 @@ function armCoords(name, raDeg, decDeg, result) {
     state.searchedCoords = { ra_deg: raDeg, dec_deg: decDeg };
     state.selected = { name, ra: result.ra_jnow, dec: result.dec_jnow };
     renderTrackingCard();
+    rememberSelection(name, raDeg, decDeg);
 
     setMeridianFromApi(result.meridian_seconds, result.meridian_time);
     flashButtonSuccess(elements.btnStartTracking, 5000);
     elements.btnStartTracking.focus();
+}
+
+// Objet choisi gardé côté serveur pour l'onglet « Planification » (6.41.0) :
+// AD/Déc J2000. Sans conséquence si l'onglet n'est pas utilisé.
+function rememberSelection(name, raDeg, decDeg) {
+    if (raDeg == null || decDeg == null) return;
+    apiCall('/api/planning/selection/', 'POST', { nom: name, ra_deg: raDeg, dec_deg: decDeg });
 }
 
 // Effet de clignotement vert sur un bouton

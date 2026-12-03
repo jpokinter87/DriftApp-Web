@@ -126,7 +126,8 @@ services/
 web/
 ├── driftapp_web/         # Config Django (settings.py, urls.py)
 ├── hardware/             # API: /api/hardware/{goto,jog,stop,continuous,encoder,status}
-├── tracking/             # API: /api/tracking/{start,stop,status,objects,search}
+├── tracking/             # API: /api/tracking/{start,stop,status,objects,search,asiair}
+├── planning/             # API: /api/planning/{selection,plan,save} + page /planification/ (AstroPlan)
 ├── health/               # API: /api/health/{diagnostic,system,update/check,update/apply}
 ├── session/              # API: /api/session/{current,history,save,delete}
 ├── common/               # MotorServiceClient (singleton IPC)
@@ -275,6 +276,7 @@ from core.config.config import (
 | **Dashboard** | `/` | Boussole interactive, controles, logs temps reel, modal GOTO |
 | **Systeme** | `/api/health/system/` | Etat IPC, config, composants (refresh 2s) |
 | **Session** | `/session/` | Graphiques altitude/azimut, stats, historique |
+| **Planification** | `/planification/` | Soirée AstroPlan autour de l'objet choisi (onglet visible si `astroplan.url`) |
 
 ---
 

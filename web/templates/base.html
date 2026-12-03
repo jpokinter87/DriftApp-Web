@@ -87,6 +87,17 @@
                           {% endif %}">
                     Session
                 </a>
+                {% if ASTROPLAN_ENABLED %}
+                <a href="/planification/"
+                   class="nav-tab px-3 py-1.5 rounded-button text-sm font-medium transition-colors duration-200
+                          {% if active_tab == 'planning' %}
+                          bg-accent-amber/15 text-accent-amber
+                          {% else %}
+                          text-obs-text-secondary hover:text-obs-text hover:bg-obs-hover
+                          {% endif %}">
+                    Planification
+                </a>
+                {% endif %}
                 <a href="/configuration/"
                    class="nav-tab px-3 py-1.5 rounded-button text-sm font-medium transition-colors duration-200
                           {% if active_tab == 'config' %}

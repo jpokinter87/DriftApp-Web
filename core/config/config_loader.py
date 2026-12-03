@@ -494,6 +494,17 @@ class AsiairConfig:
 
 
 @dataclass
+class AstroPlanConfig:
+    """AstroPlan, interrogé par l'onglet « Planification » (6.41.0) : soirée possible
+    autour de l'objet sélectionné. ``url`` vide = onglet absent. Site et matériel =
+    ceux par défaut dans AstroPlan.
+    """
+
+    url: str = ""
+    timeout_s: float = 30.0
+
+
+@dataclass
 class CamerasConfig:
     """Caméras Tapo affichées sous la boussole (v6.34) : une image capturée en
     RTSP (port 554) toutes les ``refresh_s`` secondes, seulement quand le
@@ -581,6 +592,7 @@ class DriftAppConfig:
     cimier: CimierConfig = field(default_factory=CimierConfig)
     boot_calibration: BootCalibrationConfig = field(default_factory=BootCalibrationConfig)
     asiair: AsiairConfig = field(default_factory=AsiairConfig)
+    astroplan: AstroPlanConfig = field(default_factory=AstroPlanConfig)
     cameras: CamerasConfig = field(default_factory=CamerasConfig)
 
     def __str__(self) -> str:
@@ -675,6 +687,7 @@ class ConfigLoader:
             cimier=self._parse_cimier(),
             boot_calibration=self._parse_boot_calibration(),
             asiair=self._parse_asiair(),
+            astroplan=self._parse_astroplan(),
             cameras=self._parse_cameras(),
         )
 
@@ -781,6 +794,17 @@ class ConfigLoader:
             ),
             max_wait_minutes=float(c.get("max_wait_minutes", defaults.max_wait_minutes)),
             monitor_enabled=bool(c.get("monitor_enabled", defaults.monitor_enabled)),
+        )
+
+    def _parse_astroplan(self) -> AstroPlanConfig:
+        """Parse la section astroplan (section absente ou malformée = défauts)."""
+        c = self.cfg.get("astroplan", {})
+        if not isinstance(c, dict):
+            c = {}
+        defaults = AstroPlanConfig()
+        return AstroPlanConfig(
+            url=str(c.get("url", defaults.url)).strip().rstrip("/"),
+            timeout_s=float(c.get("timeout_s", defaults.timeout_s)),
         )
 
     def _parse_cameras(self) -> CamerasConfig:

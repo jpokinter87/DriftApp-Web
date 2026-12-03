@@ -35,20 +35,23 @@ FastAPI hors-ligne, port 8765, API sous `/api`.
   `timeout_s` (30 : le calcul d'une nuit prend plusieurs secondes). Site et matériel =
   ceux **par défaut** dans AstroPlan (`GET /api/sites`, `/api/rigs`, `is_default`).
 - **Objet sélectionné** : le dashboard le mémorise côté serveur à chaque sélection réussie
-  (recherche, saisie de coordonnées, ASIAIR) : nom, AD/Déc J2000, identifiant de catalogue
-  s'il y en a un. L'onglet le relit, même ouvert plus tard ou sur un autre écran.
+  (recherche, saisie de coordonnées, ASIAIR) : nom et AD/Déc J2000. L'onglet le relit,
+  même ouvert plus tard ou sur un autre écran.
 - **Proxy Django** `/api/planning/…` : le navigateur ne parle jamais à AstroPlan (pas de
   CORS, adresse d'AstroPlan connue du seul serveur).
   - `GET /api/planning/plan/?targets=N` : soirée de la nuit en cours (avant midi = nuit
-    de la veille) avec l'objet imposé. Objet connu d'AstroPlan (recherche par nom dans son
-    catalogue, `GET /api/catalog/search`) → `pinned_target_ids` ; sinon
-    `pinned_free_targets` avec l'AD/Déc.
+    de la veille) avec l'objet imposé, toujours envoyé en `pinned_free_targets` (nom +
+    AD/Déc) : AstroPlan reprend lui-même sa fiche quand il connaît le nom (« M  31 » →
+    M31, Galaxie d'Andromède), sinon il planifie la position. (Prévu au départ : une
+    recherche préalable dans son catalogue — inutile, fait côté AstroPlan.)
   - `POST /api/planning/save/` : enregistre la soirée affichée dans AstroPlan, nommée
     « DriftApp — <objet> — <JJ/MM> ». Une seule par nuit et par objet : l'ancienne est
     remplacée.
 - **Onglet « Planification »** (nav du haut, page `/planification/`) : objet, nuit,
   sélecteur 1–4 cibles, créneaux de la soirée (heures locales, cible, hauteur max,
-  culmination, filtres conseillés), courbe d'altitude des cibles avec l'horizon,
+  culmination, cadrage, filtres conseillés), courbe d'altitude des cibles (créneaux en
+  trait épais ; l'horizon réel n'est pas tracé, mais les créneaux d'AstroPlan en tiennent
+  compte),
   bouton « Enregistrer dans AstroPlan ». AstroPlan injoignable → message clair, le reste
   de DriftApp n'est pas touché. Écran tactile 720p : rien au survol.
 

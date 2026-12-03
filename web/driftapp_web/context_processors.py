@@ -56,3 +56,16 @@ def site_coords(request):
 
     lat, lon, *_ = get_site_config()
     return {"SITE_LAT": lat, "SITE_LON": lon}
+
+
+def astroplan_enabled(request):
+    """Onglet « Planification » affiché seulement si l'adresse d'AstroPlan est configurée."""
+    from django.conf import settings
+
+    from core.config.config_loader import load_config
+
+    try:
+        url = load_config(Path(settings.DRIFTAPP_CONFIG)).astroplan.url
+    except Exception:  # noqa: BLE001 — une config illisible ne doit pas casser les pages
+        url = ""
+    return {"ASTROPLAN_ENABLED": bool(url)}

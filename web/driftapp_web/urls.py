@@ -17,6 +17,7 @@ urlpatterns = [
     path("api/cimier/", include("cimier.urls")),
     path("api/configuration/", include("configuration.urls")),
     path("api/cameras/", include("cameras.urls")),
+    path("api/planning/", include("planning.urls")),
     # Interface web principale
     path(
         "",
@@ -29,6 +30,13 @@ urlpatterns = [
         "session/",
         TemplateView.as_view(template_name="session.html", extra_context={"active_tab": "session"}),
         name="session",
+    ),
+    path(
+        "planification/",
+        TemplateView.as_view(
+            template_name="planning.html", extra_context={"active_tab": "planning"}
+        ),
+        name="planning",
     ),
     path(
         "configuration/",
