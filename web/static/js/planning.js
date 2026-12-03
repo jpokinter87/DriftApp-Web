@@ -156,6 +156,89 @@ function couleurs() {
     return { line: v('line'), dot: v('dot'), text: v('text'), grid: v('grid') };
 }
 
+// Hauteur de l'horizon réel du site à un azimut (interpolation circulaire,
+// comme rawHorizonAt d'AstroPlan).
+function horizonA(site, az) {
+    const pts = [...(site.horizon_points || [])].sort((a, b) => a.azimuth_deg - b.azimuth_deg);
+    if (!pts.length) return 0;
+    const w = ((az % 360) + 360) % 360;
+    const ext = [
+        { azimuth_deg: pts[pts.length - 1].azimuth_deg - 360, altitude_deg: pts[pts.length - 1].altitude_deg },
+        ...pts,
+        { azimuth_deg: pts[0].azimuth_deg + 360, altitude_deg: pts[0].altitude_deg },
+    ];
+    for (let i = 0; i < ext.length - 1; i++) {
+        if (w >= ext[i].azimuth_deg && w <= ext[i + 1].azimuth_deg) {
+            const span = ext[i + 1].azimuth_deg - ext[i].azimuth_deg || 1;
+            return ext[i].altitude_deg
+                + ((w - ext[i].azimuth_deg) / span) * (ext[i + 1].altitude_deg - ext[i].altitude_deg);
+        }
+    }
+    return 0;
+}
+
+// Cible « suivie » à l'instant t : celle du créneau en cours, sinon le créneau le plus proche.
+function creneauA(plan, t) {
+    let meilleur = plan.slots[0];
+    let ecart = Infinity;
+    plan.slots.forEach((s) => {
+        const debut = new Date(s.start_utc).getTime();
+        const fin = new Date(s.end_utc).getTime();
+        const d = t < debut ? debut - t : t > fin ? t - fin : 0;
+        if (d < ecart) { ecart = d; meilleur = s; }
+    });
+    return meilleur;
+}
+
+// Silhouette de l'horizon dans la direction de la cible suivie, jamais sous la hauteur
+// minimale utile du site ; un segment par cible (pas de faux « mur » au changement).
+function horizonDatasets(r, plan, c) {
+    const site = r.site || {};
+    const plancher = site.min_useful_altitude_deg || 0;
+    const ref = r.curves_by_target[plan.slots[0].target.id];
+    if (!ref) return [];
+    const segments = [];
+    let courant = null;
+    ref.sample_times_utc.forEach((iso, k) => {
+        const t = new Date(iso).getTime();
+        const slot = creneauA(plan, t);
+        const courbe = r.curves_by_target[slot.target.id] || ref;
+        const az = courbe.sample_azimuths_deg[k];
+        if (az == null) return;
+        const point = { x: t, y: Math.max(horizonA(site, az), plancher) };
+        if (!courant || courant.id !== slot.target.id) {
+            const precedent = courant && courant.data[courant.data.length - 1];
+            courant = { id: slot.target.id, data: [] };
+            segments.push(courant);
+            // Raccord : le segment démarre à l'instant du précédent (pas d'encoche vide).
+            const azAvant = courbe.sample_azimuths_deg[k - 1];
+            if (precedent && azAvant != null) {
+                courant.data.push({ x: precedent.x, y: Math.max(horizonA(site, azAvant), plancher) });
+            }
+        }
+        courant.data.push(point);
+    });
+    const fond = avecAlpha(c.text, 0.16);
+    const trait = avecAlpha(c.text, 0.55);
+    return segments.map((seg, i) => ({
+        label: i === 0 ? 'Horizon' : 'Horizon (suite)',
+        data: seg.data, fill: 'origin', backgroundColor: fond, borderColor: trait,
+        borderWidth: 1, pointRadius: 0, order: 10,
+    }));
+}
+
+// Couleur CSS quelconque du thème → rgba avec l'opacité voulue.
+function avecAlpha(couleur, alpha) {
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.fillStyle = couleur || '#888';
+    const hex = ctx.fillStyle;
+    if (hex.startsWith('#')) {
+        const n = parseInt(hex.slice(1), 16);
+        return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+    }
+    return hex.replace(/rgba?\(([^)]+)\)/, (_m, v) => `rgba(${v.split(',').slice(0, 3).join(',')}, ${alpha})`);
+}
+
 function dessiner(r, plan) {
     const panel = $('plan-courbe-panel');
     if (!plan || !plan.slots.length) { panel.hidden = true; return; }
@@ -186,6 +269,7 @@ function dessiner(r, plan) {
             data: points.map((p) => ({ x: p.x, y: p.x >= debut && p.x <= fin ? p.y : null })),
         });
     });
+    datasets.push(...horizonDatasets(r, plan, c));
     const echelle = (titre) => ({
         ticks: { color: c.text }, grid: { color: c.grid },
         title: { display: true, text: titre, color: c.text },
@@ -197,7 +281,7 @@ function dessiner(r, plan) {
             legend: {
                 labels: {
                     color: c.text, usePointStyle: true, pointStyle: 'line',
-                    filter: (item) => !item.text.endsWith('(créneau)'),
+                    filter: (item) => !item.text.endsWith('(créneau)') && !item.text.endsWith('(suite)'),
                 },
             },
         },

@@ -50,8 +50,9 @@ FastAPI hors-ligne, port 8765, API sous `/api`.
 - **Onglet « Planification »** (nav du haut, page `/planification/`) : objet, nuit,
   sélecteur 1–4 cibles, créneaux de la soirée (heures locales, cible, hauteur max,
   culmination, cadrage, filtres conseillés), courbe d'altitude des cibles (créneaux en
-  trait épais ; l'horizon réel n'est pas tracé, mais les créneaux d'AstroPlan en tiennent
-  compte),
+  trait épais) avec la silhouette de l'horizon réel (6.41.1, demande de JP : hauteur de
+  l'horizon dans la direction de la cible suivie, jamais sous la hauteur minimale utile du
+  site, comme le graphique d'AstroPlan),
   bouton « Enregistrer dans AstroPlan ». AstroPlan injoignable → message clair, le reste
   de DriftApp n'est pas touché. Écran tactile 720p : rien au survol.
 
