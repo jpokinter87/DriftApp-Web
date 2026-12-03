@@ -307,6 +307,22 @@ class TemperatureConfig:
     indoor_sensor_id: int = 100
 
 
+@dataclass
+class AntifreezeConfig:
+    """Protection antigel du cimier (6.39.0).
+
+    ``enabled`` est la case « Protection antigel » du dashboard (relue à chaud).
+    Cimier ouvert et température extérieure ≤ ``threshold_c`` : une impulsion de
+    ``pulse_s`` secondes de moteur vers la fermeture, puis ``interval_s`` plus
+    tard un retour jusqu'à la butée d'ouverture, et ainsi de suite.
+    """
+
+    enabled: bool = False
+    threshold_c: float = 3.0
+    pulse_s: float = 1.5
+    interval_s: float = 180.0
+
+
 VALID_AUTOMATION_MODES = ("manual", "semi", "full")
 
 
@@ -417,6 +433,7 @@ class CimierConfig:
     motor_shelly: MotorShellyConfig = field(default_factory=MotorShellyConfig)
     voltages: VoltagesConfig = field(default_factory=VoltagesConfig)
     temperature: TemperatureConfig = field(default_factory=TemperatureConfig)
+    antifreeze: AntifreezeConfig = field(default_factory=AntifreezeConfig)
 
     def __post_init__(self) -> None:
         if self.cycle_timeout_s <= 0:
@@ -823,6 +840,18 @@ class ConfigLoader:
             indoor_sensor_id=int(t.get("indoor_sensor_id", d.indoor_sensor_id)),
         )
 
+    @staticmethod
+    def _parse_antifreeze(a) -> AntifreezeConfig:
+        if not isinstance(a, dict):
+            a = {}
+        d = AntifreezeConfig()
+        return AntifreezeConfig(
+            enabled=bool(a.get("enabled", d.enabled)),
+            threshold_c=float(a.get("threshold_c", d.threshold_c)),
+            pulse_s=float(a.get("pulse_s", d.pulse_s)),
+            interval_s=float(a.get("interval_s", d.interval_s)),
+        )
+
     def _parse_cimier(self) -> CimierConfig:
         """Parse la section cimier (v6.0 Phase 1, opt-in : enabled=False par défaut)."""
         c = self.cfg.get("cimier", {})
@@ -865,6 +894,9 @@ class ConfigLoader:
             voltages=self._parse_voltages(c.get("voltages", {}) if isinstance(c, dict) else {}),
             temperature=self._parse_temperature(
                 c.get("temperature", {}) if isinstance(c, dict) else {}
+            ),
+            antifreeze=self._parse_antifreeze(
+                c.get("antifreeze", {}) if isinstance(c, dict) else {}
             ),
             rain_heater_keepalive_interval_s=float(
                 c.get(

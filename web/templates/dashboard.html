@@ -486,6 +486,18 @@
                                aria-label="Armer la protection pluie">
                         <span class="text-obs-text-muted uppercase tracking-wider">Protection pluie</span>
                     </label>
+                    <!-- Protection antigel (6.39.0) : décochée par défaut. Cimier ouvert
+                         et froid, petit mouvement vers la fermeture puis retour au
+                         créneau suivant (config cimier.antifreeze). -->
+                    <label class="flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                        <input type="checkbox" id="cimier-antifreeze-protection"
+                               class="accent-accent-amber w-5 h-5 shrink-0"
+                               :checked="$store.dashboard.antifreezeProtection"
+                               @change="window.updateAntifreezeProtection &&
+                                        window.updateAntifreezeProtection($event.target.checked)"
+                               aria-label="Armer la protection antigel">
+                        <span class="text-obs-text-muted uppercase tracking-wider">Protection antigel</span>
+                    </label>
                 </div>
                 <div id="cimier-automation-hint"
                      class="text-[0.7rem] font-mono text-accent-amber-light min-h-[1rem] mt-1"
@@ -494,6 +506,10 @@
                 <div id="cimier-rain-warning"
                      class="text-[0.7rem] font-mono text-accent-amber-light min-h-[1rem]"
                      x-text="window.rainModeWarning ? window.rainModeWarning() : ''"
+                     x-cloak></div>
+                <div id="cimier-antifreeze-state"
+                     class="text-[0.7rem] font-mono text-accent-amber-light"
+                     x-text="window.antifreezeLabel ? window.antifreezeLabel() : ''"
                      x-cloak></div>
 
                 <!-- Timeline notifications cimier (buffer 50 mémoire) — repliable. -->

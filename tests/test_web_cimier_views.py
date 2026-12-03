@@ -597,6 +597,40 @@ class TestAutomationViewRainProtection:
         assert writable_config_file.read_text() == original
 
 
+class TestAutomationViewAntifreezeProtection:
+    """La case « Protection antigel » (6.39.0) suit la même mécanique que la pluie."""
+
+    def test_get_returns_false_by_default(self, api_client, mock_cimier_ipc, writable_config_file):
+        response = api_client.get("/api/cimier/automation/")
+        assert response.json()["antifreeze_protection"] is False
+
+    def test_post_persists_and_leaves_rain_untouched(self, api_client, writable_config_file):
+        api_client.post("/api/cimier/automation/", {"rain_protection": True}, format="json")
+        response = api_client.post(
+            "/api/cimier/automation/", {"antifreeze_protection": True}, format="json"
+        )
+        assert response.status_code == 200
+        assert response.json()["antifreeze_protection"] is True
+        assert response.json()["rain_protection"] is True
+        cfg = json.loads(writable_config_file.read_text())
+        assert cfg["cimier"]["antifreeze"]["enabled"] is True
+        assert cfg["cimier"]["weather_provider"]["protection_enabled"] is True
+
+    def test_get_reflects_configured_value(self, api_client, mock_cimier_ipc, writable_config_file):
+        cfg = json.loads(writable_config_file.read_text())
+        cfg.setdefault("cimier", {})["antifreeze"] = {"enabled": True}
+        writable_config_file.write_text(json.dumps(cfg))
+        assert api_client.get("/api/cimier/automation/").json()["antifreeze_protection"] is True
+
+    def test_post_rejects_non_boolean(self, api_client, writable_config_file):
+        original = writable_config_file.read_text()
+        response = api_client.post(
+            "/api/cimier/automation/", {"antifreeze_protection": "true"}, format="json"
+        )
+        assert response.status_code == 400
+        assert writable_config_file.read_text() == original
+
+
 # =============================================================================
 # AC-5 (sub-plan v6.0-04-01) — ParkingSessionView POST atomique
 # =============================================================================

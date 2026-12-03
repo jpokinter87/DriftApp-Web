@@ -1,0 +1,299 @@
+"""Protection antigel du cimier (6.39.0).
+
+Cimier ouvert et froid : une impulsion de ``pulse_s`` vers la fermeture, puis au
+créneau suivant (``interval_s``) un retour jusqu'à la butée d'ouverture, et ainsi
+de suite. Spec : docs/superpowers/specs/2026-12-03-protection-antigel-cimier.md.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any, Dict, List, Optional
+
+import pytest
+
+from core.config.config_loader import (
+    AntifreezeConfig,
+    CimierConfig,
+    ConfigLoader,
+    PowerSwitchConfig,
+)
+from core.hardware.cimier_mechanism_sim import CimierMechanismSim
+from core.hardware.sim_motor_shelly import SimMotorShelly
+from core.hardware.weather_provider import RAIN_WET
+from services import cimier_service as cimier_service_module
+from services.cimier_service import CimierService
+from tests.test_cimier_service import (
+    CountingPowerSwitch,
+    FakeSwitchReader,
+    MechanismDrivingSleep,
+    MechanismFakeSwitchReader,
+    MockClock,
+    RecordingIpcManager,
+)
+
+INTERVAL_S = 180.0
+
+
+class FakeTemperature:
+    """Sonde extérieure figée : ``t`` modifiable entre deux ticks."""
+
+    enabled = True
+
+    def __init__(self, t: Optional[float]) -> None:
+        self.t = t
+
+    def tick(self, now_mono: float) -> None:
+        pass
+
+    def describe(self) -> Dict[str, Any]:
+        return {"t_c": self.t}
+
+
+@pytest.fixture
+def journal(monkeypatch) -> List[Dict[str, Any]]:
+    events: List[Dict[str, Any]] = []
+
+    def _append(event: str, **fields: Any) -> bool:
+        events.append({"event": event, **fields})
+        return True
+
+    monkeypatch.setattr(cimier_service_module.night_journal, "append_event", _append)
+    return events
+
+
+@pytest.fixture
+def ipc_manager(tmp_path) -> RecordingIpcManager:
+    return RecordingIpcManager(
+        command_file=tmp_path / "cimier_command.json",
+        status_file=tmp_path / "cimier_status.json",
+    )
+
+
+def _service(
+    ipc_manager,
+    tmp_path,
+    *,
+    initial: str = "open",
+    t_c: Optional[float] = -2.0,
+    armed: bool = True,
+):
+    mech = CimierMechanismSim(initial_state=initial, full_travel_s=20.0)
+    clock = MockClock()
+    ps = CountingPowerSwitch()
+    temperature = FakeTemperature(t_c)
+    cfg = CimierConfig(
+        enabled=True,
+        cycle_timeout_s=26.0,
+        post_off_quiet_s=10.0,
+        shelly_settle_s=0.0,
+        dir_settle_s=0.0,
+        power_switch=PowerSwitchConfig(type="noop"),
+        antifreeze=AntifreezeConfig(
+            enabled=armed, threshold_c=3.0, pulse_s=1.5, interval_s=INTERVAL_S
+        ),
+    )
+    service = CimierService(
+        cimier_config=cfg,
+        power_switch=ps,
+        motor_shelly=SimMotorShelly(mech),
+        switch_reader=MechanismFakeSwitchReader(mech),
+        ipc_manager=ipc_manager,
+        temperature_monitor=temperature,
+        config_path=tmp_path / "absent.json",
+        clock=clock,
+        sleep=MechanismDrivingSleep(mech, clock),
+        cycle_poll_interval_s=0.25,
+    )
+    return service, mech, clock, ps, temperature
+
+
+def _status(service, ipc_manager) -> Dict[str, Any]:
+    """Statut publié au tick suivant (repos post-cycle compris)."""
+    service.tick()
+    return ipc_manager.history[-1]
+
+
+def _tick_after(service, clock, seconds: float) -> None:
+    clock.advance(seconds)
+    service.tick()
+
+
+def test_config_parsing_defaults_and_values() -> None:
+    assert ConfigLoader._parse_antifreeze({}) == AntifreezeConfig()
+    cfg = ConfigLoader._parse_antifreeze({"enabled": True, "threshold_c": "1.5", "pulse_s": 2})
+    assert cfg.enabled is True
+    assert cfg.threshold_c == 1.5
+    assert cfg.pulse_s == 2.0
+    assert cfg.interval_s == 180.0
+
+
+def test_cold_and_armed_pulses_toward_closing(ipc_manager, tmp_path, journal) -> None:
+    service, mech, clock, ps, _ = _service(ipc_manager, tmp_path)
+    service.tick()
+    assert not mech.open_switch and not mech.closed_switch
+    assert 0.85 < mech.position < 1.0  # ~1,5 s de moteur sur 20 s de course
+    assert not mech.motor_on
+    assert ps.on_count == 1 and ps.off_count == 1
+    assert _status(service, ipc_manager)["antifreeze"]["away"] is True
+    assert {"event": "antifreeze", "action": "pulse", "result": "ok", "t_c": -2.0} in journal
+
+
+def test_return_to_open_at_next_slot_then_pulse_again(ipc_manager, tmp_path, journal) -> None:
+    service, mech, clock, ps, _ = _service(ipc_manager, tmp_path)
+    service.tick()
+    _tick_after(service, clock, 60.0)
+    assert not mech.open_switch  # créneau pas encore atteint
+    _tick_after(service, clock, INTERVAL_S)
+    assert mech.open_switch
+    assert _status(service, ipc_manager)["antifreeze"]["away"] is False
+    _tick_after(service, clock, INTERVAL_S)
+    assert not mech.open_switch  # nouvelle impulsion
+    assert [e["action"] for e in journal if e["event"] == "antifreeze"] == [
+        "pulse",
+        "return",
+        "pulse",
+    ]
+
+
+def test_closed_cimier_is_left_alone(ipc_manager, tmp_path, journal) -> None:
+    service, mech, clock, ps, _ = _service(ipc_manager, tmp_path, initial="closed")
+    service.tick()
+    _tick_after(service, clock, INTERVAL_S)
+    assert mech.closed_switch
+    assert ps.on_count == 0
+
+
+def test_warm_does_nothing(ipc_manager, tmp_path, journal) -> None:
+    service, mech, clock, ps, _ = _service(ipc_manager, tmp_path, t_c=3.1)
+    service.tick()
+    assert mech.open_switch and ps.on_count == 0
+
+
+def test_threshold_is_inclusive(ipc_manager, tmp_path, journal) -> None:
+    service, mech, clock, ps, _ = _service(ipc_manager, tmp_path, t_c=3.0)
+    service.tick()
+    assert not mech.open_switch
+
+
+def test_silent_sensor_does_nothing(ipc_manager, tmp_path, journal) -> None:
+    service, mech, clock, ps, _ = _service(ipc_manager, tmp_path, t_c=None)
+    service.tick()
+    assert mech.open_switch and ps.on_count == 0
+
+
+def test_disarmed_logs_would_pulse_once_per_cold_episode(ipc_manager, tmp_path, journal) -> None:
+    service, mech, clock, ps, temperature = _service(ipc_manager, tmp_path, armed=False)
+    service.tick()
+    _tick_after(service, clock, INTERVAL_S)
+    assert mech.open_switch and ps.on_count == 0
+    would = [e for e in journal if e.get("action") == "would_pulse"]
+    assert len(would) == 1
+    temperature.t = 8.0
+    _tick_after(service, clock, INTERVAL_S)
+    temperature.t = -1.0
+    _tick_after(service, clock, INTERVAL_S)
+    assert len([e for e in journal if e.get("action") == "would_pulse"]) == 2
+
+
+def test_checkbox_is_hot_reloaded_from_config(ipc_manager, tmp_path, journal) -> None:
+    service, mech, clock, ps, _ = _service(ipc_manager, tmp_path, armed=False)
+    config_path = tmp_path / "config.json"
+    config_path.write_text(json.dumps({"cimier": {"antifreeze": {"enabled": True}}}))
+    service._config_path = config_path
+    service.tick()
+    assert not mech.open_switch
+    assert _status(service, ipc_manager)["antifreeze"]["enabled"] is True
+
+
+def test_end_of_cold_returns_at_next_slot_then_stops(ipc_manager, tmp_path, journal) -> None:
+    service, mech, clock, ps, temperature = _service(ipc_manager, tmp_path)
+    service.tick()
+    temperature.t = 10.0
+    _tick_after(service, clock, 60.0)
+    assert not mech.open_switch  # pas avant le créneau
+    _tick_after(service, clock, INTERVAL_S)
+    assert mech.open_switch
+    _tick_after(service, clock, INTERVAL_S)
+    assert mech.open_switch
+    assert ps.on_count == 2
+
+
+def test_disarming_while_away_still_returns(ipc_manager, tmp_path, journal) -> None:
+    service, mech, clock, ps, _ = _service(ipc_manager, tmp_path)
+    service.tick()
+    config_path = tmp_path / "config.json"
+    config_path.write_text(json.dumps({"cimier": {"antifreeze": {"enabled": False}}}))
+    service._config_path = config_path
+    _tick_after(service, clock, INTERVAL_S)
+    assert mech.open_switch
+    _tick_after(service, clock, INTERVAL_S)
+    assert mech.open_switch and ps.on_count == 2
+
+
+def test_no_pulse_while_raining(ipc_manager, tmp_path, journal) -> None:
+    service, mech, clock, ps, _ = _service(ipc_manager, tmp_path)
+    service._last_rain_state = RAIN_WET
+    service.tick()
+    assert mech.open_switch and ps.on_count == 0
+
+
+def test_normal_command_takes_over(ipc_manager, tmp_path, journal) -> None:
+    service, mech, clock, ps, _ = _service(ipc_manager, tmp_path)
+    service.tick()
+    clock.advance(20.0)
+    service.execute_command({"id": "fermeture", "action": "close"})
+    assert mech.closed_switch
+    assert _status(service, ipc_manager)["antifreeze"]["away"] is False
+    _tick_after(service, clock, INTERVAL_S)
+    assert mech.closed_switch  # fermé : l'antigel ne fait plus rien
+
+
+def test_frozen_cimier_reports_stalled_and_retries(ipc_manager, tmp_path, journal) -> None:
+    clock = MockClock()
+    ps = CountingPowerSwitch()
+    cfg = CimierConfig(
+        enabled=True,
+        cycle_timeout_s=26.0,
+        post_off_quiet_s=10.0,
+        shelly_settle_s=0.0,
+        dir_settle_s=0.0,
+        power_switch=PowerSwitchConfig(type="noop"),
+        antifreeze=AntifreezeConfig(enabled=True, interval_s=INTERVAL_S),
+    )
+    service = CimierService(
+        cimier_config=cfg,
+        power_switch=ps,
+        switch_reader=FakeSwitchReader(script=[(True, False)]),  # butée haute figée
+        ipc_manager=ipc_manager,
+        temperature_monitor=FakeTemperature(-5.0),
+        config_path=tmp_path / "absent.json",
+        clock=clock,
+        sleep=clock.sleep,
+        cycle_poll_interval_s=0.25,
+    )
+    service.tick()
+    assert clock.t < 5.0  # coupé à la fin de l'impulsion, pas au departure_timeout
+    assert _status(service, ipc_manager)["error_message"] == "cimier_stalled"
+    assert _status(service, ipc_manager)["antifreeze"]["away"] is False
+    assert {
+        "event": "antifreeze",
+        "action": "pulse",
+        "result": "cimier_stalled",
+        "t_c": -5.0,
+    } in journal
+    _tick_after(service, clock, INTERVAL_S)
+    assert ps.on_count == 2  # nouvelle tentative au créneau suivant
+
+
+def test_status_publishes_antifreeze(ipc_manager, tmp_path, journal) -> None:
+    service, mech, clock, ps, _ = _service(ipc_manager, tmp_path, t_c=10.0, armed=False)
+    service.tick()
+    af = _status(service, ipc_manager)["antifreeze"]
+    assert af == {
+        "enabled": False,
+        "active": False,
+        "away": False,
+        "threshold_c": 3.0,
+        "next_move_in_s": None,
+    }

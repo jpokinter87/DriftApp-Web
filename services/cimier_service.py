@@ -362,6 +362,12 @@ class CimierService:
         self._health: Dict[str, Any] = {}
         self._last_health_ts: Optional[float] = None
 
+        # Protection antigel (6.39.0) : cimier décollé de sa butée d'ouverture
+        # par une impulsion, prochain créneau permis, décision à blanc signalée.
+        self._antifreeze_away = False
+        self._antifreeze_next_ts: Optional[float] = None
+        self._antifreeze_would_notified = False
+
         self._publish_status(
             state=STATE_IDLE,
             phase=PHASE_IDLE,
@@ -560,6 +566,8 @@ class CimierService:
                 self._last_health_ts = now_mono
             self._voltage_monitor.tick(now_mono)
             self._temperature_monitor.tick(now_mono)
+            if self._antifreeze_tick():
+                return  # le mouvement a publié son propre statut (repos post-cycle)
             self._publish_status(
                 state=STATE_IDLE,
                 phase=PHASE_IDLE,
@@ -598,6 +606,8 @@ class CimierService:
         cmd_id = str(command.get("id", ""))
         self._last_action_value = action
         self._last_command_id_value = cmd_id
+        # Une commande normale remet le cimier en butée : l'antigel repart du début.
+        self._antifreeze_away = False
 
         if action == ACTION_OPEN and hasattr(self._weather_provider, "release"):
             # Une ouverture décidée par un humain lève le verrou anti-réouverture :
@@ -735,10 +745,13 @@ class CimierService:
             )
             raise
 
-    def _run_cycle(self, action: str, cmd_id: str) -> None:
+    def _run_cycle(self, action: str, cmd_id: str, max_motor_s: Optional[float] = None) -> None:
         """Pipeline phases — cinématique Shelly (spec §3) :
         preflight → power_on → settle → motor_off → set_direction → motor_on
         → poll_switch → motor_off (cleanup) → power_off → cooldown.
+
+        ``max_motor_s`` (impulsion antigel) : le moteur est coupé après ce délai
+        au lieu d'aller jusqu'à la butée cible.
 
         ``power_switch.turn_off()`` et ``motor_shelly.turn_off()`` sont TOUJOURS
         appelés dans ``finally`` (sécurité 24V + état moteur connu).
@@ -916,7 +929,7 @@ class CimierService:
 
             # Phase F : poll target switch jusqu'à fin de course / timeout / stop.
             self._publish_phase(PHASE_POLL_SWITCH, action, cmd_id, error_message="")
-            outcome = self._poll_target_switch(action, cmd_id)
+            outcome = self._poll_target_switch(action, cmd_id, max_motor_s)
             poll_outcome = outcome
             logger.info(
                 "cimier_event=phase phase=%s action=%s id=%s elapsed_ms=%d",
@@ -941,7 +954,7 @@ class CimierService:
             if outcome == "stopped":
                 error_message = ""  # stop = OK (cleanup garanti)
                 return
-            # outcome == "ok" → fall through, cleanup ci-dessous.
+            # outcome == "ok" / "pulse_done" → fall through, cleanup ci-dessous.
 
         finally:
             # Cleanup garanti : motor_off + power_off (invariant 24V).
@@ -1005,11 +1018,14 @@ class CimierService:
     # Phases helpers (lecture butées Shelly Uni+)
     # ------------------------------------------------------------------
 
-    def _poll_target_switch(self, action: str, cmd_id: str) -> str:
+    def _poll_target_switch(
+        self, action: str, cmd_id: str, max_motor_s: Optional[float] = None
+    ) -> str:
         """Boucle de lecture Shelly Uni+ jusqu'à fin de course cible atteinte.
 
         Returns:
             "ok"       : butée cible atteinte.
+            "pulse_done" : ``max_motor_s`` écoulées, butée de départ libérée.
             "timeout"  : cycle_timeout_s dépassé.
             "stopped"  : commande stop reçue.
             "error"    : both_switches au cours du polling.
@@ -1078,6 +1094,17 @@ class CimierService:
                 )
                 return "ok"
             departure_now = state.closed_switch if action == ACTION_OPEN else state.open_switch
+            if max_motor_s is not None and self._clock() - poll_start >= max_motor_s:
+                if departure_now:
+                    # Impulsion sans effet : cimier figé (gel), comme un départ bloqué.
+                    logger.error(
+                        "cimier_event=poll_stalled id=%s switch=%s waited_s=%.1f",
+                        cmd_id,
+                        departure_key,
+                        self._clock() - poll_start,
+                    )
+                    return "stalled"
+                return "pulse_done"
             if first_read and departure_now:
                 departure_deadline = poll_start + self._config.departure_timeout_s
             first_read = False
@@ -1202,6 +1229,7 @@ class CimierService:
             payload["temperature"] = self._temperature_monitor.describe()
         if self._health:
             payload["health"] = self._health
+        payload["antifreeze"] = self._antifreeze_describe()
         if remaining_quiet_s is not None:
             payload["remaining_quiet_s"] = max(0.0, float(remaining_quiet_s))
         self._ipc.write_status(payload)
@@ -1283,21 +1311,9 @@ class CimierService:
         provider = self._weather_provider
         if not hasattr(provider, "armed"):
             return
-        try:
-            with open(self._config_path, "r") as fh:
-                cfg = json.load(fh)
-        except (IOError, OSError, ValueError) as exc:
-            logger.debug("cimier_event=rain_armed_refresh_skip exc=%s", exc)
+        armed = self._read_config_flag("weather_provider", "protection_enabled")
+        if armed is None:
             return
-        if not isinstance(cfg, dict):
-            return
-        cimier_section = cfg.get("cimier")
-        section = (
-            cimier_section.get("weather_provider", {}) if isinstance(cimier_section, dict) else {}
-        )
-        if not isinstance(section, dict) or "protection_enabled" not in section:
-            return
-        armed = bool(section.get("protection_enabled"))
         if armed != provider.armed:
             logger.info(
                 "cimier_event=rain_protection_changed from=%s to=%s source=config_hot_reload",
@@ -1305,6 +1321,26 @@ class CimierService:
                 armed,
             )
             provider.armed = armed
+
+    def _read_config_flag(self, section_name: str, key: str) -> Optional[bool]:
+        """Relit ``cimier.<section_name>.<key>`` dans data/config.json.
+
+        None si le fichier est illisible, structurellement inattendu ou sans
+        cette clé : l'appelant garde alors son état courant.
+        """
+        try:
+            with open(self._config_path, "r") as fh:
+                cfg = json.load(fh)
+        except (IOError, OSError, ValueError) as exc:
+            logger.debug("cimier_event=config_flag_refresh_skip key=%s exc=%s", key, exc)
+            return None
+        if not isinstance(cfg, dict):
+            return None
+        cimier_section = cfg.get("cimier")
+        section = cimier_section.get(section_name, {}) if isinstance(cimier_section, dict) else {}
+        if not isinstance(section, dict) or key not in section:
+            return None
+        return bool(section.get(key))
 
     def _turn_rain_heater_on(self) -> None:
         """Allume la résistance chauffante (démarrage et keepalive).
@@ -1518,6 +1554,87 @@ class CimierService:
             self._rain_parked = True
         if hasattr(provider, "latch"):
             provider.latch()
+
+    # ------------------------------------------------------------------
+    # Protection antigel (6.39.0)
+    # ------------------------------------------------------------------
+
+    def _antifreeze_cold(self) -> bool:
+        t_c = self._temperature_monitor.describe().get("t_c")
+        return t_c is not None and t_c <= self._config.antifreeze.threshold_c
+
+    def _antifreeze_tick(self) -> bool:
+        """Un créneau antigel, au repos. Rend True si le cimier a bougé.
+
+        Cimier ouvert, froid et case cochée : impulsion vers la fermeture. Au
+        créneau suivant, retour jusqu'à la butée d'ouverture — même si le froid
+        a cessé ou que la case a été décochée entre-temps. Fermé : rien.
+        """
+        cfg = self._config.antifreeze
+        now = self._clock()
+        if self._antifreeze_next_ts is not None and now < self._antifreeze_next_ts:
+            return False
+        if self._last_rain_state == RAIN_WET:
+            return False  # la pluie a la main
+        if self._antifreeze_away:
+            self._antifreeze_move(ACTION_OPEN, None, "return")
+            return True
+        if not self._antifreeze_cold():
+            self._antifreeze_would_notified = False
+            return False
+        # Une évaluation complète (lecture des butées, de config.json) par créneau.
+        self._antifreeze_next_ts = now + cfg.interval_s
+        armed = self._read_config_flag("antifreeze", "enabled")
+        if armed is not None and armed != cfg.enabled:
+            logger.info(
+                "cimier_event=antifreeze_protection_changed from=%s to=%s source=config_hot_reload",
+                cfg.enabled,
+                armed,
+            )
+            cfg.enabled = armed
+        if self._read_cimier_state_now() != CIMIER_STATE_OPEN:
+            return False
+        t_c = self._temperature_monitor.describe().get("t_c")
+        if not cfg.enabled:
+            if not self._antifreeze_would_notified:
+                logger.info("cimier_event=antifreeze_would_pulse t_c=%s armed=false", t_c)
+                night_journal.append_event("antifreeze", action="would_pulse", t_c=t_c)
+                self._antifreeze_would_notified = True
+            return False
+        self._antifreeze_move(ACTION_CLOSE, cfg.pulse_s, "pulse")
+        return True
+
+    def _antifreeze_move(self, action: str, max_motor_s: Optional[float], kind: str) -> None:
+        """Impulsion (``pulse``) ou retour en butée d'ouverture (``return``)."""
+        t_c = self._temperature_monitor.describe().get("t_c")
+        cmd_id = "antifreeze-%s-%s" % (kind, uuid.uuid4().hex[:8])
+        logger.info("cimier_event=antifreeze_%s id=%s t_c=%s", kind, cmd_id, t_c)
+        self._last_action_value = action
+        self._last_command_id_value = cmd_id
+        self._run_cycle(action, cmd_id, max_motor_s=max_motor_s)
+        # Décollé = sur aucune butée après le mouvement. Un retour raté ou
+        # stoppé laisse le cimier décollé : on retente au créneau suivant.
+        self._antifreeze_away = not (self._last_open_switch or self._last_closed_switch)
+        result = self._last_cycle_error or "ok"
+        night_journal.append_event("antifreeze", action=kind, result=result, t_c=t_c)
+        self._antifreeze_next_ts = self._clock() + self._config.antifreeze.interval_s
+
+    def _antifreeze_describe(self) -> Dict[str, Any]:
+        """État publié dans ``cimier_status.json`` (cartouche cimier)."""
+        cfg = self._config.antifreeze
+        active = self._antifreeze_away or (
+            cfg.enabled and self._last_open_switch and self._antifreeze_cold()
+        )
+        next_in: Optional[float] = None
+        if active and self._antifreeze_next_ts is not None:
+            next_in = round(max(0.0, self._antifreeze_next_ts - self._clock()), 1)
+        return {
+            "enabled": cfg.enabled,
+            "active": active,
+            "away": self._antifreeze_away,
+            "threshold_c": cfg.threshold_c,
+            "next_move_in_s": next_in,
+        }
 
     # ------------------------------------------------------------------
     # Helpers

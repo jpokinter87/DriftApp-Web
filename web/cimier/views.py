@@ -116,10 +116,12 @@ class AutomationView(APIView):
 
         - `rain_protection` : état de la case « Protection pluie »
           (`cimier.weather_provider.protection_enabled`), défaut False.
+        - `antifreeze_protection` : état de la case « Protection antigel »
+          (`cimier.antifreeze.enabled`, 6.39.0), défaut False.
 
-    POST : persiste `mode` ∈ {manual, semi, full} et/ou `rain_protection`
-    (bool) dans data/config.json. Les deux champs sont optionnels et
-    indépendants. Le `cimier_service` rechargera ces valeurs au prochain
+    POST : persiste `mode` ∈ {manual, semi, full}, `rain_protection` et/ou
+    `antifreeze_protection` (bool) dans data/config.json. Les champs sont
+    optionnels et indépendants. Le `cimier_service` rechargera ces valeurs au prochain
     tick scheduler (max 60s) sans nécessiter de redémarrage.
     """
 
@@ -158,6 +160,7 @@ class AutomationView(APIView):
                 "next_open_at": next_open_iso,
                 "next_close_at": next_close_iso,
                 "rain_protection": self._read_rain_protection(),
+                "antifreeze_protection": self._read_antifreeze_protection(),
             }
         )
         # Empêche le cache HTTP : la fraîcheur du calcul change toutes les minutes
@@ -292,9 +295,19 @@ class AutomationView(APIView):
             return "full"
         return "manual"
 
+    @classmethod
+    def _read_rain_protection(cls) -> bool:
+        """Lit `cimier.weather_provider.protection_enabled`, défaut False."""
+        return cls._read_cimier_flag("weather_provider", "protection_enabled")
+
+    @classmethod
+    def _read_antifreeze_protection(cls) -> bool:
+        """Lit `cimier.antifreeze.enabled`, défaut False."""
+        return cls._read_cimier_flag("antifreeze", "enabled")
+
     @staticmethod
-    def _read_rain_protection() -> bool:
-        """Lit `cimier.weather_provider.protection_enabled`, défaut False.
+    def _read_cimier_flag(section_name: str, key: str) -> bool:
+        """Lit `cimier.<section_name>.<key>`, défaut False.
 
         Défaut prudent : une configuration muette ou mal formée laisse la
         protection désarmée. C'est un armement, il doit être explicite.
@@ -310,25 +323,29 @@ class AutomationView(APIView):
         cimier_section = cfg.get("cimier", {})
         if not isinstance(cimier_section, dict):
             return False
-        weather_section = cimier_section.get("weather_provider", {})
-        if not isinstance(weather_section, dict):
+        section = cimier_section.get(section_name, {})
+        if not isinstance(section, dict):
             return False
-        return bool(weather_section.get("protection_enabled", False))
+        return bool(section.get(key, False))
 
     def post(self, request):
-        """Persiste `mode` et/ou `rain_protection` dans data/config.json.
+        """Persiste `mode`, `rain_protection` et/ou `antifreeze_protection`.
 
-        Les deux champs sont optionnels et indépendants : un POST ne portant
-        que l'un des deux laisse l'autre intact. Un corps vide est une erreur —
-        on ne réécrit pas la configuration pour rien. `rain_protection` doit être
-        un booléen strict (pas de coercition `"false"`/`0` — c'est un armement).
+        Les champs sont optionnels et indépendants : un POST n'en portant qu'un
+        laisse les autres intacts. Un corps vide est une erreur — on ne réécrit
+        pas la configuration pour rien. Les protections doivent être des
+        booléens stricts (pas de coercition `"false"`/`0` — c'est un armement).
         """
         mode = request.data.get("mode")
         rain_protection = request.data.get("rain_protection")
+        antifreeze_protection = request.data.get("antifreeze_protection")
 
-        if mode is None and rain_protection is None:
+        if mode is None and rain_protection is None and antifreeze_protection is None:
             return Response(
-                {"error": "aucun champ à appliquer", "fields": ["mode", "rain_protection"]},
+                {
+                    "error": "aucun champ à appliquer",
+                    "fields": ["mode", "rain_protection", "antifreeze_protection"],
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
         if mode is not None and mode not in VALID_AUTOMATION_MODES:
@@ -339,6 +356,11 @@ class AutomationView(APIView):
         if rain_protection is not None and not isinstance(rain_protection, bool):
             return Response(
                 {"error": "rain_protection doit être un booléen"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if antifreeze_protection is not None and not isinstance(antifreeze_protection, bool):
+            return Response(
+                {"error": "antifreeze_protection doit être un booléen"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -361,6 +383,8 @@ class AutomationView(APIView):
         if rain_protection is not None:
             weather_section = cimier_section.setdefault("weather_provider", {})
             weather_section["protection_enabled"] = bool(rain_protection)
+        if antifreeze_protection is not None:
+            cimier_section.setdefault("antifreeze", {})["enabled"] = antifreeze_protection
         try:
             ecrire_config_et_secours(config_path, cfg)
         except OSError as exc:
@@ -375,6 +399,11 @@ class AutomationView(APIView):
                     bool(rain_protection)
                     if rain_protection is not None
                     else self._read_rain_protection()
+                ),
+                "antifreeze_protection": (
+                    antifreeze_protection
+                    if antifreeze_protection is not None
+                    else self._read_antifreeze_protection()
                 ),
                 "applied": True,
                 "apply_pending": True,

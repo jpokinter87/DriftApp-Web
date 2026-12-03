@@ -359,6 +359,23 @@ HELP_REGISTRY: dict[str, str] = {
     "cimier.temperature.indoor_sensor_id": (
         "Index de la sonde intérieure (Temperature.GetStatus), 100."
     ),
+    # cimier.antifreeze (protection antigel, 6.39.0)
+    "cimier.antifreeze.enabled": (
+        "Case « Protection antigel » du cartouche cimier. Décochée : rien ne bouge, le "
+        "journal de nuit note seulement ce que l'antigel aurait fait."
+    ),
+    "cimier.antifreeze.threshold_c": (
+        "Température extérieure (°C) à partir de laquelle, et en dessous, l'antigel "
+        "fait bouger le cimier ouvert."
+    ),
+    "cimier.antifreeze.pulse_s": (
+        "Durée (secondes) de moteur de l'impulsion vers la fermeture. La butée haute "
+        "se libère en moins de 0,7 s."
+    ),
+    "cimier.antifreeze.interval_s": (
+        "Délai (secondes) entre deux mouvements : impulsion, puis retour en butée "
+        "d'ouverture, puis impulsion…"
+    ),
     # cimier.automation (scheduler astropy)
     "cimier.automation.mode": (
         "Mode d'automatisation du cimier. « manual » : pilotage manuel. « semi » : "

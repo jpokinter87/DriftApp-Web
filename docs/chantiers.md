@@ -8,6 +8,16 @@ sort du registre : son histoire est dans `CHANGELOG.md`, les specs et plans
 
 Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement).
 
+### Protection antigel du cimier (6.39.0)
+- **Ouvert le** 03/12/2026. Case « Protection antigel » (décochée par défaut) ; cimier
+  ouvert et ≤ 3 °C : impulsion 1,5 s vers la fermeture, 3 min plus tard retour en butée
+  haute, etc. Spec/plan : `docs/superpowers/{specs,plans}/2026-12-03-protection-antigel-cimier.md`.
+- **À valider** : la section `cimier.antifreeze` arrive dans le `config.json` du Pi ;
+  case décochée, `antifreeze … would_pulse` une fois par nuit froide dans le journal ;
+  cochée, le cimier quitte bien la butée haute en 1,5 s (sinon `cimier_stalled` →
+  allonger `pulse_s`) et y revient au créneau suivant ; régler `threshold_c`,
+  `pulse_s`, `interval_s` ; consommation des batteries sur une nuit froide.
+
 ### Dashboard réorganisé, croquis de Serge (6.38.0) et colonne gauche fixe (6.38.1)
 - **Ouvert le** 02/12/2026. Caméras à droite de Cimier + Supervision ; Supervision en
   trois blocs avec icône (batteries, températures, pluie). 6.38.1 : cartouche Suivi
@@ -41,8 +51,7 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   Serge : `http://192.168.1.84/rpc/Temperature.GetStatus?id=100`), information seule.
   À valider : pastille « Int. » avec une valeur plausible coupole sous tension, « Int.
   hors tension » coupole coupée ; `indoor_t_c` dans les relevés `temperature` du zip.
-- **Suite** : anti-gel du cimier (allers-retours sous le seuil de gel), une fois
-  connues la capacité des batteries et la cause de leur baisse la nuit.
+- **Suite** : anti-gel du cimier → chantier « Protection antigel du cimier (6.39.0) ».
 
 ### Bascule de la coupole sur le côté du pied ASIAIR
 - **Ouvert le** 21/10/2026. Livré en 6.24.0 (monture en retard : la coupole attend le

@@ -119,6 +119,8 @@ document.addEventListener('alpine:init', () => {
         // est lu et affiché en permanence ; la case n'arme que l'action.
         rainProtection: false,                     // reflet de config.json
         rainProtectionInFlight: false,             // anti-double-clic POST
+        antifreezeProtection: false,               // reflet de config.json (6.39.0)
+        antifreezeProtectionInFlight: false,
         // Modale coordonnées manuelles (v6.17) — cibles absentes des bases
         coordsModalVisible: false,
         parkingConfirmVisible: false,
@@ -1601,6 +1603,9 @@ async function fetchAutomationState() {
         if (typeof data.rain_protection === 'boolean' && !store.rainProtectionInFlight) {
             store.rainProtection = data.rain_protection;
         }
+        if (typeof data.antifreeze_protection === 'boolean' && !store.antifreezeProtectionInFlight) {
+            store.antifreezeProtection = data.antifreeze_protection;
+        }
         store.automationNextOpenAt = data.next_open_at || null;
         store.automationNextCloseAt = data.next_close_at || null;
         recomputeAutomationCountdown();
@@ -1852,28 +1857,42 @@ function rainModeWarning() {
 }
 window.rainModeWarning = rainModeWarning;
 
-// Persiste la case via l'endpoint automation (pas d'URL dédiée).
-async function updateRainProtection(enabled) {
+// Persiste une case de protection via l'endpoint automation (pas d'URL dédiée).
+async function updateProtection(storeKey, field, name, delay, enabled) {
     const store = Alpine.store('dashboard');
-    const previous = store.rainProtection;
-    store.rainProtection = enabled;
-    store.rainProtectionInFlight = true;
+    const previous = store[storeKey];
+    store[storeKey] = enabled;
+    store[storeKey + 'InFlight'] = true;
 
-    const result = await apiCall('/api/cimier/automation/', 'POST', { rain_protection: enabled });
+    const result = await apiCall('/api/cimier/automation/', 'POST', { [field]: enabled });
 
-    store.rainProtectionInFlight = false;
+    store[storeKey + 'InFlight'] = false;
     if (result && result.applied) {
         const label = enabled ? 'armée' : 'désarmée';
-        pushCimierTimeline('INFO', `Protection pluie ${label} (prise en compte sous 10 s)`);
-        log(`Cimier : protection pluie ${label}`, 'info');
+        pushCimierTimeline('INFO', `Protection ${name} ${label} (prise en compte ${delay})`);
+        log(`Cimier : protection ${name} ${label}`, 'info');
     } else {
         const err = (result && (result.error || result.detail)) || 'erreur inconnue';
-        pushCimierTimeline('ERROR', `Protection pluie : échec (${err})`);
-        log(`Cimier : changement protection pluie échoué (${err})`, 'error');
-        store.rainProtection = previous;
+        pushCimierTimeline('ERROR', `Protection ${name} : échec (${err})`);
+        log(`Cimier : changement protection ${name} échoué (${err})`, 'error');
+        store[storeKey] = previous;
     }
 }
-window.updateRainProtection = updateRainProtection;
+window.updateRainProtection = (enabled) =>
+    updateProtection('rainProtection', 'rain_protection', 'pluie', 'sous 10 s', enabled);
+window.updateAntifreezeProtection = (enabled) =>
+    updateProtection('antifreezeProtection', 'antifreeze_protection', 'antigel',
+                     'au prochain créneau', enabled);
+
+// État de l'antigel publié par cimier_service (6.39.0) : vide s'il ne fait rien.
+function antifreezeLabel() {
+    const af = Alpine.store('dashboard').cimier?.antifreeze;
+    if (!af || !af.active) return '';
+    const where = af.away ? 'cimier décollé, retour en butée' : 'prochaine impulsion';
+    const wait = af.next_move_in_s == null ? '' : ` dans ${Math.ceil(af.next_move_in_s / 60)} min`;
+    return `❄ Antigel actif (≤ ${af.threshold_c} °C) : ${where}${wait}`;
+}
+window.antifreezeLabel = antifreezeLabel;
 
 // Ferme la modale parking et nettoie le compteur (pattern modale fermeture cimier).
 function closeParkingConfirmModal() {
