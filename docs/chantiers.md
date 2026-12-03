@@ -8,6 +8,14 @@ sort du registre : son histoire est dans `CHANGELOG.md`, les specs et plans
 
 Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement).
 
+### Nom de la cible importée de l'ASIAIR (6.40.0)
+- **Ouvert le** 03/12/2026. Objet le plus proche de la position de la monture : OpenNGC
+  embarqué, puis cache des recherches, puis SIMBAD. Spec/plan :
+  `docs/superpowers/{specs,plans}/2026-12-03-nom-cible-asiair.md`.
+- **À valider** : bouton ASIAIR sur une cible Messier/NGC → son nom dans le cartouche
+  Suivi ; sur une cible faible (MWP 1…) → nom SIMBAD (branche jamais vue en vrai : SIMBAD
+  était en panne le 03/12) ; le Pi atteint bien `simbad.cds.unistra.fr`.
+
 ### Protection antigel du cimier (6.39.0)
 - **Ouvert le** 03/12/2026. Case « Protection antigel » (décochée par défaut) ; cimier
   ouvert et ≤ 3 °C : impulsion 1,5 s vers la fermeture, 3 min plus tard retour en butée

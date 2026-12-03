@@ -819,7 +819,8 @@ async function applyManualCoords(name, raDeg, decDeg) {
 
 // Import de l'AD/Déc pointée par la monture via l'ASIAIR (20/10/2026) — même
 // effet que la saisie manuelle. Nom : ce qui est tapé dans le champ objet et
-// n'a pas été trouvé (cible faible), sinon un nom automatique.
+// n'a pas été trouvé (cible faible), sinon l'objet le plus proche retrouvé par
+// le serveur (6.40.0), sinon les coordonnées.
 async function importAsiair() {
     elements.btnAsiair.disabled = true;
     log('Lecture ASIAIR...');
@@ -830,11 +831,17 @@ async function importAsiair() {
             return;
         }
         const typed = elements.objectName.value.trim();
-        const name = typed && typed !== state.searchedObject && typed !== state.lastObjectName
+        const typedName = typed && typed !== state.searchedObject && typed !== state.lastObjectName
             ? typed
-            : `ASIAIR RA ${formatHMS(result.ra_jnow, 1)} DEC ${formatDMS(result.dec_jnow)}`;
+            : null;
+        const name = typedName
+            || result.nom
+            || `ASIAIR RA ${formatHMS(result.ra_jnow, 1)} DEC ${formatDMS(result.dec_jnow)}`;
         armCoords(name, result.ra_deg, result.dec_deg, result);
-        log(`Coordonnées ASIAIR importées : ${name}`, 'success');
+        const found = !typedName && result.nom
+            ? ` (${result.nom_source}, à ${Math.round(result.nom_ecart_arcmin)}′ de la monture)`
+            : '';
+        log(`Coordonnées ASIAIR importées : ${name}${found}`, 'success');
     } finally {
         elements.btnAsiair.disabled = false;
     }

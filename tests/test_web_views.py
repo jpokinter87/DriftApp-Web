@@ -527,6 +527,21 @@ class TestAsiairCoordsView:
         assert isinstance(response.data["meridian_seconds"], int)
         # Affichage : les valeurs brutes de l'ASIAIR, pour coller à son écran.
         assert (response.data["ra_jnow"], response.data["dec_jnow"]) == (11.06, 41.4193)
+        # Nom retrouvé d'après la position (6.40.0), catalogue embarqué.
+        assert response.data["nom"] == "M31"
+        assert response.data["nom_source"] == "OpenNGC"
+
+    def test_asiair_sans_objet_connu(self, api_client, mock_ipc):
+        from core.config.config_loader import AsiairConfig
+
+        with (
+            patch("tracking.views._asiair_config", return_value=AsiairConfig("10.0.0.5")),
+            patch("tracking.views.lire_coordonnees", return_value=(11.06, 41.4193)),
+            patch("tracking.views.identifier", return_value=None),
+        ):
+            response = api_client.get("/api/tracking/asiair/")
+        assert response.status_code == 200
+        assert response.data["nom"] is None
 
     def test_asiair_not_configured(self, api_client, mock_ipc):
         from core.config.config_loader import AsiairConfig

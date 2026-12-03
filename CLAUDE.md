@@ -102,7 +102,8 @@ core/
 ├── observatoire/
 │   ├── calculations.py         # Conversions J2000→JNow, coords horizontales
 │   ├── ephemerides.py          # Positions planetes (astropy)
-│   └── catalogue.py            # Recherche objets celestes
+│   ├── catalogue.py            # Recherche objets celestes
+│   └── identification.py       # Nom d'un objet d'apres sa position (OpenNGC, SIMBAD)
 │
 └── utils/
     └── angle_utils.py          # normalize_360(), shortest_angular_distance()

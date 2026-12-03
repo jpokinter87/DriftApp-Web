@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 
 # Import du catalogue depuis core/
 from core.hardware.asiair_client import AsiairError, lire_coordonnees
+from core.observatoire.identification import identifier
 from core.observatoire.catalogue import GestionnaireCatalogue
 from web.common.ipc_client import motor_client
 
@@ -237,7 +238,8 @@ class AsiairCoordsView(APIView):
     GET /api/tracking/asiair/
 
     Lit l'AD/Déc pointée par la monture via l'ASIAIR, la convertit de JNow en
-    J2000 et la renvoie au même format que la saisie manuelle (avec infos méridien).
+    J2000 et la renvoie au même format que la saisie manuelle (avec infos méridien),
+    plus le nom de l'objet le plus proche (`nom`, None si aucun).
     """
 
     def get(self, request):
@@ -256,5 +258,11 @@ class AsiairCoordsView(APIView):
         ra_deg, dec_deg = _jnow_vers_j2000(ra_jnow, dec_jnow)
         # Affichage : les valeurs brutes, identiques à l'écran de l'ASIAIR.
         result = {"ra_deg": ra_deg, "dec_deg": dec_deg, "ra_jnow": ra_jnow, "dec_jnow": dec_jnow}
+        # L'ASIAIR ne donne pas le nom de la cible : objet le plus proche (6.40.0).
+        objet = identifier(ra_deg, dec_deg)
+        result["nom"] = objet["nom"] if objet else None
+        if objet:
+            result["nom_source"] = objet["source"]
+            result["nom_ecart_arcmin"] = objet["ecart_arcmin"]
         _add_meridian_info(result)
         return Response(result)
