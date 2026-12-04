@@ -799,7 +799,7 @@
         </div>
 
         <form class="coords-form" @submit.prevent="confirm()" novalidate>
-            <label class="coords-label" for="coords-name">Nom <span class="coords-hint">(facultatif, pour les logs)</span></label>
+            <label class="coords-label" for="coords-name">Nom <span class="coords-hint">(facultatif : vide = objet le plus proche)</span></label>
             <input id="coords-name" type="text" class="input-field coords-name" maxlength="40"
                    x-model="name" :placeholder="autoName() || 'Nom de l\'objet'"
                    x-init="$watch('$store.dashboard.coordsModalVisible', v => v && setTimeout(() => $el.focus(), 50))">

@@ -492,6 +492,19 @@ class TestManualCoordsView:
         assert 83.9 < response.data["ra_jnow"] < 84.3
         assert response.data["dec_jnow"] == pytest.approx(-5.38, abs=0.05)
 
+    def test_coords_nom_retrouve(self, api_client, mock_ipc):
+        """Saisie manuelle : nom de l'objet le plus proche, comme pour l'ASIAIR (6.41.2)."""
+        # M33 (Galaxie du Triangle), J2000 01h33m50.9s +30°39'35.8"
+        response = api_client.get("/api/tracking/coords/?ra_deg=23.4621&dec_deg=30.6599")
+        assert response.data["nom"] == "M33"
+        assert response.data["nom_source"] == "OpenNGC"
+
+    def test_coords_sans_objet_connu(self, api_client, mock_ipc):
+        with patch("tracking.views.identifier", return_value=None):
+            response = api_client.get("/api/tracking/coords/?ra_deg=23.4621&dec_deg=30.6599")
+        assert response.status_code == 200
+        assert response.data["nom"] is None
+
     @pytest.mark.parametrize(
         "query",
         [

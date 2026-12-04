@@ -81,7 +81,7 @@ document.addEventListener('alpine:init', () => {
             const decAbs = Number(this.decD) + Number(this.decM) / 60 + Number(this.decS) / 3600;
             const decDeg = this.decSign === '-' ? -decAbs : decAbs;
             this.close();
-            applyManualCoords(this.name.trim() || this.autoName(), raDeg, decDeg);
+            applyManualCoords(this.name.trim(), this.autoName(), raDeg, decDeg);
         },
     }));
 
@@ -805,7 +805,9 @@ async function searchObject() {
 }
 
 // Saisie manuelle AD/Déc J2000 (v6.17) — même effet qu'une recherche réussie.
-async function applyManualCoords(name, raDeg, decDeg) {
+// Nom : celui tapé dans la fenêtre, sinon l'objet le plus proche retrouvé par le
+// serveur (6.41.2, comme l'ASIAIR), sinon les coordonnées.
+async function applyManualCoords(typedName, coordsName, raDeg, decDeg) {
     const result = await apiCall(
         `/api/tracking/coords/?ra_deg=${raDeg}&dec_deg=${decDeg}`
     );
@@ -814,8 +816,12 @@ async function applyManualCoords(name, raDeg, decDeg) {
         log(`Coordonnées refusées : ${result.error}`, 'error');
         return;
     }
+    const name = typedName || result.nom || coordsName;
     armCoords(name, raDeg, decDeg, result);
-    log(`Coordonnées saisies : ${name}`, 'success');
+    const found = !typedName && result.nom
+        ? ` (${result.nom_source}, à ${Math.round(result.nom_ecart_arcmin)}′ des coordonnées)`
+        : '';
+    log(`Coordonnées saisies : ${name}${found}`, 'success');
 }
 
 // Import de l'AD/Déc pointée par la monture via l'ASIAIR (20/10/2026) — même

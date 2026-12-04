@@ -199,7 +199,8 @@ class ManualCoordsView(APIView):
     GET /api/tracking/coords/?ra_deg=<RA>&dec_deg=<DEC>
 
     Valide des coordonnées J2000 saisies à la main et renvoie le même format
-    que la recherche (avec infos méridien), pour les objets absents des bases.
+    que la recherche (avec infos méridien), pour les objets absents des bases,
+    plus le nom de l'objet le plus proche (`nom`, None si aucun ; 6.41.2).
     """
 
     def get(self, request):
@@ -211,9 +212,19 @@ class ManualCoordsView(APIView):
             )
 
         result = {"ra_deg": coords[0], "dec_deg": coords[1]}
+        _add_identification(result)
         _add_meridian_info(result)
         _add_display_jnow(result)
         return Response(result)
+
+
+def _add_identification(result):
+    """Nom de l'objet le plus proche de ra_deg/dec_deg J2000 (`nom`, None si aucun)."""
+    objet = identifier(result["ra_deg"], result["dec_deg"])
+    result["nom"] = objet["nom"] if objet else None
+    if objet:
+        result["nom_source"] = objet["source"]
+        result["nom_ecart_arcmin"] = objet["ecart_arcmin"]
 
 
 def _asiair_config():
@@ -259,10 +270,6 @@ class AsiairCoordsView(APIView):
         # Affichage : les valeurs brutes, identiques à l'écran de l'ASIAIR.
         result = {"ra_deg": ra_deg, "dec_deg": dec_deg, "ra_jnow": ra_jnow, "dec_jnow": dec_jnow}
         # L'ASIAIR ne donne pas le nom de la cible : objet le plus proche (6.40.0).
-        objet = identifier(ra_deg, dec_deg)
-        result["nom"] = objet["nom"] if objet else None
-        if objet:
-            result["nom_source"] = objet["source"]
-            result["nom_ecart_arcmin"] = objet["ecart_arcmin"]
+        _add_identification(result)
         _add_meridian_info(result)
         return Response(result)
