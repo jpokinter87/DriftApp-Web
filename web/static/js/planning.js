@@ -116,10 +116,13 @@ function afficher(r) {
         avertissements.unshift('AstroPlan ne propose aucune soirée : objet sous l\'horizon toute la nuit ?');
     } else {
         avertissements.push(...(plan.warnings_fr || []));
-        plan.slots.forEach((s) => {
+        const serie = couleurs().series;
+        plan.slots.forEach((s, i) => {
             const t = s.target;
             const tr = document.createElement('tr');
             if (estObjet(t, r.selection)) tr.className = 'objet';
+            // liseré de la couleur de sa courbe
+            tr.style.setProperty('--serie', serie[i % serie.length]);
             const cadrage = FRAMING_FR[s.framing.status] || s.framing.status;
             const mosaique = s.framing.total_panels > 1 ? ` ${s.framing.rows}×${s.framing.cols}` : '';
             const cellules = [
@@ -153,7 +156,11 @@ function estObjet(target, selection) {
 function couleurs() {
     const cs = getComputedStyle(document.documentElement);
     const v = (name) => cs.getPropertyValue('--chart-' + name).trim();
-    return { line: v('line'), dot: v('dot'), text: v('text'), grid: v('grid') };
+    return {
+        line: v('line'), dot: v('dot'), text: v('text'), grid: v('grid'),
+        // une couleur par créneau, comme AstroPlan (6.41.3)
+        series: [v('1'), v('2'), v('3'), v('4')],
+    };
 }
 
 // Hauteur de l'horizon réel du site à un azimut (interpolation circulaire,
@@ -252,7 +259,7 @@ function dessiner(r, plan) {
     plan.slots.forEach((s, i) => {
         const courbe = r.curves_by_target[s.target.id];
         if (!courbe) return;
-        const couleur = estObjet(s.target, r.selection) ? c.line : c.dot;
+        const couleur = c.series[i % c.series.length];
         const points = courbe.sample_times_utc.map((t, k) => ({
             x: new Date(t).getTime(), y: courbe.sample_altitudes_deg[k],
         }));

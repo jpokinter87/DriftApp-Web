@@ -18,6 +18,10 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 Urlopen = Callable[..., Any]
 
+# Première version d'AstroPlan qui accepte une cible libre (pinned_free_targets) ;
+# les précédentes l'ignorent sans erreur et proposent une soirée sans l'objet.
+VERSION_MINIMALE = (0, 26, 0)
+
 
 class AstroPlanError(Exception):
     """AstroPlan injoignable ou réponse refusée (message pour l'opérateur)."""
@@ -70,6 +74,7 @@ class AstroPlanClient:
     ) -> Dict[str, Any]:
         """Soirée de ``nuit`` avec l'objet imposé : réponse de ``/planner/plan`` complétée
         de ``site`` et ``rig``."""
+        self._verifier_version()
         site, rig = self.site_et_materiel()
         corps = {
             "site_id": site["id"],
@@ -82,6 +87,19 @@ class AstroPlanClient:
         resultat["site"] = site
         resultat["rig"] = rig
         return resultat
+
+    def _verifier_version(self) -> None:
+        version = str((self._appel("GET", "/health") or {}).get("version", ""))
+        try:
+            trop_ancienne = tuple(int(x) for x in version.split(".")[:3]) < VERSION_MINIMALE
+        except ValueError:
+            return  # version illisible : on laisse AstroPlan répondre
+        if trop_ancienne:
+            minimale = ".".join(map(str, VERSION_MINIMALE))
+            raise AstroPlanError(
+                f"AstroPlan {version} trop ancien : il faut la {minimale} ou plus pour "
+                "imposer l'objet choisi (mettre AstroPlan à jour et le relancer)"
+            )
 
     def enregistrer(
         self,

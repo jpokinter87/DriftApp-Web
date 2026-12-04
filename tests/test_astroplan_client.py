@@ -26,15 +26,18 @@ class _Reponse(io.BytesIO):
 class FauxAstroPlan:
     """Répond comme AstroPlan et garde les requêtes reçues."""
 
-    def __init__(self, sessions=None):
+    def __init__(self, sessions=None, version="0.26.0"):
         self.requetes = []
         self.sessions = list(sessions or [])
+        self.version = version
 
     def __call__(self, requete, timeout):
         corps = json.loads(requete.data) if requete.data else None
         chemin = requete.full_url.split("/api", 1)[1]
         self.requetes.append((requete.get_method(), chemin, corps, timeout))
-        if chemin == "/sites":
+        if chemin == "/health":
+            reponse = {"status": "ok", "version": self.version}
+        elif chemin == "/sites":
             reponse = SITES
         elif chemin == "/rigs":
             reponse = RIGS
@@ -47,6 +50,16 @@ class FauxAstroPlan:
         else:
             reponse = None
         return _Reponse(b"" if reponse is None else json.dumps(reponse).encode())
+
+
+def test_planifier_refuse_un_astroplan_trop_ancien() -> None:
+    """Avant 0.26.0, AstroPlan ignore la cible libre sans rien dire : la soirée
+    proposée ne contient pas l'objet (vu le 04/12 avec un AstroPlan 0.22.3)."""
+    faux = FauxAstroPlan(version="0.22.3")
+    client = AstroPlanClient("http://ap:8765", urlopen=faux)
+    with pytest.raises(AstroPlanError, match=r"0\.22\.3.*0\.26\.0"):
+        client.planifier("M33", 23.46, 30.66, date(2026, 12, 4), 2)
+    assert all(chemin != "/planner/plan" for _, chemin, _, _ in faux.requetes)
 
 
 def test_planifier_impose_l_objet_en_cible_libre() -> None:

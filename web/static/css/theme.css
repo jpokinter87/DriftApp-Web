@@ -47,6 +47,11 @@
     --chart-dot: #ff4757;
     --chart-text: rgba(160, 144, 128, 1);
     --chart-grid: rgba(74, 61, 46, 0.5);
+    /* Une couleur par cible de l'onglet Planification (palette d'AstroPlan, 6.41.3) */
+    --chart-1: #d4a055;
+    --chart-2: #00d26a;
+    --chart-3: #4aa3ff;
+    --chart-4: #c084fc;
 }
 
 /* =========================================================================
@@ -364,6 +369,10 @@ html[data-theme="day"] {
     --chart-dot: #b0172f;
     --chart-text: #4f4a42;
     --chart-grid: rgba(31, 29, 26, 0.12);
+    --chart-1: #8c5a14;
+    --chart-2: #0f6b3b;
+    --chart-3: #1d5a9e;
+    --chart-4: #7c3aed;
 }
 
 html[data-theme="day"] *,
