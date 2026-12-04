@@ -1903,7 +1903,7 @@ async function updateProtection(storeKey, field, name, delay, enabled) {
 window.updateRainProtection = (enabled) =>
     updateProtection('rainProtection', 'rain_protection', 'pluie', 'sous 10 s', enabled);
 window.updateAntifreezeProtection = (enabled) =>
-    updateProtection('antifreezeProtection', 'antifreeze_protection', 'antigel',
+    updateProtection('antifreezeProtection', 'antifreeze_protection', 'gel',
                      'au prochain créneau', enabled);
 
 // État de l'antigel publié par cimier_service (6.39.0) : vide s'il ne fait rien.

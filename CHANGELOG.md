@@ -11,6 +11,7 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 La version la plus récente est en haut. Les versions ≤ 4.6 sont détaillées plus bas.
 
+| **6.41.4** | Décembre 2026 | **Case « Protection gel »** (demande de JP, 04/12) : la case du cartouche cimier « Protection antigel » est renommée « Protection gel » (libellé, aria-label et messages « Protection gel armée/désarmée » de l'activité cimier). Aucun changement de comportement. |
 | **6.41.3** | Décembre 2026 | **Onglet Planification plus lisible et plus sûr** (retour de JP, 04/12) : une couleur par cible, celle d'AstroPlan (ambre, vert, bleu, violet), sur la courbe et en liseré dans le tableau ; un AstroPlan antérieur à 0.26.0 (qui ignore l'objet imposé sans rien dire et propose une soirée sans lui) donne maintenant un message clair au lieu d'une soirée trompeuse. |
 | **6.41.2** | Décembre 2026 | **Nom retrouvé aussi pour une saisie manuelle AD/Déc** (essai de JP, 04/12) : nom laissé vide dans la fenêtre de saisie → objet le plus proche (OpenNGC, cache, SIMBAD), comme pour le bouton ASIAIR (6.40.0) ; un nom tapé reste prioritaire, sinon les coordonnées. |
 | **6.41.1** | Décembre 2026 | **Horizon réel sur le graphique de l'onglet Planification** (demande de JP, 03/12) : silhouette grise de l'horizon du site d'AstroPlan, prise dans la direction de la cible suivie à chaque instant et jamais sous la hauteur minimale utile, comme sur le graphique d'AstroPlan ; elle change de direction avec le créneau, sans encoche au raccord. |
