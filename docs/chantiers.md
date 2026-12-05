@@ -18,6 +18,14 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   jour). **6.42.0** : onglet toujours visible, ⚠️ et panneau « problème + solution »
   quand AstroPlan n'est pas utilisable (adresse vide, injoignable, trop ancien), API
   `/api/planning/etat/`. Spec/plan : `docs/superpowers/{specs,plans}/2026-12-05-onglet-planification-toujours-visible.md`.
+- **05/12, décidé** : AstroPlan tourne à demeure sur le Pi (Serge l'ouvrira aussi depuis son PC
+  et sa tablette). **6.43.0** : `scripts/install_astroplan.sh` (service `astroplan`, port
+  8765 ouvert au réseau local, reprise des données du PC) ; AstroPlan **0.28.0** se relance
+  seul après « ↻ MAJ » sous le service.
+- **À valider (installation)** : Node.js 20+ présent ou installé ; script terminé avec
+  « AstroPlan x.y.z répond » ; données du PC reprises (sites, matériel, journal) ; AstroPlan
+  revenu après un redémarrage du Pi ; ouvert depuis le PC ; « ↻ MAJ » → page rechargée seule ;
+  tenue du Pi pendant un calcul de soirée en plein suivi.
 - **À valider** : onglet présent avec ⚠️ tant que l'adresse est vide, panneau lisible
   au doigt sur le kiosque ; ⚠️ disparu une fois l'adresse saisie et AstroPlan à jour ; soirée affichée pour une
   cible Messier et pour une cible ASIAIR faible ; soirée enregistrée visible dans
