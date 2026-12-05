@@ -109,3 +109,5 @@ data/cimier_alert.tmp
 # Générateurs PDF locaux (chemins de la machine de dev)
 scripts/diagnostics/gen_description_coupole_pdf.py
 scripts/diagnostics/gen_protocole_vitesse_pdf.py
+# Couverture pytest-cov (locale)
+.coverage
