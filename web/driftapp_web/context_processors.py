@@ -1,6 +1,5 @@
 """Context processors pour DriftApp."""
 
-import json
 from datetime import datetime
 from pathlib import Path
 
@@ -11,8 +10,8 @@ except ImportError:
 
 _version_cache = None
 
-# Écrit par scripts/update_driftapp.sh (lu aussi par /api/health/update/status/).
-UPDATE_STATUS_FILE = Path(__file__).resolve().parent.parent.parent / "logs" / "update_status.json"
+# Reflog git : une ligne horodatée à chaque déplacement de HEAD (MAJ OTA, git pull, commit).
+GIT_REFLOG_FILE = Path(__file__).resolve().parent.parent.parent / ".git" / "logs" / "HEAD"
 
 
 def _get_version():
@@ -35,19 +34,20 @@ def app_version(request):
 
 
 def last_software_update(request):
-    """Date de la dernière mise à jour réussie du logiciel (pied de page du dashboard).
+    """Date et version de la dernière mise à jour du logiciel (pied de page du dashboard).
 
-    None si aucune mise à jour n'a abouti : jamais lancée (dev), en cours ou en
-    échec (le fichier ne garde que la dernière tentative).
+    Lue dans le reflog git plutôt que dans le statut OTA (logs/update_status.json) :
+    celui-ci restait figé à la dernière OTA quand le code avançait par git pull.
+    None si le reflog est absent ou illisible.
     """
     try:
-        status = json.loads(UPDATE_STATUS_FILE.read_text())
-        if status.get("phase") != "done" or status.get("success") is not True:
-            raise ValueError("pas de mise à jour réussie")
-        when = datetime.strptime(status["timestamp"], "%Y-%m-%d %H:%M:%S")
-    except (OSError, ValueError, KeyError, TypeError):
+        derniere = GIT_REFLOG_FILE.read_text().splitlines()[-1]
+        # "<ancien> <nouveau> <nom> <email> <epoch> <tz>\t<message>"
+        epoch = int(derniere.split("\t", 1)[0].split()[-2])
+        when = datetime.fromtimestamp(epoch)
+    except (OSError, IndexError, ValueError):
         return {"LAST_SOFTWARE_UPDATE": None}
-    return {"LAST_SOFTWARE_UPDATE": when.strftime("%d/%m/%Y à %H:%M")}
+    return {"LAST_SOFTWARE_UPDATE": f"{when.strftime('%d/%m/%Y à %H:%M')} ({_get_version()})"}
 
 
 def site_coords(request):

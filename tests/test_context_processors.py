@@ -31,49 +31,60 @@ def test_base_html_porte_les_coordonnees_du_site():
 
 
 # --- Date de la dernière mise à jour du logiciel (pied de page du dashboard) ---
+# Lue dans le reflog git (.git/logs/HEAD) : juste après une MAJ OTA comme après
+# un git pull à la main (le statut OTA, lui, restait figé à la dernière OTA).
 
-import json
+from datetime import datetime
 
 from driftapp_web import context_processors
 
+_SHA1 = "a" * 40
+_SHA2 = "b" * 40
 
-def _status(tmp_path, monkeypatch, payload):
-    f = tmp_path / "update_status.json"
-    if payload is not None:
-        f.write_text(json.dumps(payload))
-    monkeypatch.setattr(context_processors, "UPDATE_STATUS_FILE", f)
+
+def _reflog(tmp_path, monkeypatch, lignes):
+    f = tmp_path / "HEAD"
+    if lignes is not None:
+        f.write_text("".join(lignes))
+    monkeypatch.setattr(context_processors, "GIT_REFLOG_FILE", f)
     return context_processors.last_software_update(None)["LAST_SOFTWARE_UPDATE"]
 
 
-def test_derniere_maj_reussie_affichee(tmp_path, monkeypatch):
-    payload = {"phase": "done", "success": True, "done": True, "timestamp": "2026-11-05 12:39:24"}
-    assert _status(tmp_path, monkeypatch, payload) == "05/11/2026 à 12:39"
+def _ligne(ts, message):
+    return f"{_SHA1} {_SHA2} Jpok <jp@example.org> {ts} +0100\t{message}\n"
 
 
-def test_maj_en_echec_rien_affiche(tmp_path, monkeypatch):
-    payload = {"phase": "fetch", "success": False, "done": True, "timestamp": "2026-11-05 12:39:24"}
-    assert _status(tmp_path, monkeypatch, payload) is None
+def _attendu(ts):
+    quand = datetime.fromtimestamp(ts).strftime("%d/%m/%Y à %H:%M")
+    return f"{quand} ({context_processors._get_version()})"
 
 
-def test_maj_en_cours_rien_affiche(tmp_path, monkeypatch):
-    payload = {"phase": "deps", "success": None, "done": False, "timestamp": "2026-11-05 12:39:24"}
-    assert _status(tmp_path, monkeypatch, payload) is None
+def test_derniere_entree_du_reflog_affichee_avec_la_version(tmp_path, monkeypatch):
+    lignes = [_ligne(1761118034, "pull: Fast-forward"), _ligne(1796467692, "pull: Fast-forward")]
+    assert _reflog(tmp_path, monkeypatch, lignes) == _attendu(1796467692)
 
 
-def test_jamais_mis_a_jour_rien_affiche(tmp_path, monkeypatch):
-    assert _status(tmp_path, monkeypatch, None) is None
+def test_git_pull_manuel_apres_une_ota_est_pris_en_compte(tmp_path, monkeypatch):
+    # Cas du bug : OTA le 22/10, puis le code a avancé par git ; la date doit suivre.
+    lignes = [_ligne(1761118034, "pull: Fast-forward"), _ligne(1796467692, "commit: fix")]
+    assert _reflog(tmp_path, monkeypatch, lignes) == _attendu(1796467692)
 
 
-def test_fichier_illisible_rien_affiche(tmp_path, monkeypatch):
-    f = tmp_path / "update_status.json"
-    f.write_text("{pas du json")
-    monkeypatch.setattr(context_processors, "UPDATE_STATUS_FILE", f)
-    assert context_processors.last_software_update(None)["LAST_SOFTWARE_UPDATE"] is None
+def test_pas_de_reflog_rien_affiche(tmp_path, monkeypatch):
+    assert _reflog(tmp_path, monkeypatch, None) is None
+
+
+def test_reflog_vide_rien_affiche(tmp_path, monkeypatch):
+    assert _reflog(tmp_path, monkeypatch, []) is None
+
+
+def test_reflog_illisible_rien_affiche(tmp_path, monkeypatch):
+    assert _reflog(tmp_path, monkeypatch, ["n'importe quoi\n"]) is None
 
 
 def test_dashboard_affiche_la_date_de_maj(tmp_path, monkeypatch):
-    f = tmp_path / "update_status.json"
-    f.write_text(json.dumps({"phase": "done", "success": True, "timestamp": "2026-11-05 12:39:24"}))
-    monkeypatch.setattr(context_processors, "UPDATE_STATUS_FILE", f)
+    f = tmp_path / "HEAD"
+    f.write_text(_ligne(1796467692, "pull: Fast-forward"))
+    monkeypatch.setattr(context_processors, "GIT_REFLOG_FILE", f)
     html = Client().get("/").content.decode()
-    assert "Dernière mise à jour : 05/11/2026 à 12:39" in html
+    assert f"Dernière mise à jour : {_attendu(1796467692)}" in html
