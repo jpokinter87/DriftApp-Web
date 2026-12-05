@@ -35,6 +35,19 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   cochée, le cimier quitte bien la butée haute en 1,5 s (sinon `cimier_stalled` →
   allonger `pulse_s`) et y revient au créneau suivant ; régler `threshold_c`,
   `pulse_s`, `interval_s` ; consommation des batteries sur une nuit froide.
+- **Nuit du 04 au 05/12 (zip `logs/terrain/2026-12-04.zip`, −1,5 °C)** : ✅ section
+  présente, `would_pulse` case décochée (17:04), case cochée à chaud (17:35), 130
+  impulsions sans un seul `cimier_stalled`, fermeture du matin normale (22,0 s à 06:49,
+  contre 9 calages le 01/12 à −4 °C). Serge a réduit `pulse_s` à 0,8 s (redémarrage à
+  17:40) : le cimier retombe en butée haute sous son poids, 85 retours sur 129 en `noop
+  already_open` → un mouvement toutes les 6 min. Batteries 12,50 → 11,45 V, même pente
+  que le 01/12 sans antigel. **6.41.5** : `pulse_s`/`interval_s` relus à chaud,
+  impulsion immédiate si le cimier est retombé (`antifreeze_fell_back`).
+- **Reste à valider** : nuit à `pulse_s` 1,5 s (le cimier ne retombe plus ?), une
+  impulsion toutes les 3 min en cas de retombée (`antifreeze_fell_back` suivi d'un
+  `antifreeze_pulse` à la même seconde), réglage changé en séance
+  (`antifreeze_setting_changed`) ; moteur entraîné hors tension par le poids : sans
+  gravité à cette vitesse a priori, à surveiller.
 
 ### Dashboard réorganisé, croquis de Serge (6.38.0) et colonne gauche fixe (6.38.1)
 - **Ouvert le** 02/12/2026. Caméras à droite de Cimier + Supervision ; Supervision en

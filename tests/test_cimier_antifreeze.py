@@ -297,3 +297,36 @@ def test_status_publishes_antifreeze(ipc_manager, tmp_path, journal) -> None:
         "threshold_c": 3.0,
         "next_move_in_s": None,
     }
+
+
+def test_pulse_and_interval_are_hot_reloaded_from_config(ipc_manager, tmp_path, journal) -> None:
+    """Retour terrain 04/12 : Serge doit pouvoir régler la durée en pleine séance."""
+    service, mech, clock, ps, _ = _service(ipc_manager, tmp_path)
+    config_path = tmp_path / "config.json"
+    config_path.write_text(
+        json.dumps({"cimier": {"antifreeze": {"enabled": True, "pulse_s": 0.5, "interval_s": 60}}})
+    )
+    service._config_path = config_path
+    service.tick()
+    assert 0.95 < mech.position < 1.0  # ~0,5 s de moteur au lieu de 1,5 s
+    _tick_after(service, clock, 60.0)
+    assert mech.open_switch  # retour dès 60 s
+
+
+def test_return_finding_cimier_back_on_open_stop_pulses_at_once(
+    ipc_manager, tmp_path, journal
+) -> None:
+    """Retour terrain 04/12 : le poids ramène le cimier en butée haute avant le
+    retour ; ce créneau ne doit pas être perdu (un mouvement toutes les 6 min)."""
+    service, mech, clock, ps, _ = _service(ipc_manager, tmp_path)
+    service.tick()
+    assert not mech.open_switch
+    mech._position = 1.0  # retombé tout seul sur la butée haute (poids)
+    _tick_after(service, clock, INTERVAL_S)
+    assert not mech.open_switch  # nouvelle impulsion tout de suite
+    assert ps.on_count == 2
+    assert [e["action"] for e in journal if e["event"] == "antifreeze"] == [
+        "pulse",
+        "fell_back",
+        "pulse",
+    ]

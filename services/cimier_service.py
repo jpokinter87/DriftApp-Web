@@ -1328,19 +1328,24 @@ class CimierService:
         None si le fichier est illisible, structurellement inattendu ou sans
         cette clé : l'appelant garde alors son état courant.
         """
+        section = self._read_config_section(section_name)
+        if key not in section:
+            return None
+        return bool(section.get(key))
+
+    def _read_config_section(self, section_name: str) -> Dict[str, Any]:
+        """Relit ``cimier.<section_name>`` dans data/config.json ({} si illisible)."""
         try:
             with open(self._config_path, "r") as fh:
                 cfg = json.load(fh)
         except (IOError, OSError, ValueError) as exc:
-            logger.debug("cimier_event=config_flag_refresh_skip key=%s exc=%s", key, exc)
-            return None
+            logger.debug("cimier_event=config_flag_refresh_skip key=%s exc=%s", section_name, exc)
+            return {}
         if not isinstance(cfg, dict):
-            return None
+            return {}
         cimier_section = cfg.get("cimier")
         section = cimier_section.get(section_name, {}) if isinstance(cimier_section, dict) else {}
-        if not isinstance(section, dict) or key not in section:
-            return None
-        return bool(section.get(key))
+        return section if isinstance(section, dict) else {}
 
     def _turn_rain_heater_on(self) -> None:
         """Allume la résistance chauffante (démarrage et keepalive).
@@ -1568,7 +1573,9 @@ class CimierService:
 
         Cimier ouvert, froid et case cochée : impulsion vers la fermeture. Au
         créneau suivant, retour jusqu'à la butée d'ouverture — même si le froid
-        a cessé ou que la case a été décochée entre-temps. Fermé : rien.
+        a cessé ou que la case a été décochée entre-temps. Fermé : rien. Si le
+        poids a déjà ramené le cimier en butée haute, le créneau du retour sert
+        directement à l'impulsion suivante (6.41.5).
         """
         cfg = self._config.antifreeze
         now = self._clock()
@@ -1577,21 +1584,20 @@ class CimierService:
         if self._last_rain_state == RAIN_WET:
             return False  # la pluie a la main
         if self._antifreeze_away:
-            self._antifreeze_move(ACTION_OPEN, None, "return")
-            return True
+            self._antifreeze_reload_config()
+            if self._read_cimier_state_now() != CIMIER_STATE_OPEN:
+                self._antifreeze_move(ACTION_OPEN, None, "return")
+                return True
+            self._antifreeze_away = False
+            t_c = self._temperature_monitor.describe().get("t_c")
+            logger.info("cimier_event=antifreeze_fell_back t_c=%s", t_c)
+            night_journal.append_event("antifreeze", action="fell_back", t_c=t_c)
         if not self._antifreeze_cold():
             self._antifreeze_would_notified = False
             return False
         # Une évaluation complète (lecture des butées, de config.json) par créneau.
+        self._antifreeze_reload_config()
         self._antifreeze_next_ts = now + cfg.interval_s
-        armed = self._read_config_flag("antifreeze", "enabled")
-        if armed is not None and armed != cfg.enabled:
-            logger.info(
-                "cimier_event=antifreeze_protection_changed from=%s to=%s source=config_hot_reload",
-                cfg.enabled,
-                armed,
-            )
-            cfg.enabled = armed
         if self._read_cimier_state_now() != CIMIER_STATE_OPEN:
             return False
         t_c = self._temperature_monitor.describe().get("t_c")
@@ -1603,6 +1609,34 @@ class CimierService:
             return False
         self._antifreeze_move(ACTION_CLOSE, cfg.pulse_s, "pulse")
         return True
+
+    def _antifreeze_reload_config(self) -> None:
+        """Relit à chaud la case, ``pulse_s`` et ``interval_s`` (réglables en séance)."""
+        cfg = self._config.antifreeze
+        section = self._read_config_section("antifreeze")
+        if "enabled" in section and bool(section["enabled"]) != cfg.enabled:
+            logger.info(
+                "cimier_event=antifreeze_protection_changed from=%s to=%s source=config_hot_reload",
+                cfg.enabled,
+                bool(section["enabled"]),
+            )
+            cfg.enabled = bool(section["enabled"])
+        for key in ("pulse_s", "interval_s"):
+            if key not in section:
+                continue
+            try:
+                value = float(section[key])
+            except (TypeError, ValueError):
+                continue
+            if value > 0 and value != getattr(cfg, key):
+                logger.info(
+                    "cimier_event=antifreeze_setting_changed key=%s from=%s to=%s "
+                    "source=config_hot_reload",
+                    key,
+                    getattr(cfg, key),
+                    value,
+                )
+                setattr(cfg, key, value)
 
     def _antifreeze_move(self, action: str, max_motor_s: Optional[float], kind: str) -> None:
         """Impulsion (``pulse``) ou retour en butée d'ouverture (``return``)."""
