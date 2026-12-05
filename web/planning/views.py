@@ -2,6 +2,7 @@
 
 POST /api/planning/selection/  {nom, ra_deg, dec_deg}  objet choisi au dashboard (J2000)
 GET  /api/planning/selection/                          dernier objet choisi
+GET  /api/planning/etat/                               AstroPlan utilisable ? sinon problème + solution
 GET  /api/planning/plan/?targets=1..4                  soirée de la nuit en cours
 POST /api/planning/save/  {plan, site_id, rig_id, nuit, nom}  enregistrée dans AstroPlan
 
@@ -20,10 +21,13 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from core.astroplan_client import AstroPlanClient, AstroPlanError
+from core.astroplan_client import AstroPlanClient, AstroPlanError, AstroPlanTropAncien
 from core.config.config_loader import load_config
 
 SELECTION_FILE = Path("/dev/shm/driftapp_selection.json")
+
+# Vérification de l'état (onglet, pastille ⚠️) : jamais plus de quelques secondes.
+ETAT_TIMEOUT_S = 3.0
 
 
 def _astroplan():
@@ -50,6 +54,53 @@ def _non_configure():
         {"error": "AstroPlan non configuré (astroplan.url, page Configuration)"},
         status=status.HTTP_400_BAD_REQUEST,
     )
+
+
+class EtatView(APIView):
+    """AstroPlan utilisable ? Sinon le problème et sa solution, en mots d'opérateur (6.42.0)."""
+
+    def get(self, request):
+        cfg = load_config(Path(settings.DRIFTAPP_CONFIG)).astroplan
+        if not cfg.url:
+            return Response(
+                {
+                    "etat": "non_configure",
+                    "probleme": "L'adresse d'AstroPlan n'est pas renseignée.",
+                    "solution": (
+                        "Dans l'onglet Configuration, section astroplan, renseigner son "
+                        "adresse (par exemple http://127.0.0.1:8765 si AstroPlan tourne sur "
+                        "ce Pi), enregistrer, puis revenir ici."
+                    ),
+                }
+            )
+        client = AstroPlanClient(cfg.url, min(cfg.timeout_s, ETAT_TIMEOUT_S))
+        try:
+            version = client.verifier_version()
+        except AstroPlanTropAncien as exc:
+            return Response(
+                {
+                    "etat": "trop_ancien",
+                    "probleme": f"{exc}.",
+                    "solution": (
+                        "Ouvrir AstroPlan et cliquer sur « ↻ MAJ » en haut à droite. "
+                        "Une fois la mise à jour faite, revenir ici et cliquer sur "
+                        "« ↻ Recalculer »."
+                    ),
+                }
+            )
+        except AstroPlanError as exc:
+            return Response(
+                {
+                    "etat": "injoignable",
+                    "probleme": f"{exc}.",
+                    "solution": (
+                        "Vérifier qu'AstroPlan est lancé en ouvrant sa page dans le "
+                        "navigateur. S'il répond, son adresse est fausse : la corriger dans "
+                        "l'onglet Configuration, section astroplan. Puis « ↻ Recalculer »."
+                    ),
+                }
+            )
+        return Response({"etat": "ok", "version": version})
 
 
 class SelectionView(APIView):

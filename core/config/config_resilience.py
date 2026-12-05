@@ -495,7 +495,7 @@ HELP_REGISTRY: dict[str, str] = {
     # --- astroplan ---
     "astroplan.url": (
         "Adresse d'AstroPlan (ex. http://127.0.0.1:8765) interrogée par l'onglet "
-        "« Planification ». Vide = onglet absent. AstroPlan sur une autre machine : le "
+        "« Planification ». Vide = onglet marqué ⚠️. AstroPlan sur une autre machine : le "
         "lancer avec --host 0.0.0.0 --allowed-host <son adresse>."
     ),
     "astroplan.timeout_s": (

@@ -74,7 +74,6 @@ TEMPLATES = [
                 "driftapp_web.context_processors.app_version",
                 "driftapp_web.context_processors.last_software_update",
                 "driftapp_web.context_processors.site_coords",
-                "driftapp_web.context_processors.astroplan_enabled",
             ],
         },
     },

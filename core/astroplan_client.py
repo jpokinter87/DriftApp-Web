@@ -27,6 +27,10 @@ class AstroPlanError(Exception):
     """AstroPlan injoignable ou réponse refusée (message pour l'opérateur)."""
 
 
+class AstroPlanTropAncien(AstroPlanError):
+    """AstroPlan joignable, mais d'une version antérieure à ``VERSION_MINIMALE``."""
+
+
 class AstroPlanClient:
     def __init__(
         self, url: str, timeout_s: float = 30.0, urlopen: Urlopen = urllib.request.urlopen
@@ -74,7 +78,7 @@ class AstroPlanClient:
     ) -> Dict[str, Any]:
         """Soirée de ``nuit`` avec l'objet imposé : réponse de ``/planner/plan`` complétée
         de ``site`` et ``rig``."""
-        self._verifier_version()
+        self.verifier_version()
         site, rig = self.site_et_materiel()
         corps = {
             "site_id": site["id"],
@@ -88,18 +92,20 @@ class AstroPlanClient:
         resultat["rig"] = rig
         return resultat
 
-    def _verifier_version(self) -> None:
+    def verifier_version(self) -> str:
+        """Version d'AstroPlan ; ``AstroPlanTropAncien`` si elle est trop ancienne."""
         version = str((self._appel("GET", "/health") or {}).get("version", ""))
         try:
             trop_ancienne = tuple(int(x) for x in version.split(".")[:3]) < VERSION_MINIMALE
         except ValueError:
-            return  # version illisible : on laisse AstroPlan répondre
+            return version  # version illisible : on laisse AstroPlan répondre
         if trop_ancienne:
             minimale = ".".join(map(str, VERSION_MINIMALE))
-            raise AstroPlanError(
+            raise AstroPlanTropAncien(
                 f"AstroPlan {version} trop ancien : il faut la {minimale} ou plus pour "
                 "imposer l'objet choisi (mettre AstroPlan à jour et le relancer)"
             )
+        return version
 
     def enregistrer(
         self,

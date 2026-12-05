@@ -9,7 +9,7 @@ from datetime import date
 
 import pytest
 
-from core.astroplan_client import AstroPlanClient, AstroPlanError
+from core.astroplan_client import AstroPlanClient, AstroPlanError, AstroPlanTropAncien
 
 SITES = [{"id": "s2", "name": "Autre"}, {"id": "s1", "name": "Ubik", "is_default": True}]
 RIGS = [{"rig": {"id": "r1", "name": "Lunette", "is_default": True}, "optics": {}}]
@@ -129,3 +129,14 @@ def test_astroplan_sans_site() -> None:
 
     with pytest.raises(AstroPlanError, match="aucun site"):
         AstroPlanClient("http://ap:8765", urlopen=urlopen).site_et_materiel()
+
+
+def test_verifier_version_rend_la_version() -> None:
+    client = AstroPlanClient("http://ap:8765", urlopen=FauxAstroPlan(version="0.27.0"))
+    assert client.verifier_version() == "0.27.0"
+
+
+def test_verifier_version_distingue_trop_ancien() -> None:
+    client = AstroPlanClient("http://ap:8765", urlopen=FauxAstroPlan(version="0.22.3"))
+    with pytest.raises(AstroPlanTropAncien, match=r"0\.22\.3.*0\.26\.0"):
+        client.verifier_version()

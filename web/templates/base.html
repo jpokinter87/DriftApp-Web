@@ -87,7 +87,6 @@
                           {% endif %}">
                     Session
                 </a>
-                {% if ASTROPLAN_ENABLED %}
                 <a href="/planification/"
                    class="nav-tab px-3 py-1.5 rounded-button text-sm font-medium transition-colors duration-200
                           {% if active_tab == 'planning' %}
@@ -95,9 +94,9 @@
                           {% else %}
                           text-obs-text-secondary hover:text-obs-text hover:bg-obs-hover
                           {% endif %}">
-                    Planification
+                    Planification<span id="planning-alerte" style="margin-left: 0.25rem" hidden
+                        aria-label="AstroPlan indisponible : ouvrir l'onglet pour la solution">⚠️</span>
                 </a>
-                {% endif %}
                 <a href="/configuration/"
                    class="nav-tab px-3 py-1.5 rounded-button text-sm font-medium transition-colors duration-200
                           {% if active_tab == 'config' %}
@@ -156,6 +155,16 @@
                 setInterval(tick, 1000);
             }
         })();
+    </script>
+
+    <!-- Pastille ⚠️ de l'onglet Planification : AstroPlan pas utilisable (6.42.0) -->
+    <script>
+        fetch('/api/planning/etat/')
+            .then((r) => r.json())
+            .then((e) => {
+                document.getElementById('planning-alerte').hidden = e.etat === 'ok';
+            })
+            .catch(() => {});
     </script>
 
     {% block extra_js %}{% endblock %}

@@ -14,7 +14,12 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   même jour. Spec/plan : `docs/superpowers/{specs,plans}/2026-12-03-planification-astroplan.md`.
 - **À décider** : où tourne AstroPlan pendant les nuits (Pi ou PC de l'observatoire),
   puis renseigner `astroplan.url` sur le Pi (vide aujourd'hui = onglet masqué).
-- **À valider** : onglet visible une fois l'adresse saisie ; soirée affichée pour une
+- **05/12** : Serge ne trouve pas l'onglet (adresse vide sur le Pi, et AstroPlan pas à
+  jour). **6.42.0** : onglet toujours visible, ⚠️ et panneau « problème + solution »
+  quand AstroPlan n'est pas utilisable (adresse vide, injoignable, trop ancien), API
+  `/api/planning/etat/`. Spec/plan : `docs/superpowers/{specs,plans}/2026-12-05-onglet-planification-toujours-visible.md`.
+- **À valider** : onglet présent avec ⚠️ tant que l'adresse est vide, panneau lisible
+  au doigt sur le kiosque ; ⚠️ disparu une fois l'adresse saisie et AstroPlan à jour ; soirée affichée pour une
   cible Messier et pour une cible ASIAIR faible ; soirée enregistrée visible dans
   AstroPlan (Planifier → Sessions sauvegardées) ; tenue du Pi si AstroPlan y tourne.
 

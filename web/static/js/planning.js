@@ -67,8 +67,35 @@ function majSelecteur() {
     });
 }
 
+/** AstroPlan utilisable ? Sinon panneau « problème + solution » et ⚠️ sur l'onglet (6.42.0). */
+async function astroplanPret() {
+    etat('Vérification d\'AstroPlan…');
+    const e = await appel('/api/planning/etat/').catch((err) => ({
+        etat: 'erreur', probleme: err.message, solution: 'Recharger la page.',
+    }));
+    const pret = e.etat === 'ok';
+    $('plan-probleme-panel').hidden = pret;
+    const alerte = $('planning-alerte');
+    if (alerte) alerte.hidden = pret;
+    if (!pret) {
+        $('plan-probleme').textContent = e.probleme;
+        $('plan-solution').textContent = e.solution;
+        ['plan-nuit-panel', 'plan-creneaux-panel', 'plan-courbe-panel'].forEach((id) => {
+            $(id).hidden = true;
+        });
+        etat('');
+    }
+    return pret;
+}
+
 async function calculer() {
     $('plan-enregistrer').disabled = true;
+    if (!(await astroplanPret())) {
+        planState.resultat = null;
+        const selection = await appel('/api/planning/selection/').catch(() => ({}));
+        afficherObjet(selection.selection, null);
+        return;
+    }
     etat('Calcul de la soirée par AstroPlan…');
     try {
         const r = await appel(`/api/planning/plan/?targets=${planState.nbCibles}`);

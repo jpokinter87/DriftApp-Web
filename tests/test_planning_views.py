@@ -23,7 +23,7 @@ django.setup()
 
 from rest_framework.test import APIClient  # noqa: E402
 
-from core.astroplan_client import AstroPlanError  # noqa: E402
+from core.astroplan_client import AstroPlanError, AstroPlanTropAncien  # noqa: E402
 from planning import views  # noqa: E402
 
 M31 = {"nom": "M31", "ra_deg": 10.6847, "dec_deg": 41.2688}
@@ -156,14 +156,66 @@ def test_enregistrer_incomplet(api_client, astroplan) -> None:
     assert astroplan.appels == []
 
 
-def test_onglet_visible_seulement_si_configure(api_client, tmp_path, monkeypatch) -> None:
+def _config_astroplan(tmp_path, monkeypatch, url):
     from django.conf import settings
 
     config = json.loads(Path(settings.DRIFTAPP_CONFIG).read_text())
-    for url, visible in (("", False), ("http://127.0.0.1:8765", True)):
-        config["astroplan"] = {"url": url}
-        fichier = tmp_path / "config.json"
-        fichier.write_text(json.dumps(config))
-        monkeypatch.setattr(settings, "DRIFTAPP_CONFIG", str(fichier))
+    config["astroplan"] = {"url": url, "timeout_s": 30.0}
+    fichier = tmp_path / "config.json"
+    fichier.write_text(json.dumps(config))
+    monkeypatch.setattr(settings, "DRIFTAPP_CONFIG", str(fichier))
+
+
+def test_onglet_toujours_present(api_client, tmp_path, monkeypatch) -> None:
+    """Retour du 05/12 : sans adresse, l'onglet disparaissait et Serge ne le trouvait pas."""
+    for url in ("", "http://127.0.0.1:8765"):
+        _config_astroplan(tmp_path, monkeypatch, url)
         page = api_client.get("/").content.decode()
-        assert ('href="/planification/"' in page) is visible
+        assert 'href="/planification/"' in page
+        assert 'id="planning-alerte"' in page
+
+
+def test_etat_non_configure(api_client, tmp_path, monkeypatch) -> None:
+    _config_astroplan(tmp_path, monkeypatch, "")
+    res = api_client.get("/api/planning/etat/")
+    assert res.status_code == 200
+    assert res.data["etat"] == "non_configure"
+    assert "Configuration" in res.data["solution"]
+
+
+class _FauxVerif:
+    def __init__(self, url, timeout_s, resultat):
+        self.timeout_s = timeout_s
+        self.resultat = resultat
+
+    def verifier_version(self):
+        if isinstance(self.resultat, Exception):
+            raise self.resultat
+        return self.resultat
+
+
+@pytest.mark.parametrize(
+    "resultat, etat, mot",
+    [
+        ("0.27.0", "ok", None),
+        (AstroPlanTropAncien("AstroPlan 0.22.3 trop ancien"), "trop_ancien", "↻ MAJ"),
+        (AstroPlanError("AstroPlan injoignable (x) : refused"), "injoignable", "lancé"),
+    ],
+)
+def test_etat_d_astroplan(api_client, tmp_path, monkeypatch, resultat, etat, mot) -> None:
+    _config_astroplan(tmp_path, monkeypatch, "http://127.0.0.1:8765")
+    crees = []
+
+    def fabrique(url, timeout_s):
+        crees.append(_FauxVerif(url, timeout_s, resultat))
+        return crees[-1]
+
+    monkeypatch.setattr(views, "AstroPlanClient", fabrique)
+    res = api_client.get("/api/planning/etat/")
+    assert res.status_code == 200
+    assert res.data["etat"] == etat
+    assert crees[0].timeout_s <= 3.0  # ne fige jamais une page
+    if mot:
+        assert mot in res.data["solution"]
+    else:
+        assert res.data["version"] == "0.27.0"

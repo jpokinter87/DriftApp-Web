@@ -217,7 +217,7 @@
     "monitor_enabled": true
   },
   "astroplan": {
-    "_comment": "6.41.0 — AstroPlan, interrogé par l'onglet « Planification » (soirée possible autour de l'objet sélectionné, bouton « Enregistrer dans AstroPlan »). url vide = onglet absent. Site et matériel = ceux par défaut dans AstroPlan. AstroPlan sur une autre machine : le lancer avec --host 0.0.0.0 --allowed-host <son adresse>.",
+    "_comment": "6.41.0 — AstroPlan, interrogé par l'onglet « Planification » (soirée possible autour de l'objet sélectionné, bouton « Enregistrer dans AstroPlan »). url vide = onglet marqué ⚠️ qui explique quoi faire (6.42.0). Site et matériel = ceux par défaut dans AstroPlan. AstroPlan sur une autre machine : le lancer avec --host 0.0.0.0 --allowed-host <son adresse>.",
     "url": "",
     "timeout_s": 30.0
   },

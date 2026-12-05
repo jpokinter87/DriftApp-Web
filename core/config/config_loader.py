@@ -496,7 +496,7 @@ class AsiairConfig:
 @dataclass
 class AstroPlanConfig:
     """AstroPlan, interrogé par l'onglet « Planification » (6.41.0) : soirée possible
-    autour de l'objet sélectionné. ``url`` vide = onglet absent. Site et matériel =
+    autour de l'objet sélectionné. ``url`` vide = onglet marqué ⚠️ (6.42.0). Site et matériel =
     ceux par défaut dans AstroPlan.
     """
 
