@@ -11,6 +11,7 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 La version la plus récente est en haut. Les versions ≤ 4.6 sont détaillées plus bas.
 
+| **6.43.4** | Décembre 2026 | **Outillage (aucun changement sur le Pi)** : le plugin de design `impeccable` (`.claude/skills/impeccable/`, `.github/agents/`, `.github/hooks/`, `.github/skills/`) et les générateurs PDF locaux `gen_description_coupole_pdf.py` / `gen_protocole_vitesse_pdf.py` (chemins de la machine de dev) passent dans `.gitignore` ; les deux générateurs quittent le dépôt et restent sur la machine de dev. |
 | **6.43.3** | Décembre 2026 | **Outillage (aucun changement sur le Pi)** : le skill `/message-user` passe au niveau global (`~/.claude/skills/message-user/`, partagé avec AstroPlan) ; sa copie dans le dépôt et `tests/test_message_whatsapp.py` sont retirés, les tests suivent le script dans le skill global. |
 | **6.43.2** | Décembre 2026 | **Lockfile suivi au bump** : le skill `/pre-push` régénère `uv.lock` après le changement de version ; sans cela la CI échouait à l'étape « Lockfile à jour » (`uv lock --check`), comme pour 6.41.4 → 6.43.0. |
 | **6.43.1** | Décembre 2026 | **Date de dernière mise à jour juste** (pied de page du dashboard) : lue dans le reflog git (`.git/logs/HEAD`) au lieu du statut OTA (`logs/update_status.json`), qui restait figé à la dernière OTA (22/10) quand le code avançait par `git pull`, et disparaissait après une MAJ terminée avec avertissements. Affiche aussi la version : « 05/12/2026 à 11:48 (6.43.1) ». |

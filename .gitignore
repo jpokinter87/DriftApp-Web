@@ -101,3 +101,11 @@ data/hardware_reference.tmp
 # Dernière erreur cimier non acquittée (dashboard)
 data/cimier_alert.json
 data/cimier_alert.tmp
+# Plugin de design impeccable (outillage local, pas le dépôt)
+.claude/skills/impeccable/
+.github/agents/
+.github/hooks/
+.github/skills/
+# Générateurs PDF locaux (chemins de la machine de dev)
+scripts/diagnostics/gen_description_coupole_pdf.py
+scripts/diagnostics/gen_protocole_vitesse_pdf.py
