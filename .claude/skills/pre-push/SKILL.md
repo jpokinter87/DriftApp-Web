@@ -76,6 +76,9 @@ exception légitime : `127.0.0.1` dans des tests/fixtures (déjà exclus du scan
 mineur pour un milestone complet. Sans bump, la MAJ OTA n'est jamais proposée sur
 le terrain. Ajouter la ligne correspondante en tête du tableau de `CHANGELOG.md`.
 
+Après le bump, lancer `uv lock` et inclure `uv.lock` dans le commit : la CI vérifie
+`uv lock --check` et échoue si la version du lockfile ne suit pas `pyproject.toml`.
+
 ## Étape 5 — Message de commit
 
 Rédiger un message **conventionnel** calqué sur l'historique du dépôt :
