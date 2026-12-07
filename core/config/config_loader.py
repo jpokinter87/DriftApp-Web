@@ -314,13 +314,16 @@ class AntifreezeConfig:
     ``enabled`` est la case « Protection antigel » du dashboard (relue à chaud).
     Cimier ouvert et température extérieure ≤ ``threshold_c`` : une impulsion de
     ``pulse_s`` secondes de moteur vers la fermeture, puis ``interval_s`` plus
-    tard un retour jusqu'à la butée d'ouverture, et ainsi de suite.
+    tard un retour jusqu'à la butée d'ouverture, et ainsi de suite. Après une
+    commande normale (ouverture, fermeture), première impulsion pas avant
+    ``start_delay_s`` (6.43.6).
     """
 
     enabled: bool = False
     threshold_c: float = 3.0
     pulse_s: float = 1.5
     interval_s: float = 180.0
+    start_delay_s: float = 600.0
 
 
 VALID_AUTOMATION_MODES = ("manual", "semi", "full")
@@ -874,6 +877,7 @@ class ConfigLoader:
             threshold_c=float(a.get("threshold_c", d.threshold_c)),
             pulse_s=float(a.get("pulse_s", d.pulse_s)),
             interval_s=float(a.get("interval_s", d.interval_s)),
+            start_delay_s=float(a.get("start_delay_s", d.start_delay_s)),
         )
 
     def _parse_cimier(self) -> CimierConfig:

@@ -18,7 +18,7 @@
       :class="{
         'text-accent-green': $store.dashboard.displayedCimierState() === 'open',
         'text-accent-amber-light animate-pulse': ['cycle','opening','closing'].includes($store.dashboard.displayedCimierState()),
-        'text-accent-amber': $store.dashboard.displayedCimierState() === 'closed',
+        'text-accent-amber': ['closed','ajar'].includes($store.dashboard.displayedCimierState()),
         'text-accent-red':   $store.dashboard.displayedCimierState() === 'error',
         'text-obs-text-muted': !$store.dashboard.displayedCimierState() || ['idle','disabled','unknown','cooldown'].includes($store.dashboard.displayedCimierState())
       }"

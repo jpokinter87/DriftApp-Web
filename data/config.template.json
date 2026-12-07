@@ -193,11 +193,12 @@
       "indoor_sensor_id": 100
     },
     "antifreeze": {
-      "_comment": "6.39.0 — protection antigel du cimier. enabled = case « Protection antigel » du cartouche cimier (relue à chaud). Cimier OUVERT et température extérieure ≤ threshold_c : impulsion de pulse_s secondes de moteur vers la fermeture, puis interval_s plus tard retour jusqu'à la butée d'ouverture, et ainsi de suite (un mouvement par créneau). Cimier fermé : rien. Fin du froid ou case décochée : retour en butée au créneau suivant. Décochée : le journal de nuit note seulement « would_pulse ». Valeurs à régler par les essais terrain.",
+      "_comment": "6.39.0 — protection antigel du cimier. enabled = case « Protection antigel » du cartouche cimier (relue à chaud). Cimier OUVERT et température extérieure ≤ threshold_c : impulsion de pulse_s secondes de moteur vers la fermeture, puis interval_s plus tard retour jusqu'à la butée d'ouverture, et ainsi de suite (un mouvement par créneau). Cimier fermé : rien. Fin du froid ou case décochée : retour en butée au créneau suivant. Décochée : le journal de nuit note seulement « would_pulse ». 6.43.6 — après une ouverture ou une fermeture normale, première impulsion pas avant start_delay_s (retour terrain 07/12). Valeurs à régler par les essais terrain.",
       "enabled": false,
       "threshold_c": 3.0,
       "pulse_s": 1.5,
-      "interval_s": 180.0
+      "interval_s": 180.0,
+      "start_delay_s": 600.0
     }
   },
   "boot_calibration": {

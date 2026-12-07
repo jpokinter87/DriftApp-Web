@@ -186,7 +186,12 @@ document.addEventListener('alpine:init', () => {
             if (open && closed) return 'error';   // anomalie capteur (2 butées actives)
             if (open) return 'open';
             if (closed) return 'closed';
-            return c.state === 'error' ? 'error' : 'unknown';
+            if (c.state === 'error') return 'error';
+            // Aucune butée enfoncée alors qu'elles sont bien lues : cimier entre
+            // les deux (retour terrain 07/12, « INCONNU » déroutait).
+            if (c.open_switch === false && c.closed_switch === false
+                && c.health?.switches === true) return 'ajar';
+            return 'unknown';
         },
 
         // Badge état cimier (v6.11.1) — libellé, pastille et couleur dérivés de
@@ -196,20 +201,20 @@ document.addEventListener('alpine:init', () => {
             return ({
                 open: 'OUVERT', closed: 'FERMÉ',
                 opening: 'OUVERTURE…', closing: 'FERMETURE…', cycle: 'CYCLE…',
-                cooldown: 'STABILISATION', error: 'ERREUR',
+                cooldown: 'STABILISATION', error: 'ERREUR', ajar: 'ENTROUVERT',
                 disabled: 'DÉSACTIVÉ', unknown: 'INCONNU',
             })[this.displayedCimierState()] || 'INCONNU';
         },
         cimierStateDot() {
             return ({
                 open: '●', closed: '○', opening: '↑', closing: '↓',
-                cycle: '◉', error: '⚠', cooldown: '◯', disabled: '⊘', unknown: '?',
+                cycle: '◉', error: '⚠', cooldown: '◯', disabled: '⊘', unknown: '?', ajar: '◐',
             })[this.displayedCimierState()] || '○';
         },
         cimierStateClass() {
             const s = this.displayedCimierState();
             if (s === 'open') return 'text-accent-green';
-            if (s === 'closed') return 'text-accent-amber-light';
+            if (s === 'closed' || s === 'ajar') return 'text-accent-amber-light';
             if (['opening', 'closing', 'cycle'].includes(s)) return 'text-accent-amber-light animate-pulse';
             if (s === 'error') return 'text-accent-red';
             return 'text-obs-text-muted';

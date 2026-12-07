@@ -26,8 +26,10 @@ cimier à intervalle régulier tant qu'il fait froid, pour qu'il ne se fige pas.
 ## Cohabitation
 
 - Toute commande normale (manuel, scheduler, pluie) passe avant : elle remet le cimier
-  en butée, l'antigel oublie son décollement et repart du début.
-- Décollé, le cimier n'est sur aucune butée (« inconnu ») : la pluie et la fermeture du
+  en butée, l'antigel oublie son décollement et repart du début, **pas avant
+  `start_delay_s`** (10 min, 6.43.6 : retour terrain 07/12, l'impulsion partait 2 s
+  après l'arrivée en butée haute d'une ouverture manuelle).
+- Décollé, le cimier n'est sur aucune butée (affiché « ENTROUVERT » depuis la 6.43.6) : la pluie et la fermeture du
   matin le ferment normalement — c'est voulu.
 - Jamais d'impulsion pendant le repos post-cycle (`post_off_quiet_s`) ni s'il pleut
   (capteur mouillé) : la pluie a la main.
@@ -43,6 +45,7 @@ cimier à intervalle régulier tant qu'il fait froid, pour qu'il ne se fige pas.
 | `threshold_c` | `3.0` | Déclenchement à ce seuil et en dessous |
 | `pulse_s` | `1.5` | Durée de moteur de l'impulsion vers la fermeture |
 | `interval_s` | `180.0` | Délai entre deux mouvements |
+| `start_delay_s` | `600.0` | Délai après une commande normale avant la première impulsion |
 
 ## Interface
 

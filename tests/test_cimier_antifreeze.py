@@ -330,3 +330,23 @@ def test_return_finding_cimier_back_on_open_stop_pulses_at_once(
         "fell_back",
         "pulse",
     ]
+
+
+def test_config_parses_start_delay() -> None:
+    assert AntifreezeConfig().start_delay_s == 600.0
+    assert ConfigLoader._parse_antifreeze({"start_delay_s": "120"}).start_delay_s == 120.0
+
+
+def test_no_pulse_right_after_a_normal_opening(ipc_manager, tmp_path, journal) -> None:
+    """Retour terrain 07/12 : l'impulsion partait 2 s après l'arrivée en butée
+    haute d'une ouverture manuelle. Une commande normale laisse ``start_delay_s``
+    au cimier avant la première impulsion."""
+    service, mech, clock, ps, _ = _service(ipc_manager, tmp_path, initial="closed")
+    service.execute_command({"id": "ouverture", "action": "open"})
+    assert mech.open_switch
+    _tick_after(service, clock, 60.0)
+    _tick_after(service, clock, INTERVAL_S)
+    _tick_after(service, clock, 300.0)
+    assert mech.open_switch and ps.on_count == 1  # 9 min après : toujours rien
+    _tick_after(service, clock, 60.0)
+    assert not mech.open_switch and ps.on_count == 2  # passé 10 min : impulsion

@@ -61,6 +61,16 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   `antifreeze_pulse` à la même seconde), réglage changé en séance
   (`antifreeze_setting_changed`) ; moteur entraîné hors tension par le poids : sans
   gravité à cette vitesse a priori, à surveiller.
+- **07/12, 16:59 → 17:06 (zip `logs/terrain/2026-12-07.zip`, +0,2 °C)** : l'impulsion
+  partait 2 s puis 7 s après l'arrivée en butée haute d'une ouverture manuelle
+  (16:59:30 → 16:59:32, 17:02:30 → 17:02:37). Serge avait l'impression que le cimier
+  repartait avant d'arriver en haut, et il a décoché la case. Cause : une commande
+  normale remettait le décollement à zéro sans repousser le créneau. **6.43.6** :
+  `start_delay_s` (600 s) après toute commande normale ; état « ENTROUVERT » au repos
+  entre les butées.
+- **À valider (6.43.6)** : ouverture manuelle sous 3 °C, case cochée → premier
+  `antifreeze_pulse` au moins 10 min après le `cycle_end action=open` ; le badge affiche
+  ENTROUVERT pendant le décollement.
 
 ### Dashboard réorganisé, croquis de Serge (6.38.0) et colonne gauche fixe (6.38.1)
 - **Ouvert le** 02/12/2026. Caméras à droite de Cimier + Supervision ; Supervision en

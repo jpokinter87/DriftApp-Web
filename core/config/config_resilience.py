@@ -376,6 +376,10 @@ HELP_REGISTRY: dict[str, str] = {
         "Délai (secondes) entre deux mouvements : impulsion, puis retour en butée "
         "d'ouverture, puis impulsion…"
     ),
+    "cimier.antifreeze.start_delay_s": (
+        "Délai (secondes) laissé au cimier après une ouverture ou une fermeture "
+        "normale avant la première impulsion antigel."
+    ),
     # cimier.automation (scheduler astropy)
     "cimier.automation.mode": (
         "Mode d'automatisation du cimier. « manual » : pilotage manuel. « semi » : "

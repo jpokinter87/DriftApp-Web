@@ -606,8 +606,11 @@ class CimierService:
         cmd_id = str(command.get("id", ""))
         self._last_action_value = action
         self._last_command_id_value = cmd_id
-        # Une commande normale remet le cimier en butée : l'antigel repart du début.
+        # Une commande normale remet le cimier en butée : l'antigel repart du
+        # début, et laisse le cimier tranquille start_delay_s (retour terrain 07/12 :
+        # l'impulsion partait 2 s après l'arrivée en butée haute).
         self._antifreeze_away = False
+        self._antifreeze_next_ts = self._clock() + self._config.antifreeze.start_delay_s
 
         if action == ACTION_OPEN and hasattr(self._weather_provider, "release"):
             # Une ouverture décidée par un humain lève le verrou anti-réouverture :
@@ -1611,7 +1614,7 @@ class CimierService:
         return True
 
     def _antifreeze_reload_config(self) -> None:
-        """Relit à chaud la case, ``pulse_s`` et ``interval_s`` (réglables en séance)."""
+        """Relit à chaud la case, ``pulse_s``, ``interval_s`` et ``start_delay_s``."""
         cfg = self._config.antifreeze
         section = self._read_config_section("antifreeze")
         if "enabled" in section and bool(section["enabled"]) != cfg.enabled:
@@ -1621,7 +1624,7 @@ class CimierService:
                 bool(section["enabled"]),
             )
             cfg.enabled = bool(section["enabled"])
-        for key in ("pulse_s", "interval_s"):
+        for key in ("pulse_s", "interval_s", "start_delay_s"):
             if key not in section:
                 continue
             try:
