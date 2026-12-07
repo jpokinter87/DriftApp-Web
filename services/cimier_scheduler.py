@@ -439,6 +439,11 @@ class CimierScheduler:
             self._cfg.deparking_nudge_deg,
         )
 
+    @property
+    def close_pending(self) -> bool:
+        """Fermeture de fin de nuit décidée, pas encore confirmée (attente du parking)."""
+        return self._close_pending_since is not None
+
     def _trigger_close(self) -> None:
         """Fin de nuit : arrêt du suivi et parking coupole ; fermeture différée.
 

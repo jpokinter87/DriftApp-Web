@@ -61,6 +61,15 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   `antifreeze_pulse` à la même seconde), réglage changé en séance
   (`antifreeze_setting_changed`) ; moteur entraîné hors tension par le poids : sans
   gravité à cette vitesse a priori, à surveiller.
+- **Nuit du 06 au 07/12 (zip `logs/terrain/2026-12-07.zip`, −0,4 à −2,2 °C)** : ✅ case
+  cochée toute la nuit, `pulse_s` 1,5 s : 176 impulsions, 122 retours, 0
+  `cimier_stalled` ; fermeture du matin normale (24,4 s à 07:15:49, −2,2 °C). Le cimier
+  retombe encore seul en butée haute environ une fois sur trois (51
+  `antifreeze_fell_back`). Batteries 12,34 → 11,35 V, même pente que le 04/12.
+  Impulsions 50 s et 63 s après les ouvertures de début de suivi (17:53:56, 01:22:10)
+  → corrigé en 6.43.6. Impulsion à 07:13:35 pendant l'attente du parking avant la
+  fermeture du matin → **6.43.7** : rien tant que `close_pending`. Un `fell_back` noté
+  `t_c=None` (07:13:23), sonde revenue à 07:13:35.
 - **07/12, 16:59 → 17:06 (zip `logs/terrain/2026-12-07.zip`, +0,2 °C)** : l'impulsion
   partait 2 s puis 7 s après l'arrivée en butée haute d'une ouverture manuelle
   (16:59:30 → 16:59:32, 17:02:30 → 17:02:37). Serge avait l'impression que le cimier
@@ -68,9 +77,10 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   normale remettait le décollement à zéro sans repousser le créneau. **6.43.6** :
   `start_delay_s` (600 s) après toute commande normale ; état « ENTROUVERT » au repos
   entre les butées.
-- **À valider (6.43.6)** : ouverture manuelle sous 3 °C, case cochée → premier
+- **À valider (6.43.6 / 6.43.7)** : ouverture manuelle sous 3 °C, case cochée → premier
   `antifreeze_pulse` au moins 10 min après le `cycle_end action=open` ; le badge affiche
-  ENTROUVERT pendant le décollement.
+  ENTROUVERT pendant le décollement ; aucun `antifreeze_*` entre
+  `automation_close_triggered` et `automation_close_confirmed`.
 
 ### Dashboard réorganisé, croquis de Serge (6.38.0) et colonne gauche fixe (6.38.1)
 - **Ouvert le** 02/12/2026. Caméras à droite de Cimier + Supervision ; Supervision en

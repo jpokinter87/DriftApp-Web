@@ -209,6 +209,7 @@ def test_rising_with_open_cimier_triggers_close_three_ipc_in_order():
     # coupole soit au parking (cf. TestCloseAfterParking).
     assert motor.calls == [("tracking_stop",), ("goto", 45.0)]
     assert cimier.commands == []
+    assert sched.close_pending is True  # l'antigel se tient tranquille (07/12)
 
 
 def test_rising_with_closed_cimier_skips_state():

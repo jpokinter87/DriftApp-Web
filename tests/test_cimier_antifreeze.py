@@ -350,3 +350,22 @@ def test_no_pulse_right_after_a_normal_opening(ipc_manager, tmp_path, journal) -
     assert mech.open_switch and ps.on_count == 1  # 9 min après : toujours rien
     _tick_after(service, clock, 60.0)
     assert not mech.open_switch and ps.on_count == 2  # passé 10 min : impulsion
+
+
+class _SchedulerAttendantLeParking:
+    """Fermeture du matin émise, en attente du parking de la coupole."""
+
+    close_pending = True
+
+    def maybe_trigger(self, current_state: str) -> Any:
+        return None
+
+
+def test_no_move_while_morning_close_waits_for_parking(ipc_manager, tmp_path, journal) -> None:
+    """Nuit du 06/12 : une impulsion à 07:13:35, pendant les 2 min où la fermeture
+    du matin attendait le parking. La fermeture arrive : l'antigel ne bouge plus."""
+    service, mech, clock, ps, _ = _service(ipc_manager, tmp_path)
+    service._scheduler = _SchedulerAttendantLeParking()
+    service.tick()
+    _tick_after(service, clock, INTERVAL_S)
+    assert mech.open_switch and ps.on_count == 0

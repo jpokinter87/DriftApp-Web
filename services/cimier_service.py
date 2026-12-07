@@ -1586,6 +1586,8 @@ class CimierService:
             return False
         if self._last_rain_state == RAIN_WET:
             return False  # la pluie a la main
+        if getattr(self._scheduler, "close_pending", False):
+            return False  # fermeture du matin en attente du parking (nuit du 06/12)
         if self._antifreeze_away:
             self._antifreeze_reload_config()
             if self._read_cimier_state_now() != CIMIER_STATE_OPEN:

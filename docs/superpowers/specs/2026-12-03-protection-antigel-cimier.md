@@ -33,6 +33,8 @@ cimier à intervalle régulier tant qu'il fait froid, pour qu'il ne se fige pas.
   matin le ferment normalement — c'est voulu.
 - Jamais d'impulsion pendant le repos post-cycle (`post_off_quiet_s`) ni s'il pleut
   (capteur mouillé) : la pluie a la main.
+- Rien non plus pendant que la fermeture de fin de nuit attend le parking de la coupole
+  (`CimierScheduler.close_pending`, 6.43.7 : impulsion inutile à 07:13 le 07/12).
 - STOP pendant une impulsion : honoré (même boucle que les cycles).
 - Impulsion sans effet (butée haute encore enfoncée à la fin) : cimier probablement
   gelé → erreur `cimier_stalled` (alerte habituelle), journal de nuit ; on retentera au créneau suivant.
