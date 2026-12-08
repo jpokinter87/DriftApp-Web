@@ -542,6 +542,10 @@ Section `cameras` de la page Configuration, `enabled=false` par défaut.
   **Choix de JP (08/12) : Victron Super Cycle 25 Ah** (181 × 77 × 175 mm) + Blue Smart
   IP65 **12/5** (5 A = 0,2C, le maximum conseillé). Blue Smart 1,1 A écarté : chargeur
   d'entretien, ne compense pas la conso nocturne (≈ 0,4 A estimés, non mesurés).
+  **Caméra de surveillance** solidaire de la coupole, sur la batterie via un abaisseur DC-DC :
+  pas de souci avec le chargeur (vérifier entrée max de l'abaisseur ≥ 15 V), mais elle
+  n'était pas comptée dans la réserve : à 3–4 W (≈ 0,3 A, ≈ 5 Ah/nuit d'hiver) la 25 Ah
+  devient juste → deux 25 Ah ou la 38 Ah. Consommation demandée à Serge avant commande.
 - **Prochaine étape** : choix de Serge (AGM ou LiFePO4 chauffante, poids et place), puis
   réglages du Blue Smart ; en attendant, réponses encore ouvertes : câblage du « 12V » .82,
   inventaire des appareils permanents sur la batterie, courant au repos.
