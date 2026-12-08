@@ -546,6 +546,9 @@ Section `cameras` de la page Configuration, `enabled=false` par défaut.
   pas de souci avec le chargeur (vérifier entrée max de l'abaisseur ≥ 15 V), mais elle
   n'était pas comptée dans la réserve : à 3–4 W (≈ 0,3 A, ≈ 5 Ah/nuit d'hiver) la 25 Ah
   devient juste → deux 25 Ah ou la 38 Ah. Consommation demandée à Serge avant commande.
+  **Caméra = 2 W en moyenne (Serge, 08/12)** → ≈ 3 Ah/nuit ; bilan nuit d'hiver ≈ 10 Ah
+  (caméra 3 + Shellys ≈ 6 estimés + antigel ≈ 1). **Conseil final : Victron 38 Ah + Blue
+  Smart 12/7** (≈ 13–14 Ah utilisables par grand froid à 50 %) ; repli : 2 × 25 Ah + 12/10.
 - **Prochaine étape** : choix de Serge (AGM ou LiFePO4 chauffante, poids et place), puis
   réglages du Blue Smart ; en attendant, réponses encore ouvertes : câblage du « 12V » .82,
   inventaire des appareils permanents sur la batterie, courant au repos.
