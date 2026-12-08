@@ -475,6 +475,31 @@ Section `cameras` de la page Configuration, `enabled=false` par défaut.
 
 ## En attente d'un événement
 
+### Énergie du cimier : recharge insuffisante et Uni+ hors plage
+- **Ouvert le** 08/12/2026 (aucun code : diagnostic matériel).
+- **État** : voltmètre « chargeur » (id 101) figé à 12,5–12,6 V jour et nuit (zip
+  `logs/terrain/2026-12-07_nuit.zip`). Batterie 12,32 V au parking à 17:55, **11,92 V**
+  à 18:16 une fois la coupole partie : au parking elle est seulement soutenue, pas
+  chargée (il faut ≈ 14,4 V en absorption). 11,9 V au repos ≈ 20 % pour du plomb, et
+  −15 à 20 % de capacité à −3 °C : la batterie part chaque soir presque vide et se
+  sulfate. Creux sous charge lus pendant les cycles : 11,08 V (04:54), 11,14 V (02:24).
+  Shelly Plus Uni spécifié 12–36 V DC : à 11,2 V il est déjà hors plage, il a décroché au
+  démarrage du moteur à 05:50:03. Antigel ≈ 250 cycles × 4 s ≈ 1 Ah/nuit ; même pente
+  avec et sans antigel (04/12) → la consommation permanente (Shellys Wi-Fi ≈ 0,5–1 W
+  chacun) domine probablement.
+- **Pistes, par ordre de rentabilité** : chargeur 3 étapes (≈ 14,4 V / 13,6 V,
+  compensation en température) sur les contacts du parking ; convertisseur élévateur
+  12 → 24 V dédié à l'Uni+ ; LiFePO4 **basse température** (pas de charge sous 0 °C
+  sans chauffage ou BMS adapté) ; moins de modules Wi-Fi permanents sur la partie
+  mobile ; solaire en appoint seulement (≈ 50 Wh/j pour 50 W en décembre) ; à long
+  terme rail conducteur circulaire 24 V DC à frotteurs (ou induction au parking).
+  Côté logiciel, possible : mesurer la tension au démarrage du moteur (creux réel).
+- **Prochaine étape** : réponses de Serge (message du 08/12) : modèle et réglage du
+  chargeur, type/nombre/capacité des batteries, emplacement du voltmètre 101, inventaire
+  des appareils permanents sur la batterie, courant au repos à la pince DC. Si le
+  chargeur est bien à 12,6 V, son remplacement passe avant tout.
+- **Réf.** : entrée « Antigel sans butées et parking sur le capteur 45° (6.43.8) ».
+
 ### Capteur 45° : remplacement du microswitch par un capteur optique ou inductif
 - **Ouvert le** 04/11/2026. Serge veut remplacer le microswitch SS-5GL (GPIO27, pull-up,
   1 au repos, front 1→0 = 45°, `ems22d_calibrated.py`) par un Omron E3Z-D61 NPN
