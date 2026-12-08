@@ -529,6 +529,13 @@ Section `cameras` de la page Configuration, `enabled=false` par défaut.
   AGM avec compensation par sa sonde interne, LiFePO4 ; à ne pas brancher sur les packs
   actuels). Questions posées : 10 kg de plus côté cimier acceptables ? place pour
   27 × 8 × 18 cm ?
+- **Contrainte (JP, 08/12)** : le poids n'est pas un problème, l'encombrement si :
+  **profondeur max 100 mm** (ne pas percuter les éléments fixes de la couronne). Les AGM
+  au format « plat » tiennent couchées sur la tranche de 77 mm : Victron Super Cycle
+  25 Ah = 181 × 77 × 175 mm (≈ 6,5 kg), 38 Ah = 267 × 77 × 175 mm ; format 18 Ah
+  cyclique 181 × 77 × 167 mm (ex. AmpTech AT12180D, Leoch LP12-18 : vérifier « cyclique »,
+  pas « standby »). Plusieurs en parallèle le long de la couronne si besoin. Les LiFePO4
+  auto-chauffantes repérées sont trop épaisses (100 Ah ≈ 33 × 17 × 22 cm).
 - **Prochaine étape** : choix de Serge (AGM ou LiFePO4 chauffante, poids et place), puis
   réglages du Blue Smart ; en attendant, réponses encore ouvertes : câblage du « 12V » .82,
   inventaire des appareils permanents sur la batterie, courant au repos.
