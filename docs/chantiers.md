@@ -536,6 +536,9 @@ Section `cameras` de la page Configuration, `enabled=false` par défaut.
   cyclique 181 × 77 × 167 mm (ex. AmpTech AT12180D, Leoch LP12-18 : vérifier « cyclique »,
   pas « standby »). Plusieurs en parallèle le long de la couronne si besoin. Les LiFePO4
   auto-chauffantes repérées sont trop épaisses (100 Ah ≈ 33 × 17 × 22 cm).
+  Ni longueur ni hauteur limitées (Serge, 08/12) → proposé : **Victron Super Cycle 38 Ah**
+  (la plus grosse à 77 mm ; la 60 Ah fait 135 mm), une seule + Blue Smart IP65 **12/7**
+  (0,2C), ou deux en parallèle bout à bout + Blue Smart **12/10**.
 - **Prochaine étape** : choix de Serge (AGM ou LiFePO4 chauffante, poids et place), puis
   réglages du Blue Smart ; en attendant, réponses encore ouvertes : câblage du « 12V » .82,
   inventaire des appareils permanents sur la batterie, courant au repos.
