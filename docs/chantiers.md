@@ -475,33 +475,40 @@ Section `cameras` de la page Configuration, `enabled=false` par défaut.
 
 ## En attente d'un événement
 
-### Énergie du cimier : recharge insuffisante et Uni+ hors plage
+### Énergie du cimier : batteries Li-ion 3S inadaptées à l'hiver, Uni+ hors plage
 - **Ouvert le** 08/12/2026 (aucun code : diagnostic matériel).
-- **État** : voltmètre « chargeur » (id 101) figé à 12,5–12,6 V jour et nuit (zip
-  `logs/terrain/2026-12-07_nuit.zip`). Batterie 12,32 V au parking à 17:55, **11,92 V**
-  à 18:16 une fois la coupole partie : au parking elle est seulement soutenue, pas
-  chargée (il faut ≈ 14,4 V en absorption). 11,9 V au repos ≈ 20 % pour du plomb, et
-  −15 à 20 % de capacité à −3 °C : la batterie part chaque soir presque vide et se
-  sulfate. Creux sous charge lus pendant les cycles : 11,08 V (04:54), 11,14 V (02:24).
-  Shelly Plus Uni spécifié 12–36 V DC : à 11,2 V il est déjà hors plage, il a décroché au
-  démarrage du moteur à 05:50:03 — **marge, pas certitude** : nuit du 06/12 creux à 11,13 V
-  (05:16, 2 s après une impulsion) sans perte, contre 11,07 V (04:39) le 07/12 ; repos vers
-  5 h 11,45 V contre 11,24 V, −2,3 °C contre −3,4 °C ; ~25 démarrages tenus à ≤ 11,3 V
-  avant la perte. Autres Shellys restés joignables (pas une panne Wi-Fi). Question posée
-  à Serge : Uni+ revenu seul (heure ?) ou après coupure d'alim ? Antigel ≈ 250 cycles × 4 s ≈ 1 Ah/nuit ; même pente
-  avec et sans antigel (04/12) → la consommation permanente (Shellys Wi-Fi ≈ 0,5–1 W
-  chacun) domine probablement.
-- **Pistes, par ordre de rentabilité** : chargeur 3 étapes (≈ 14,4 V / 13,6 V,
-  compensation en température) sur les contacts du parking ; convertisseur élévateur
-  12 → 24 V dédié à l'Uni+ ; LiFePO4 **basse température** (pas de charge sous 0 °C
-  sans chauffage ou BMS adapté) ; moins de modules Wi-Fi permanents sur la partie
-  mobile ; solaire en appoint seulement (≈ 50 Wh/j pour 50 W en décembre) ; à long
-  terme rail conducteur circulaire 24 V DC à frotteurs (ou induction au parking).
-  Côté logiciel, possible : mesurer la tension au démarrage du moteur (creux réel).
-- **Prochaine étape** : réponses de Serge (message du 08/12) : modèle et réglage du
-  chargeur, type/nombre/capacité des batteries, emplacement du voltmètre 101, inventaire
-  des appareils permanents sur la batterie, courant au repos à la pince DC. Si le
-  chargeur est bien à 12,6 V, son remplacement passe avant tout.
+- **Matériel (photo de Serge, 08/12)** : 2 packs Li-ion 3S « KEDANONE 12V 30000mAh »
+  (AliExpress) + chargeur d'origine **12,6 V 1 A**. 3S Li-ion = 9 V vide, 12,6 V plein :
+  le chargeur 12,6 V est **le bon** pour cette chimie (lecture « plomb » du 08/12
+  corrigée, message de correction envoyé à Serge). Capacité réelle sûrement très
+  inférieure à l'étiquette (quelques Ah). Lien chargeur 10 A envisagé par Serge :
+  **déconseillé** sur ces packs (courant de charge admissible inconnu, protection douteuse).
+- **État** : voltmètre « chargeur » (id 101) 12,5–12,6 V jour et nuit (zip
+  `logs/terrain/2026-12-07_nuit.zip`). Batterie 12,32 V au parking à 17:55, 11,92 V
+  à 18:16 hors parking (≈ 70 % en Li-ion 3S), 11,22 V à 05:45 (≈ 35 %). Écart
+  chargeur/batterie au parking ≈ 0,24 V à ≤ 1 A → contacts ou câblage résistants
+  probables. Recharge limitée par le 1 A (moins la conso des Shellys). **Charge sous
+  0 °C** (coupole à −2,6 °C à 5 h, charge le matin au parking) : interdite pour le Li-ion
+  (plaquage de lithium), packs a priori sans protection en température.
+  Shelly Plus Uni spécifié 12–36 V DC : un pack 3S passe l'essentiel de sa décharge sous
+  12 V. Perte de l'Uni+ à 05:50:03 au démarrage du moteur — **marge, pas certitude** :
+  nuit du 06/12 creux à 11,13 V (05:16, 2 s après une impulsion) sans perte, contre
+  11,07 V (04:39) le 07/12 ; repos vers 5 h 11,45 V contre 11,24 V, −2,3 °C contre
+  −3,4 °C ; ~25 démarrages tenus à ≤ 11,3 V avant la perte. Autres Shellys restés
+  joignables (pas une panne Wi-Fi). Antigel ≈ 250 cycles × 4 s ≈ 1 Ah/nuit ; même pente
+  avec et sans antigel (04/12) → consommation permanente (Shellys Wi-Fi) dominante.
+- **Recommandé** : remplacer les packs par une batterie fiable en hiver, soit **AGM 12 V
+  20–40 Ah** + chargeur AGM compensé en température (charge sous 0 °C sans risque ;
+  lourd), soit **LiFePO4 12,8 V auto-chauffante / coupure de charge sous 0 °C**,
+  20–30 Ah réels + chargeur LiFePO4 5–10 A (léger, ≈ 13 V presque jusqu'au bout → Uni+
+  dans sa plage). Le chargeur 10 A redevient pertinent avec l'une ou l'autre.
+  Dans tous les cas : élévateur 12 → 24 V dédié à l'Uni+, tension batterie mesurée aux
+  bornes pendant la charge (état des contacts). Plus tard : moins de modules Wi-Fi
+  permanents ; solaire en appoint ; rail conducteur circulaire 24 V DC (ou induction au
+  parking). Logiciel possible : mesurer la tension au démarrage du moteur.
+- **Prochaine étape** : choix de Serge (AGM ou LiFePO4 chauffante), puis réglages
+  conseillés ; en attendant, réponses encore ouvertes : Uni+ revenu seul ou après coupure
+  d'alim, inventaire des appareils permanents sur la batterie, courant au repos.
 - **Réf.** : entrée « Antigel sans butées et parking sur le capteur 45° (6.43.8) ».
 
 ### Capteur 45° : remplacement du microswitch par un capteur optique ou inductif
