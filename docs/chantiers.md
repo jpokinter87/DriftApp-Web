@@ -539,6 +539,9 @@ Section `cameras` de la page Configuration, `enabled=false` par défaut.
   Ni longueur ni hauteur limitées (Serge, 08/12) → proposé : **Victron Super Cycle 38 Ah**
   (la plus grosse à 77 mm ; la 60 Ah fait 135 mm), une seule + Blue Smart IP65 **12/7**
   (0,2C), ou deux en parallèle bout à bout + Blue Smart **12/10**.
+  **Choix de JP (08/12) : Victron Super Cycle 25 Ah** (181 × 77 × 175 mm) + Blue Smart
+  IP65 **12/5** (5 A = 0,2C, le maximum conseillé). Blue Smart 1,1 A écarté : chargeur
+  d'entretien, ne compense pas la conso nocturne (≈ 0,4 A estimés, non mesurés).
 - **Prochaine étape** : choix de Serge (AGM ou LiFePO4 chauffante, poids et place), puis
   réglages du Blue Smart ; en attendant, réponses encore ouvertes : câblage du « 12V » .82,
   inventaire des appareils permanents sur la batterie, courant au repos.
