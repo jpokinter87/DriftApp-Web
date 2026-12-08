@@ -1,6 +1,6 @@
 """Séquence unique de fermeture d'une session d'observation.
 
-``tracking_stop`` → attente de sa consommation → ``goto`` parking → fermeture
+``tracking_stop`` → attente de sa consommation → ``park`` (GOTO + capteur 45°) → fermeture
 du cimier. Trois appelants la partagent :
 
   - ``CimierScheduler._trigger_close``  — fin de nuit sur éphémérides ;
@@ -43,7 +43,7 @@ def close_session(
 
     Args:
         motor_ipc: writer exposant ``send_tracking_stop``, ``wait_tracking_stopped``
-            et ``send_goto``.
+            et ``send_park``.
         send_close: callable sans argument déclenchant la fermeture du cimier,
             retournant une valeur vraie en cas de succès ; ``None`` = fermeture
             différée, laissée à l'appelant (``cimier_close_sent`` vaut alors None).
@@ -52,7 +52,7 @@ def close_session(
     """
     tracking_stop_sent = bool(motor_ipc.send_tracking_stop())
     tracking_stop_confirmed = bool(motor_ipc.wait_tracking_stopped())
-    goto_sent = bool(motor_ipc.send_goto(float(parking_target_deg)))
+    goto_sent = bool(motor_ipc.send_park(float(parking_target_deg)))
     cimier_close_sent: Optional[bool] = None
     if send_close is not None:
         try:

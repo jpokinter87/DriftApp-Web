@@ -80,8 +80,8 @@ class FakeMotorIpc:
     def tracking_active(self) -> bool:
         return self.tracking
 
-    def send_goto(self, angle: float) -> bool:
-        self.calls.append(("goto", angle))
+    def send_park(self, angle: float) -> bool:
+        self.calls.append(("park", angle))
         return True
 
     def send_jog(self, delta: float) -> bool:
@@ -207,7 +207,7 @@ def test_rising_with_open_cimier_triggers_close_three_ipc_in_order():
     assert decision.trigger == "close"
     # Ordre IPC : tracking_stop → goto 45° ; la fermeture cimier attend que la
     # coupole soit au parking (cf. TestCloseAfterParking).
-    assert motor.calls == [("tracking_stop",), ("goto", 45.0)]
+    assert motor.calls == [("tracking_stop",), ("park", 45.0)]
     assert cimier.commands == []
     assert sched.close_pending is True  # l'antigel se tient tranquille (07/12)
 
@@ -252,7 +252,7 @@ def test_rising_with_unconfirmed_state_triggers_close(state):
     )
     decision = sched.maybe_trigger(state)
     assert decision.trigger == "close"
-    assert motor.calls == [("tracking_stop",), ("goto", 45.0)]
+    assert motor.calls == [("tracking_stop",), ("park", 45.0)]
 
 
 def test_rising_alt_future_runtime_error_logs_warning_and_falls_back(caplog):
@@ -354,7 +354,7 @@ def test_close_idempotent_within_cooldown_window():
     d2 = sched.maybe_trigger(CIMIER_STATE_OPEN)
     assert d2.trigger == "skip:cooldown"
     # Une seule séquence de parking (la fermeture cimier est différée).
-    assert motor.calls == [("tracking_stop",), ("goto", 45.0)]
+    assert motor.calls == [("tracking_stop",), ("park", 45.0)]
 
 
 def test_flat_direction_returns_skip_state():
@@ -402,7 +402,7 @@ def test_close_trigger_in_cycle_state_works():
     decision = sched.maybe_trigger(CIMIER_STATE_CYCLE)
     # Pour cycle state, on accepte quand même un close (rebascule pending command)
     assert decision.trigger == "close"
-    assert motor.calls == [("tracking_stop",), ("goto", 45.0)]
+    assert motor.calls == [("tracking_stop",), ("park", 45.0)]
 
 
 def test_descending_above_threshold_no_trigger():
@@ -436,7 +436,7 @@ def test_close_uses_configured_parking_azimuth():
     )
     decision = sched.maybe_trigger(CIMIER_STATE_OPEN)
     assert decision.trigger == "close"
-    assert ("goto", 180.0) in motor.calls
+    assert ("park", 180.0) in motor.calls
 
 
 # ----------------------------------------------------------------------
@@ -515,7 +515,7 @@ class TestSchedulerModes:
         )
         decision = sched.maybe_trigger(CIMIER_STATE_OPEN)
         assert decision.trigger == "close"
-        assert motor.calls == [("tracking_stop",), ("goto", 45.0)]
+        assert motor.calls == [("tracking_stop",), ("park", 45.0)]
         assert cimier.commands == []  # fermeture différée jusqu'au parking
 
     def test_mode_full_open_conditions_triggers_open(self):
@@ -540,7 +540,7 @@ class TestSchedulerModes:
         )
         decision = sched.maybe_trigger(CIMIER_STATE_OPEN)
         assert decision.trigger == "close"
-        assert motor.calls == [("tracking_stop",), ("goto", 45.0)]
+        assert motor.calls == [("tracking_stop",), ("park", 45.0)]
         assert cimier.commands == []  # fermeture différée jusqu'au parking
 
 
@@ -835,7 +835,7 @@ class TestCloseRetry:
         assert [c["action"] for c in commands] == ["close", "close"]
         assert commands[0]["id"] != commands[1]["id"]
         # Seul le cimier est relancé : la coupole est déjà au parking.
-        assert sched._motor_ipc.calls == [("tracking_stop",), ("goto", 45.0)]
+        assert sched._motor_ipc.calls == [("tracking_stop",), ("park", 45.0)]
 
     def test_retry_also_when_state_unknown(self):
         """Cycle interrompu (cimier entrouvert, aucune butée) → on réessaie aussi."""
@@ -935,7 +935,7 @@ class TestCloseAfterParking:
         assert sched.maybe_trigger(CIMIER_STATE_OPEN).trigger == "close_after_parking"
         assert [c["action"] for c in sched._cimier_ipc.commands] == ["close"]
         # La coupole n'est pas relancée.
-        assert motor.calls == [("tracking_stop",), ("goto", 45.0)]
+        assert motor.calls == [("tracking_stop",), ("park", 45.0)]
 
     def test_delay_configurable(self):
         sched, motor, now = self._sched_triggered(parked=True, close_delay_after_parking_s=60)

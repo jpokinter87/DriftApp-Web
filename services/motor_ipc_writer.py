@@ -90,9 +90,13 @@ class MotorIpcWriter:
             logger.error("motor_ipc_writer error: cmd=%s exc=%s", command, exc)
             return False
 
-    def send_goto(self, angle: float) -> bool:
-        """Envoie `goto angle=<deg>` au Motor Service (parking 45° en fin de session)."""
-        return self._send("goto", angle=float(angle))
+    def send_park(self, angle: float) -> bool:
+        """Envoie `park angle=<deg>` au Motor Service (parking de fin de session).
+
+        GOTO puis, à 45°, passage sur le capteur pour recaler l'encodeur : la
+        coupole s'arrête sur la zone de charge et non 1 à 2° avant (terrain 08/12).
+        """
+        return self._send("park", angle=float(angle))
 
     def send_jog(self, delta: float) -> bool:
         """Envoie `jog delta=<deg>` au Motor Service (déparking +1° au lever)."""

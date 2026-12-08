@@ -676,7 +676,7 @@ class TestParkingSessionView:
         # IPC motor : dernier write = goto 45 (writes successifs au même fichier,
         # tracking_stop puis goto, donc on lit le dernier).
         motor_payload = json.loads(mock_motor_ipc.read_text())
-        assert motor_payload["command"] == "goto"
+        assert motor_payload["command"] == "park"
         assert motor_payload["angle"] == 45.0
 
     def test_post_uses_configured_parking_target_azimuth(

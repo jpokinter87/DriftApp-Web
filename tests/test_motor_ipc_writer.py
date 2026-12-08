@@ -20,11 +20,11 @@ def _read_cmd(path: Path) -> dict:
     return json.loads(path.read_text())
 
 
-def test_send_goto_writes_correct_payload(writer, tmp_path):
-    ok = writer.send_goto(45.0)
+def test_send_park_writes_correct_payload(writer, tmp_path):
+    ok = writer.send_park(45.0)
     assert ok is True
     cmd = _read_cmd(tmp_path / "motor_command.json")
-    assert cmd["command"] == "goto"
+    assert cmd["command"] == "park"
     assert cmd["angle"] == 45.0
     assert "id" in cmd and len(cmd["id"]) > 0
 
@@ -57,9 +57,9 @@ def test_send_stop_writes_correct_payload(writer, tmp_path):
 
 
 def test_each_send_generates_new_uuid(writer, tmp_path):
-    writer.send_goto(45.0)
+    writer.send_park(45.0)
     cmd1 = _read_cmd(tmp_path / "motor_command.json")
-    writer.send_goto(45.0)
+    writer.send_park(45.0)
     cmd2 = _read_cmd(tmp_path / "motor_command.json")
     assert cmd1["id"] != cmd2["id"]
 
@@ -80,7 +80,7 @@ def test_failed_send_does_not_corrupt_previous_command(writer, tmp_path, monkeyp
     import services.motor_ipc_writer as m
 
     target = tmp_path / "motor_command.json"
-    assert writer.send_goto(45.0) is True
+    assert writer.send_park(45.0) is True
 
     def _boom(*args):
         raise OSError("flock failed")
@@ -89,7 +89,7 @@ def test_failed_send_does_not_corrupt_previous_command(writer, tmp_path, monkeyp
     assert writer.send_jog(1.0) is False
     # La commande précédente reste intacte et parsable.
     cmd = json.loads(target.read_text())
-    assert cmd["command"] == "goto"
+    assert cmd["command"] == "park"
     assert cmd["angle"] == 45.0
 
 
@@ -102,7 +102,7 @@ def test_send_leaves_file_world_writable(writer, tmp_path):
     # umask restrictif simulant un service root (umask 022 → 644 par défaut).
     old_umask = os.umask(0o022)
     try:
-        assert writer.send_goto(45.0) is True
+        assert writer.send_park(45.0) is True
     finally:
         os.umask(old_umask)
     assert (target.stat().st_mode & 0o777) == 0o666
@@ -113,7 +113,7 @@ def test_send_falls_back_to_in_place_write_when_rename_refused(writer, tmp_path,
     créé par motor_service (root) : sticky bit de /dev/shm → EPERM. Le bouton
     « Parking session » n'arrêtait ni le suivi ni ne parquait la coupole."""
     target = tmp_path / "motor_command.json"
-    assert writer.send_goto(10.0) is True
+    assert writer.send_park(10.0) is True
 
     def _eperm(self, _target):
         raise PermissionError(1, "Operation not permitted")
@@ -127,7 +127,7 @@ def test_send_falls_back_to_in_place_write_when_rename_refused(writer, tmp_path,
 def test_send_returns_false_on_ioerror(writer):
     """Patch open pour lever OSError → False, pas d'exception remontée au caller."""
     with patch("builtins.open", side_effect=OSError("disk full")):
-        ok = writer.send_goto(45.0)
+        ok = writer.send_park(45.0)
     assert ok is False
 
 

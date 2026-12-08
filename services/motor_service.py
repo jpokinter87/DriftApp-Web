@@ -47,7 +47,12 @@ from core.hardware.moteur_rp2040 import MoteurRP2040
 from core.hardware.serial_simulator import SerialSimulator
 from core.hardware.hardware_detector import HardwareDetector
 from core.hardware.feedback_controller import FeedbackController
-from core.hardware.calibration_routine import CalibrationRoutine, CalibrationResult
+from core.hardware.calibration_routine import (
+    SWITCH_CALIB_ANGLE,
+    CalibrationResult,
+    CalibrationRoutine,
+)
+from core.utils.angle_utils import shortest_angular_distance
 from core.utils.log_paths import logs_subdir, ranger_anciens_logs
 
 from services.ipc_manager import IpcManager
@@ -549,6 +554,37 @@ class MotorService:
                 logger.error("forced_calibration | échec : démon encodeur injoignable")
         self._write_status()
 
+    def _park(self, angle: float) -> None:
+        """Parking : GOTO puis, à 45°, passage sur le capteur (terrain 08/12).
+
+        L'encodeur dérive de 1 à 2° au fil d'une nuit : un GOTO 45° seul arrêtait
+        la coupole à 43° réels, hors de la zone de charge. Si le capteur n'a pas
+        été franchi pendant le GOTO, le balayage de calibration va le chercher
+        et recale l'encodeur. STOP ou GOTO en erreur : pas de balayage.
+        """
+        calib_before = self._read_last_calibration_at()
+        self.moteur.clear_stop_request()  # un STOP ancien ne doit pas annuler le balayage
+        self.current_status = self.goto_handler.execute(angle, self.current_status, None)
+        if abs(shortest_angular_distance(float(angle), SWITCH_CALIB_ANGLE)) > 1.0:
+            return
+        if self.moteur.stop_requested or self.current_status.get("status") == "error":
+            logger.info("park | balayage du capteur annulé (STOP ou GOTO en erreur)")
+            return
+        calib_after = self._read_last_calibration_at()
+        if calib_after is not None and calib_after != calib_before:
+            logger.info("park | capteur 45° franchi pendant le GOTO, encodeur recalé")
+            return
+        self._execute_calibration_routine(trigger_label="parking_calibration")
+
+    def _read_last_calibration_at(self) -> Optional[str]:
+        """Horodatage du dernier recalage publié par le démon encodeur (None si illisible)."""
+        try:
+            payload = self.daemon_reader.read_status()
+        except Exception:  # noqa: BLE001 — lecture best-effort
+            return None
+        ts = payload.get("last_calibration_at") if isinstance(payload, dict) else None
+        return ts if isinstance(ts, str) else None
+
     def _run_boot_calibration(self):
         """Exécute la routine de calibration au boot avant d'accepter des commandes."""
         self._execute_calibration_routine(trigger_label="boot_calibration")
@@ -672,7 +708,7 @@ class MotorService:
 
         # Une seule source de mouvement : le thread du mouvement continu
         # tournerait en même temps que la nouvelle commande (audit M8).
-        if cmd_type in ("goto", "jog", "tracking_start", "calibrate"):
+        if cmd_type in ("goto", "park", "jog", "tracking_start", "calibrate"):
             self.continuous_handler.stop()
 
         if cmd_type == "goto":
@@ -689,6 +725,14 @@ class MotorService:
                 logger.info("ipc_command | type=goto tracking_active=True → arrêt du suivi")
                 self.tracking_handler.stop(self.current_status)
             self.current_status = self.goto_handler.execute(angle, self.current_status, speed)
+
+        elif cmd_type == "park":
+            angle = command.get("angle", SWITCH_CALIB_ANGLE)
+            logger.info(f"ipc_command | type=park angle={angle}")
+            if self.tracking_handler.is_active:
+                logger.info("ipc_command | type=park tracking_active=True → arrêt du suivi")
+                self.tracking_handler.stop(self.current_status)
+            self._park(angle)
 
         elif cmd_type == "jog":
             delta = command.get("delta", 0)

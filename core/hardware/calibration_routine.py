@@ -79,6 +79,7 @@ class CalibrationRoutine:
         self._timeout_deadline: float = 0.0
         self._calibrated_during_rotation: bool = False
         self._timeout_hit: bool = False
+        self._operator_stopped: bool = False
         self._start_time: float = 0.0
 
     # =========================================================================
@@ -110,6 +111,9 @@ class CalibrationRoutine:
                 error_msg=f"timeout après {self.config.timeout_sec}s",
             )
 
+        if self._operator_stopped:
+            return self._build_degraded_result(method="sweep", error_msg="interrompu par STOP")
+
         return self._build_degraded_result(
             method="sweep",
             error_msg=f"sweep ±{self.config.fallback_sweep_deg}° infructueux",
@@ -132,6 +136,11 @@ class CalibrationRoutine:
         if self._execute_monitored_rotation(-sweep):
             return True
         if self._timeout_hit:
+            return False
+        if getattr(self.moteur, "stop_requested", False):
+            # STOP de l'opérateur (le watcher n'a rien demandé : ni switch, ni timeout).
+            logger.info("boot_calibration | step=sweep action=cancelled reason=operator_stop")
+            self._operator_stopped = True
             return False
 
         logger.info("boot_calibration | step=sweep second_branch=%.2f", 2.0 * sweep)

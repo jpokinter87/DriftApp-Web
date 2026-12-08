@@ -20,6 +20,7 @@ from core.config.config_loader import (
 )
 from core.hardware.cimier_mechanism_sim import CimierMechanismSim
 from core.hardware.sim_motor_shelly import SimMotorShelly
+from core.hardware.shelly_switch_reader import SwitchReaderError
 from core.hardware.weather_provider import RAIN_WET
 from services import cimier_service as cimier_service_module
 from services.cimier_service import CimierService
@@ -219,16 +220,24 @@ def test_end_of_cold_returns_at_next_slot_then_stops(ipc_manager, tmp_path, jour
     assert ps.on_count == 2
 
 
-def test_disarming_while_away_still_returns(ipc_manager, tmp_path, journal) -> None:
+def test_disarming_while_away_abandons_the_return(ipc_manager, tmp_path, journal) -> None:
+    """Terrain 08/12 : Serge décoche la case pour que plus rien ne bouge. Le
+    retour en attente est abandonné, le cimier reste entrouvert."""
     service, mech, clock, ps, _ = _service(ipc_manager, tmp_path)
     service.tick()
     config_path = tmp_path / "config.json"
     config_path.write_text(json.dumps({"cimier": {"antifreeze": {"enabled": False}}}))
     service._config_path = config_path
     _tick_after(service, clock, INTERVAL_S)
-    assert mech.open_switch
     _tick_after(service, clock, INTERVAL_S)
-    assert mech.open_switch and ps.on_count == 2
+    assert not mech.open_switch and ps.on_count == 1
+    assert _status(service, ipc_manager)["antifreeze"]["away"] is False
+    assert {
+        "event": "antifreeze",
+        "action": "return_abandoned",
+        "reason": "disabled",
+        "t_c": -2.0,
+    } in journal
 
 
 def test_no_pulse_while_raining(ipc_manager, tmp_path, journal) -> None:
@@ -369,3 +378,81 @@ def test_no_move_while_morning_close_waits_for_parking(ipc_manager, tmp_path, jo
     service.tick()
     _tick_after(service, clock, INTERVAL_S)
     assert mech.open_switch and ps.on_count == 0
+
+
+class _UniPlusQuiTombe:
+    """Butées lues sur le mécanisme, jusqu'à ce que l'Uni+ tombe.
+
+    ``down`` : injoignable tout de suite ; ``brownout`` : s'éteint dès que le
+    moteur tourne (chute de tension de la batterie, terrain 08/12).
+    """
+
+    def __init__(self, mechanism: CimierMechanismSim) -> None:
+        self._mech = mechanism
+        self._reader = MechanismFakeSwitchReader(mechanism)
+        self.down = False
+        self.brownout = False
+
+    def read(self):
+        if self.brownout and self._mech.motor_on:
+            self.down = True
+        if self.down:
+            raise SwitchReaderError("Shelly Uni+ : Shelly unreachable: timed out")
+        return self._reader.read()
+
+
+def _service_uni_plus(ipc_manager, tmp_path):
+    service, mech, clock, ps, temperature = _service(ipc_manager, tmp_path)
+    reader = _UniPlusQuiTombe(mech)
+    service._switch_reader = reader
+    return service, mech, clock, ps, reader
+
+
+def test_lost_switches_suspend_antifreeze_until_a_normal_command(
+    ipc_manager, tmp_path, journal
+) -> None:
+    """Terrain 08/12 : Uni+ tombé (batterie à 11,2 V) ; l'antigel retentait son
+    retour toutes les 3 min jusqu'au matin, prêt à repartir au retour du Shelly.
+    Il se suspend, même une fois les butées revenues, jusqu'à une commande normale."""
+    service, mech, clock, ps, reader = _service_uni_plus(ipc_manager, tmp_path)
+    service.tick()  # impulsion
+    reader.down = True
+    _tick_after(service, clock, INTERVAL_S)  # retour refusé au contrôle préalable
+    assert {
+        "event": "antifreeze",
+        "action": "suspended",
+        "reason": "precheck_unreachable",
+        "t_c": -2.0,
+    } in journal
+    reader.down = False
+    for _ in range(5):
+        _tick_after(service, clock, INTERVAL_S)
+    assert not mech.open_switch and ps.on_count == 1  # plus rien ne bouge
+    af = _status(service, ipc_manager)["antifreeze"]
+    assert af["active"] is False and af["away"] is False
+    clock.advance(20.0)
+    service.execute_command({"id": "ouverture", "action": "open"})
+    assert mech.open_switch
+    _tick_after(service, clock, 700.0)
+    assert not mech.open_switch  # l'opérateur a repris la main : l'antigel repart
+
+
+def test_switches_lost_during_an_antifreeze_move_suspend_at_once(
+    ipc_manager, tmp_path, journal
+) -> None:
+    """05:50:03 le 08/12 : l'Uni+ tombe 3 s après le démarrage du moteur du retour."""
+    service, mech, clock, ps, reader = _service_uni_plus(ipc_manager, tmp_path)
+    service.tick()  # impulsion
+    reader.brownout = True
+    _tick_after(service, clock, INTERVAL_S)
+    assert not mech.motor_on and ps.off_count == ps.on_count  # 24 V coupé
+    assert {
+        "event": "antifreeze",
+        "action": "suspended",
+        "reason": "switches_unreachable",
+        "t_c": -2.0,
+    } in journal
+    on_count = ps.on_count
+    reader.down = reader.brownout = False
+    _tick_after(service, clock, INTERVAL_S)
+    assert ps.on_count == on_count

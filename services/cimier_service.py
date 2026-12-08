@@ -367,6 +367,9 @@ class CimierService:
         self._antifreeze_away = False
         self._antifreeze_next_ts: Optional[float] = None
         self._antifreeze_would_notified = False
+        # Butées perdues pendant un mouvement antigel (terrain 08/12) : plus aucun
+        # mouvement antigel jusqu'à la prochaine commande normale.
+        self._antifreeze_suspended = False
 
         self._publish_status(
             state=STATE_IDLE,
@@ -610,6 +613,7 @@ class CimierService:
         # début, et laisse le cimier tranquille start_delay_s (retour terrain 07/12 :
         # l'impulsion partait 2 s après l'arrivée en butée haute).
         self._antifreeze_away = False
+        self._antifreeze_suspended = False
         self._antifreeze_next_ts = self._clock() + self._config.antifreeze.start_delay_s
 
         if action == ACTION_OPEN and hasattr(self._weather_provider, "release"):
@@ -1575,13 +1579,19 @@ class CimierService:
         """Un créneau antigel, au repos. Rend True si le cimier a bougé.
 
         Cimier ouvert, froid et case cochée : impulsion vers la fermeture. Au
-        créneau suivant, retour jusqu'à la butée d'ouverture — même si le froid
-        a cessé ou que la case a été décochée entre-temps. Fermé : rien. Si le
-        poids a déjà ramené le cimier en butée haute, le créneau du retour sert
-        directement à l'impulsion suivante (6.41.5).
+        créneau suivant, retour jusqu'à la butée d'ouverture, même si le froid
+        a cessé entre-temps. Fermé : rien. Si le poids a déjà ramené le cimier
+        en butée haute, le créneau du retour sert directement à l'impulsion
+        suivante (6.41.5).
+
+        Case décochée pendant le décollement : le retour est abandonné, le
+        cimier reste entrouvert. Butées injoignables : l'antigel se suspend
+        jusqu'à la prochaine commande normale (terrain 08/12, 6.43.8).
         """
         cfg = self._config.antifreeze
         now = self._clock()
+        if self._antifreeze_suspended:
+            return False
         if self._antifreeze_next_ts is not None and now < self._antifreeze_next_ts:
             return False
         if self._last_rain_state == RAIN_WET:
@@ -1591,6 +1601,16 @@ class CimierService:
         if self._antifreeze_away:
             self._antifreeze_reload_config()
             if self._read_cimier_state_now() != CIMIER_STATE_OPEN:
+                if not cfg.enabled:
+                    self._antifreeze_away = False
+                    t_c = self._temperature_monitor.describe().get("t_c")
+                    logger.info(
+                        "cimier_event=antifreeze_return_abandoned reason=disabled t_c=%s", t_c
+                    )
+                    night_journal.append_event(
+                        "antifreeze", action="return_abandoned", reason="disabled", t_c=t_c
+                    )
+                    return False
                 self._antifreeze_move(ACTION_OPEN, None, "return")
                 return True
             self._antifreeze_away = False
@@ -1657,12 +1677,20 @@ class CimierService:
         result = self._last_cycle_error or "ok"
         night_journal.append_event("antifreeze", action=kind, result=result, t_c=t_c)
         self._antifreeze_next_ts = self._clock() + self._config.antifreeze.interval_s
+        if result in ("switches_unreachable", "precheck_unreachable"):
+            # Sans butées, l'antigel ne sait plus où est le cimier : il s'arrête au
+            # lieu de retenter toutes les interval_s (56 essais le 08/12).
+            self._antifreeze_away = False
+            self._antifreeze_suspended = True
+            logger.warning("cimier_event=antifreeze_suspended reason=%s t_c=%s", result, t_c)
+            night_journal.append_event("antifreeze", action="suspended", reason=result, t_c=t_c)
 
     def _antifreeze_describe(self) -> Dict[str, Any]:
         """État publié dans ``cimier_status.json`` (cartouche cimier)."""
         cfg = self._config.antifreeze
-        active = self._antifreeze_away or (
-            cfg.enabled and self._last_open_switch and self._antifreeze_cold()
+        active = not self._antifreeze_suspended and (
+            self._antifreeze_away
+            or (cfg.enabled and self._last_open_switch and self._antifreeze_cold())
         )
         next_in: Optional[float] = None
         if active and self._antifreeze_next_ts is not None:

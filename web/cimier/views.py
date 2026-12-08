@@ -208,7 +208,7 @@ class AutomationView(APIView):
                 def write_command(self, *a, **kw):
                     pass
 
-                def send_goto(self, *a, **kw):
+                def send_park(self, *a, **kw):
                     return True
 
                 def send_jog(self, *a, **kw):

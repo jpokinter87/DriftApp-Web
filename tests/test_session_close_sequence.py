@@ -22,8 +22,8 @@ class RecordingMotorIpc:
         self.calls.append("wait")
         return self._confirmed
 
-    def send_goto(self, angle):
-        self.calls.append("goto:%s" % angle)
+    def send_park(self, angle):
+        self.calls.append("park:%s" % angle)
         return True
 
 
@@ -32,7 +32,7 @@ def test_order_is_stop_then_wait_then_goto():
     # n'a qu'un slot, un goto émis trop tôt écrase le tracking_stop.
     motor = RecordingMotorIpc()
     close_session(motor, lambda: True, 45.0, reason="rain")
-    assert motor.calls == ["tracking_stop", "wait", "goto:45.0"]
+    assert motor.calls == ["tracking_stop", "wait", "park:45.0"]
 
 
 def test_close_callable_is_invoked():
@@ -54,7 +54,7 @@ def test_timeout_on_confirmation_does_not_stop_the_sequence():
     # Best-effort : mieux vaut un parking imparfait qu'un cimier resté ouvert.
     motor = RecordingMotorIpc(tracking_stop_confirmed=False)
     result = close_session(motor, lambda: True, 45.0, reason="rain")
-    assert motor.calls == ["tracking_stop", "wait", "goto:45.0"]
+    assert motor.calls == ["tracking_stop", "wait", "park:45.0"]
     assert result["tracking_stop_confirmed"] is False
     assert result["cimier_close_sent"] is True
 
@@ -88,6 +88,6 @@ def test_close_deferred_when_no_callable(caplog):
     motor = RecordingMotorIpc()
     with caplog.at_level(logging.INFO, logger="services.session_close_sequence"):
         result = close_session(motor, None, 45.0, reason="auto")
-    assert motor.calls == ["tracking_stop", "wait", "goto:45.0"]
+    assert motor.calls == ["tracking_stop", "wait", "park:45.0"]
     assert result["cimier_close_sent"] is None
     assert "cimier_close_sent=deferred" in caplog.text

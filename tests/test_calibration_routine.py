@@ -279,6 +279,29 @@ class TestSweep:
         assert result.error_msg is not None
         assert moteur.rotation.call_count == 2
 
+    def test_operator_stop_cancels_second_branch(self, default_config, callback_recorder):
+        """STOP de l'opérateur pendant la première branche : la coupole ne repart
+        pas pour la seconde (8° de plus) — le parking passe désormais par ici."""
+        moteur = ResponsiveMoteur(max_block_sec=0.05)
+        moteur.stop_requested = False
+
+        def _rotate_then_stop(*args, **kwargs):
+            moteur.stop_requested = True  # STOP reçu pendant le mouvement
+
+        moteur.rotation.side_effect = _rotate_then_stop
+        daemon = FakeDaemonReader(calib_at=None)
+
+        result = _build_routine(
+            config=default_config,
+            callback=callback_recorder,
+            moteur=moteur,
+            daemon=daemon,
+        ).run()
+
+        assert moteur.rotation.call_count == 1
+        assert result.status == "degraded"
+        assert "STOP" in result.error_msg
+
     def test_sweep_stops_motor_on_calibration(self, default_config, callback_recorder):
         """Détection transition → request_stop appelé."""
         moteur = ResponsiveMoteur(max_block_sec=0.5)

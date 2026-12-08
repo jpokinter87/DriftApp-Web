@@ -8,6 +8,29 @@ sort du registre : son histoire est dans `CHANGELOG.md`, les specs et plans
 
 Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement).
 
+### Antigel sans butées et parking sur le capteur 45° (6.43.8)
+- **Ouvert le** 08/12/2026, livré en 6.43.8 (antigel suspendu quand les butées sont
+  injoignables, retour abandonné si la case est décochée ; commande moteur `park` = GOTO
+  puis balayage du capteur 45°).
+- **État** : nuit du 07/12 (Pi en 6.43.5). 05:50:00 retour antigel, 05:50:03 l'Uni+
+  s'éteint (chute de tension au démarrage du moteur, batteries 11,22 V au repos, −2,8 °C) ;
+  `poll_switches_lost blind_s=3.0` → 24 V coupé, moteur 3 s seulement (le « 26 s » craint
+  par Serge n'a pas eu lieu). Puis 56 retours refusés au contrôle préalable jusqu'à 08:25,
+  y compris après la case décochée à 07:03:22. Parking 07:03:28 : GOTO 45° arrêté à
+  44,5° encodeur ; capteur déclenché à 46,59° encodeur à 07:40:54 → 1,6° de dérive
+  depuis 16:50, coupole à ~43° réels, pas de charge. Uni+ toujours absent à 08:28.
+  Fronts parasites récurrents vers 326–339° (`front ignoré`), bien filtrés.
+- **Prochaine étape** : nuit en 6.43.8. Parking → `ipc_command | type=park` puis
+  `parking_calibration | status=ok` (ou `park | capteur 45° franchi pendant le GOTO`),
+  coupole en charge sans jog. Perte de l'Uni+ → un seul `antifreeze_suspended`, plus de
+  `antifreeze_return` ensuite ; case décochée pendant le décollement →
+  `antifreeze_return_abandoned`. Une dérive > 3° ferait échouer le balayage (front ignoré
+  par le démon) → `parking_calibration | status=degraded`, à surveiller.
+- **Terrain** : batteries trop justes par grand froid (12,24 → 11,22 V en 13 h, recharge
+  diurne insuffisante) ; Serge envisage `interval_s` 3 → 15 min (conseillé : 6). Le 04/12,
+  même pente avec et sans antigel : la consommation de fond domine probablement.
+- **Réf.** : `docs/superpowers/{specs,plans}/2026-12-08-antigel-butees-perdues-et-parking-capteur.md`.
+
 ### Onglet « Planification » relié à AstroPlan (6.41.0)
 - **Ouvert le** 03/12/2026. Soirée AstroPlan autour de l'objet choisi, bouton
   « Enregistrer dans AstroPlan ». AstroPlan 0.26.0 (cibles libres par AD/Déc) poussé le
@@ -81,6 +104,10 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   `antifreeze_pulse` au moins 10 min après le `cycle_end action=open` ; le badge affiche
   ENTROUVERT pendant le décollement ; aucun `antifreeze_*` entre
   `automation_close_triggered` et `automation_close_confirmed`.
+- **Nuit du 07 au 08/12 (zip `logs/terrain/2026-12-07_nuit.zip`, −3,5 °C)** : Pi resté en
+  **6.43.5** (6.43.6/6.43.7 poussées pendant la session, pas installées : leurs points
+  restent à valider). Case cochée : 133 impulsions, 0 `cimier_stalled` jusqu'à la perte
+  de l'Uni+ à 05:50:03 (voir « Antigel sans butées… » ci-dessous).
 
 ### Dashboard réorganisé, croquis de Serge (6.38.0) et colonne gauche fixe (6.38.1)
 - **Ouvert le** 02/12/2026. Caméras à droite de Cimier + Supervision ; Supervision en

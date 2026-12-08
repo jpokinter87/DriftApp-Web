@@ -16,9 +16,14 @@ cimier à intervalle régulier tant qu'il fait froid, pour qu'il ne se fige pas.
   2. créneau suivant → retour **vers l'ouverture** jusqu'à la butée haute (cycle
      d'ouverture normal, avec tous ses garde-fous) ;
   3. et ainsi de suite. Pas d'aller-retour par mouvement : consommation divisée par deux.
-- **Fin** (température remontée au-dessus du seuil, sonde muette, ou case décochée)
-  alors que le cimier est décollé : il regagne la butée d'ouverture **au créneau
-  suivant** (décision JP), puis l'antigel s'arrête.
+- **Fin** (température remontée au-dessus du seuil, sonde muette) alors que le cimier
+  est décollé : il regagne la butée d'ouverture **au créneau suivant** (décision JP),
+  puis l'antigel s'arrête.
+- **Case décochée** alors que le cimier est décollé (6.43.8, terrain 08/12) : le retour
+  est **abandonné**, le cimier reste entrouvert. Décocher = plus rien ne bouge.
+- **Butées injoignables** (contrôle préalable refusé ou perte en plein mouvement,
+  6.43.8) : l'antigel se **suspend** jusqu'à la prochaine commande normale, même si
+  l'Uni+ revient entre-temps.
 - **Case décochée** (défaut au déploiement) : décision à blanc — le journal de nuit
   note une fois par épisode de froid ce que l'antigel aurait fait (comme la pluie).
 - **Sonde muette** (`t_c` absent) : aucune impulsion.

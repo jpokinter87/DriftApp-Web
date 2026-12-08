@@ -400,6 +400,65 @@ class TestBootCalibrationIntegration:
         assert motor_service.current_status["status"] == "idle"
 
 
+class TestParkCommand:
+    """Parking : GOTO puis passage sur le capteur 45° (terrain 08/12 : GOTO 45°
+    arrêté à 43° réels après 1,6° de dérive de l'encodeur, hors zone de charge)."""
+
+    def _park(
+        self, motor_service, *, angle=45.0, calib=("t0", "t0"), goto_status="idle", stopped=False
+    ):
+        from unittest.mock import MagicMock
+
+        def _goto(a, status, speed):
+            status["status"] = goto_status
+            motor_service.moteur.stop_requested = stopped
+            return status
+
+        reads = iter(calib)
+        with (
+            patch.object(motor_service.goto_handler, "execute", side_effect=_goto) as goto,
+            patch.object(
+                motor_service.daemon_reader,
+                "read_status",
+                side_effect=lambda: {"last_calibration_at": next(reads)},
+            ),
+            patch.object(
+                motor_service, "_execute_calibration_routine", new=MagicMock()
+            ) as calib_mock,
+        ):
+            motor_service.process_command({"command": "park", "angle": angle})
+        return goto, calib_mock
+
+    def test_park_goes_to_target_then_sweeps_the_switch(self, motor_service):
+        goto, calib = self._park(motor_service)
+        assert goto.call_args[0][0] == 45.0
+        calib.assert_called_once_with(trigger_label="parking_calibration")
+
+    def test_no_sweep_when_switch_crossed_during_goto(self, motor_service):
+        _, calib = self._park(motor_service, calib=("t0", "t1"))
+        calib.assert_not_called()
+
+    def test_no_sweep_after_stop(self, motor_service):
+        _, calib = self._park(motor_service, stopped=True)
+        calib.assert_not_called()
+
+    def test_no_sweep_after_failed_goto(self, motor_service):
+        _, calib = self._park(motor_service, goto_status="error")
+        calib.assert_not_called()
+
+    def test_no_sweep_when_parking_elsewhere(self, motor_service):
+        _, calib = self._park(motor_service, angle=180.0)
+        calib.assert_not_called()
+
+    def test_park_stops_tracking_first(self, motor_service):
+        from unittest.mock import MagicMock
+
+        motor_service.tracking_handler.active = True
+        with patch.object(motor_service.tracking_handler, "stop", new=MagicMock()) as stop:
+            self._park(motor_service)
+        stop.assert_called_once()
+
+
 class TestManualCalibrationCommand:
     """v6.4 Phase 3 Plan 01 : déclenchement manuel via process_command(cmd_type='calibrate')."""
 

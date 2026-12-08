@@ -3446,7 +3446,7 @@ class TestAutomationCloseRetryEndToEnd:
             def wait_tracking_stopped(self, timeout_s=None):
                 return True
 
-            def send_goto(self, angle):
+            def send_park(self, angle):
                 return True
 
             def is_parked(self, target_deg, tolerance_deg=1.0):

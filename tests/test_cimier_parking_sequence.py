@@ -137,7 +137,7 @@ def test_trigger_close_delivers_tracking_stop_and_goto_to_a_20hz_consumer(ipc_fi
     finally:
         consumer.stop()
 
-    assert consumer.consumed == ["tracking_stop", "goto"], (
+    assert consumer.consumed == ["tracking_stop", "park"], (
         f"commandes réellement consommées : {consumer.consumed}"
     )
 
@@ -151,7 +151,7 @@ def test_trigger_close_sends_goto_even_if_tracking_stop_is_never_confirmed(ipc_f
 
     scheduler._trigger_close()
 
-    assert json.loads(command_file.read_text())["command"] == "goto"
+    assert json.loads(command_file.read_text())["command"] == "park"
 
 
 def test_wait_tracking_stopped_returns_true_once_tracking_object_cleared(ipc_files):
