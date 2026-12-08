@@ -514,11 +514,24 @@ Section `cameras` de la page Configuration, `enabled=false` par défaut.
   reconnectait plus au Wi-Fi** → Shelly bloqué après la chute de tension, pas éteint ;
   il ne revient qu'après une coupure d'alim. Pistes : élévateur 12 → 24 V (prévention) ;
   relance automatique en coupant l'alim de l'Uni+ par un relais pilotable après N min
-  injoignable (selon le câblage : que commute le Shelly « 12V » .82 ?). Piste logicielle proposée : couper le chargeur (prise Shelly
-  côté fixe) tant que `indoor_t_c` < 0 °C, si on garde ces packs.
-- **Prochaine étape** : choix de Serge (AGM ou LiFePO4 chauffante), puis réglages
-  conseillés ; en attendant, réponses encore ouvertes : Uni+ revenu seul ou après coupure
-  d'alim, inventaire des appareils permanents sur la batterie, courant au repos.
+  injoignable (selon le câblage : que commute le Shelly « 12V » .82 ?).
+- **08/12, écarté : retarder le parking ou couper la charge selon la température**
+  (prise Shelly sur le chargeur, ou attendre > 5 °C avant de revenir à 45°). En hiver la
+  coupole peut rester sous 3–5 °C toute la journée → plus aucune charge, cimier à plat en
+  quelques jours ; le parking sert aussi au recalage 45° et à la pluie. Avec ces packs le
+  choix est « charger au froid ou ne pas charger » : seul le changement de batterie règle
+  le problème. En attendant : charge à 1 A comme aujourd'hui, antigel espacé.
+- **Sélection proposée à Serge (08/12)** : AGM **Victron AGM Super Cycle 12 V 38 Ah**
+  (≈ 9,5 kg, 267 × 77 × 175 mm, charge ≤ 0,2C ≈ 7 A, compensation −24 mV/°C) — choix
+  conseillé si le poids passe ; sinon LiFePO4 **auto-chauffante** (LiTime 12 V 100 Ah
+  Self-Heating ≈ 11 kg, ou une 50 Ah « heated », ex. Reimo Li50BT-H ; la chauffe prend
+  son énergie au chargeur). Chargeur commun : **Victron Blue Smart IP65 12/10** (profils
+  AGM avec compensation par sa sonde interne, LiFePO4 ; à ne pas brancher sur les packs
+  actuels). Questions posées : 10 kg de plus côté cimier acceptables ? place pour
+  27 × 8 × 18 cm ?
+- **Prochaine étape** : choix de Serge (AGM ou LiFePO4 chauffante, poids et place), puis
+  réglages du Blue Smart ; en attendant, réponses encore ouvertes : câblage du « 12V » .82,
+  inventaire des appareils permanents sur la batterie, courant au repos.
 - **Réf.** : entrée « Antigel sans butées et parking sur le capteur 45° (6.43.8) ».
 
 ### Capteur 45° : remplacement du microswitch par un capteur optique ou inductif
