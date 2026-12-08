@@ -509,7 +509,12 @@ Section `cameras` de la page Configuration, `enabled=false` par défaut.
 - **08/12 après-midi (capture de Serge)** : « en rebootant, la charge a fini par
   reprendre » ; Batt. 12,14 V, Charg. 12,53 V (écart 0,39 V en charge à ≤ 1 A), **Int.
   −0,8 °C** : le pack Li-ion se charge sous 0 °C. À préciser : ce qui a été redémarré
-  (Uni+, chargeur, Pi ?). Piste logicielle proposée : couper le chargeur (prise Shelly
+  (Uni+, chargeur, Pi ?). **Réponse de Serge** : coupure de toute l'alimentation de la
+  coupole + redémarrage du Pi ; l'Uni+, toujours alimenté par les rails 12 V, **ne se
+  reconnectait plus au Wi-Fi** → Shelly bloqué après la chute de tension, pas éteint ;
+  il ne revient qu'après une coupure d'alim. Pistes : élévateur 12 → 24 V (prévention) ;
+  relance automatique en coupant l'alim de l'Uni+ par un relais pilotable après N min
+  injoignable (selon le câblage : que commute le Shelly « 12V » .82 ?). Piste logicielle proposée : couper le chargeur (prise Shelly
   côté fixe) tant que `indoor_t_c` < 0 °C, si on garde ces packs.
 - **Prochaine étape** : choix de Serge (AGM ou LiFePO4 chauffante), puis réglages
   conseillés ; en attendant, réponses encore ouvertes : Uni+ revenu seul ou après coupure
