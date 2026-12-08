@@ -484,7 +484,11 @@ Section `cameras` de la page Configuration, `enabled=false` par défaut.
   −15 à 20 % de capacité à −3 °C : la batterie part chaque soir presque vide et se
   sulfate. Creux sous charge lus pendant les cycles : 11,08 V (04:54), 11,14 V (02:24).
   Shelly Plus Uni spécifié 12–36 V DC : à 11,2 V il est déjà hors plage, il a décroché au
-  démarrage du moteur à 05:50:03. Antigel ≈ 250 cycles × 4 s ≈ 1 Ah/nuit ; même pente
+  démarrage du moteur à 05:50:03 — **marge, pas certitude** : nuit du 06/12 creux à 11,13 V
+  (05:16, 2 s après une impulsion) sans perte, contre 11,07 V (04:39) le 07/12 ; repos vers
+  5 h 11,45 V contre 11,24 V, −2,3 °C contre −3,4 °C ; ~25 démarrages tenus à ≤ 11,3 V
+  avant la perte. Autres Shellys restés joignables (pas une panne Wi-Fi). Question posée
+  à Serge : Uni+ revenu seul (heure ?) ou après coupure d'alim ? Antigel ≈ 250 cycles × 4 s ≈ 1 Ah/nuit ; même pente
   avec et sans antigel (04/12) → la consommation permanente (Shellys Wi-Fi ≈ 0,5–1 W
   chacun) domine probablement.
 - **Pistes, par ordre de rentabilité** : chargeur 3 étapes (≈ 14,4 V / 13,6 V,
