@@ -32,6 +32,8 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   Remarque de Serge : le dépassement `switch_overshoot_deg` (0,5°, v6.16, prévu pour ne pas
   laisser la lamelle du microswitch appuyée) n'a plus de sens avec le capteur optique ;
   la coupole s'arrête vers 45,3° au lieu de 45°. « Vraiment secondaire » selon lui.
+  **Retiré en 6.43.9** : à valider, plus de `step=switch_overshoot` dans les logs et
+  coupole arrêtée au capteur (≈ 45,0°) au parking.
 - **Terrain** : batteries trop justes par grand froid (12,24 → 11,22 V en 13 h, recharge
   diurne insuffisante) ; Serge envisage `interval_s` 3 → 15 min (conseillé : 6). Le 04/12,
   même pente avec et sans antigel : la consommation de fond domine probablement.

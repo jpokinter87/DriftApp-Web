@@ -949,6 +949,15 @@ class TestBootCalibrationConfig:
         assert config.boot_calibration.fallback_sweep_deg == 7.0
         assert not hasattr(config.boot_calibration, "overshoot_deg")
 
+    def test_boot_calibration_switch_overshoot_ignored(self, tmp_path, sample_config_dict):
+        """`switch_overshoot_deg` (v6.16, retiré en 6.43.9 avec le capteur optique)
+        encore présent dans le config.json du Pi : ignoré, aucun dépassement."""
+        config = self._load_with_boot_calibration(
+            tmp_path, sample_config_dict, {"switch_overshoot_deg": 0.5, "fallback_sweep_deg": 4.0}
+        )
+        assert config.boot_calibration.fallback_sweep_deg == 4.0
+        assert not hasattr(config.boot_calibration, "switch_overshoot_deg")
+
     def test_boot_calibration_invalid_timeout_falls_back(
         self, tmp_path, sample_config_dict, caplog
     ):

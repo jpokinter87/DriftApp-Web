@@ -202,11 +202,10 @@
     }
   },
   "boot_calibration": {
-    "_comment": "v6.6.0 — routine calibration au boot du motor_service simplifiée : sweep court autour de la position courante (-fallback_sweep_deg puis +2×fallback_sweep_deg). fallback_sweep_deg=4° (6.26.5, 7° auparavant) → séquence -4°/+8° : switch toujours trouvé à moins de 1,5° du parking (logs 15-21/10), dérive encodeur < 1°/tour depuis 6.26.3. v6.16 — switch_overshoot_deg : poursuite de rotation après détection du microswitch (même sens que la branche en cours) pour ne pas laisser le ménisque reposer en continu sur la lamelle du rupteur (déformation durable constatée terrain). Ne pas dépasser 0,5° (contrainte alignement des contacts de charge batterie).",
+    "_comment": "v6.6.0 — routine calibration au boot du motor_service simplifiée : sweep court autour de la position courante (-fallback_sweep_deg puis +2×fallback_sweep_deg). fallback_sweep_deg=4° (6.26.5, 7° auparavant) → séquence -4°/+8° : switch toujours trouvé à moins de 1,5° du parking (logs 15-21/10), dérive encodeur < 1°/tour depuis 6.26.3. 6.43.9 — switch_overshoot_deg (v6.16, dépassement de 0,5° après le microswitch pour épargner sa lamelle) retiré : capteur optique sans contact, la coupole s'arrête sur le capteur.",
     "fallback_sweep_deg": 4.0,
     "timeout_sec": 180.0,
-    "poll_interval_sec": 0.1,
-    "switch_overshoot_deg": 0.5
+    "poll_interval_sec": 0.1
   },
   "asiair": {
     "_comment": "ASIAIR de la monture : le bouton « ASIAIR » du dashboard y lit l'AD/Déc pointée (JSON-RPC scope_get_info, port 4400) et l'injecte dans la recherche d'objet. host vide = non configuré.",
