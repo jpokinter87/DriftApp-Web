@@ -26,6 +26,12 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   `antifreeze_return` ensuite ; case décochée pendant le décollement →
   `antifreeze_return_abandoned`. Une dérive > 3° ferait échouer le balayage (front ignoré
   par le démon) → `parking_calibration | status=degraded`, à surveiller.
+- **11/12 (Serge, WhatsApp, sans zip)** : « le parking marche bien et m'a amené la
+  coupole à 45° exactement » → parking sur capteur **validé à l'œil** ; lignes de log non
+  vues (zip à demander). Reste à valider : la partie antigel (perte d'Uni+, case décochée).
+  Remarque de Serge : le dépassement `switch_overshoot_deg` (0,5°, v6.16, prévu pour ne pas
+  laisser la lamelle du microswitch appuyée) n'a plus de sens avec le capteur optique ;
+  la coupole s'arrête vers 45,3° au lieu de 45°. « Vraiment secondaire » selon lui.
 - **Terrain** : batteries trop justes par grand froid (12,24 → 11,22 V en 13 h, recharge
   diurne insuffisante) ; Serge envisage `interval_s` 3 → 15 min (conseillé : 6). Le 04/12,
   même pente avec et sans antigel : la consommation de fond domine probablement.
