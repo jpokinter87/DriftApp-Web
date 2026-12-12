@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -674,8 +675,12 @@ def _verifier_utilisable(config: dict) -> None:
 
 
 def _atomic_write_json(path: Path, data: dict) -> None:
-    """Écrit `data` en JSON de façon atomique (tmp unique par process + os.replace)."""
-    tmp = path.parent / f"{path.name}.{os.getpid()}.tmp"
+    """Écrit `data` en JSON de façon atomique (tmp unique par thread + os.replace).
+
+    Le PID seul ne suffit pas : Django charge la config depuis plusieurs threads
+    à la fois et deux d'entre eux se disputaient le même .tmp (terrain 12/12).
+    """
+    tmp = path.parent / f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp"
     try:
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2, ensure_ascii=False)

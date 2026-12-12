@@ -93,6 +93,38 @@ class TestAtomicWrite:
         _atomic_write_json(target, {"new": True})
         assert json.loads(target.read_text()) == {"new": True}
 
+    def test_deux_threads_du_meme_process_ecrivent_sans_erreur(self, tmp_path, monkeypatch):
+        """Terrain 12/12 08:44 : deux requêtes Django (même PID) partageaient le .tmp."""
+        import threading
+
+        from core.config import config_resilience
+
+        target = tmp_path / "config.json"
+        barrier = threading.Barrier(2, timeout=5)
+        real_dump = config_resilience.json.dump
+
+        def dump_synchronise(*args, **kwargs):
+            real_dump(*args, **kwargs)
+            barrier.wait()  # les deux threads ont leur .tmp ouvert avant tout replace
+
+        monkeypatch.setattr(config_resilience.json, "dump", dump_synchronise)
+        erreurs: list[BaseException] = []
+
+        def ecrire(valeur):
+            try:
+                _atomic_write_json(target, {"x": valeur})
+            except BaseException as exc:  # noqa: BLE001
+                erreurs.append(exc)
+
+        threads = [threading.Thread(target=ecrire, args=(i,)) for i in range(2)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        assert erreurs == []
+        assert json.loads(target.read_text()) in ({"x": 0}, {"x": 1})
+        assert not list(tmp_path.glob("config.json.*.tmp"))
+
 
 import json as _json  # noqa: E402
 from dataclasses import asdict  # noqa: E402
