@@ -34,6 +34,21 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   la coupole s'arrête vers 45,3° au lieu de 45°. « Vraiment secondaire » selon lui.
   **Retiré en 6.43.9** : à valider, plus de `step=switch_overshoot` dans les logs et
   coupole arrêtée au capteur (≈ 45,0°) au parking.
+- **Nuit du 11 au 12/12 (zip `logs/terrain/2026-12-11.zip`, Pi en 6.43.8, +6 → 0 °C)** :
+  ✅ parking validé dans les logs, par ses deux chemins. 20:23:39 `type=park` (fermeture
+  manuelle), capteur franchi pendant le GOTO → `park | capteur 45° franchi pendant le
+  GOTO` ; 08:44:43 fermeture automatique (mode passé de manuel à semi à 08:44:41) → GOTO,
+  balayage, `parking_calibration | status=ok` (écart 0,25° après 9 h). Un seul retournement
+  de monture (05:45:28 `pier_east`) suivi par la coupole en 51 s (+76°, 05:46:01 → 05:46:52).
+  Antigel : 12 impulsions, 11 retours, 0 `fell_back`, 0 `cimier_stalled`. L'Uni+ est resté
+  joignable toute la nuit (batteries 11,70 V au plus bas), donc `antifreeze_suspended` et
+  `return_abandoned` n'ont pas pu être exercés. Cimier resté ouvert de 06:45 (arrêt manuel du
+  suivi) à 08:46, en mode manuel. À 08:45:30, une ouverture puis une fermeture 8 s plus
+  tard, venues du dashboard (aucun `automation_close_sent`). Au parking de 20:25, le capteur
+  a été vu deux fois : en descendant à 46,95° encodeur, puis en remontant à 43,67°. Les deux
+  sens de passage donnent donc 1,3° d'écart. Le balayage passe toujours en montant : la
+  « dérive » mesurée en descendant (1,95° ici, 1,6° le 07/12) est sans doute surestimée
+  d'environ 1,3°.
 - **Terrain** : batteries trop justes par grand froid (12,24 → 11,22 V en 13 h, recharge
   diurne insuffisante) ; Serge envisage `interval_s` 3 → 15 min (conseillé : 6). Le 04/12,
   même pente avec et sans antigel : la consommation de fond domine probablement.
