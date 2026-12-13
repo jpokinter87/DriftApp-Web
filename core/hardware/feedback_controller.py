@@ -9,7 +9,7 @@ Date: 9 décembre 2025
 
 import logging
 import time
-from typing import Dict, Any, Optional, TYPE_CHECKING
+from typing import Dict, Any, List, Optional, Tuple, TYPE_CHECKING
 
 from core.config.config import motor_delay_for
 from core.utils.angle_utils import shortest_angular_distance
@@ -71,13 +71,13 @@ class FeedbackController:
     # CONTRÔLE D'ARRÊT
     # =========================================================================
 
-    def request_stop(self):
+    def request_stop(self) -> None:
         """Demande l'arrêt de la boucle de feedback en cours."""
         self.stop_requested = True
         self.moteur.stop_requested = True
         self.logger.info("Arrêt de la boucle feedback demandé")
 
-    def clear_stop_request(self):
+    def clear_stop_request(self) -> None:
         """Efface le flag d'arrêt pour permettre de nouvelles corrections."""
         self.stop_requested = False
         self.moteur.stop_requested = False
@@ -108,7 +108,7 @@ class FeedbackController:
         """
         return self.daemon_reader.read_fast(num_samples=2, delay_ms=10)
 
-    def _calculer_correction(self, erreur: float, max_correction: float) -> tuple:
+    def _calculer_correction(self, erreur: float, max_correction: float) -> Tuple[float, int, int]:
         """
         Calcule les paramètres de correction.
 
@@ -133,7 +133,7 @@ class FeedbackController:
         angle_cible: float,
         erreur_finale: float,
         iterations: int,
-        corrections: list,
+        corrections: List[Dict[str, Any]],
         temps_total: float,
         timeout: bool = False,
     ) -> Dict[str, Any]:
@@ -196,7 +196,7 @@ class FeedbackController:
         steps: int,
         correction_start: float,
         angle_cible: float,
-    ) -> dict:
+    ) -> Dict[str, Any]:
         """Enregistre les statistiques d'une correction."""
         correction_duration = time.time() - correction_start
 
@@ -254,7 +254,7 @@ class FeedbackController:
         iteration: int,
         position_initiale: Optional[float] = None,
         allow_large_movement: bool = False,
-    ) -> Optional[dict]:
+    ) -> Optional[Dict[str, Any]]:
         """
         Exécute une itération de la boucle de correction.
 
@@ -519,7 +519,7 @@ class FeedbackController:
         result["encoder_frozen"] = encoder_frozen
         return result
 
-    def rotation_relative_avec_feedback(self, delta_deg: float, **kwargs) -> Dict[str, Any]:
+    def rotation_relative_avec_feedback(self, delta_deg: float, **kwargs: Any) -> Dict[str, Any]:
         """
         Rotation relative avec feedback via démon.
 

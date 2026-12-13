@@ -1,6 +1,6 @@
 [project]
 name = "driftapp-web"
-version = "6.43.15"
+version = "6.43.16"
 description = "Gestion de coupole d'observatoire astronomique - Interface Web Django"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -105,6 +105,8 @@ ignore_missing_imports = true
 module = [
     "services.ipc_manager",
     "services.motor_ipc_writer",
+    "core.hardware.moteur_rp2040",
+    "core.hardware.feedback_controller",
 ]
 disallow_untyped_defs = true
 disallow_incomplete_defs = true

@@ -25,11 +25,14 @@ Date: Mars 2026
 import logging
 import threading
 import time
-from typing import Dict, Any, Optional
+from typing import TYPE_CHECKING, Dict, Any, Optional
 
 from core.config import config as core_config
 from core.hardware.daemon_encoder_reader import get_daemon_reader
 from core.hardware.motor_config_parser import parse_motor_config, validate_motor_params
+
+if TYPE_CHECKING:
+    from core.hardware.feedback_controller import FeedbackController
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +50,7 @@ class MoteurRP2040:
     Controleur moteur via communication serie avec le firmware RP2040.
     """
 
-    def __init__(self, config_moteur, serial_port):
+    def __init__(self, config_moteur: Any, serial_port: Any) -> None:
         """
         Initialise le controleur RP2040.
 
@@ -63,7 +66,7 @@ class MoteurRP2040:
         self._serial_lock = threading.Lock()
         # Controleur partage avec motor_service (celui que le veilleur STOP
         # arrete) ; None hors service : un controleur neuf par appel.
-        self.feedback_controller = None
+        self.feedback_controller: Optional["FeedbackController"] = None
 
         # Parser la config moteur
         params = parse_motor_config(config_moteur)
@@ -125,9 +128,10 @@ class MoteurRP2040:
                 self.logger.warning(f"Pas de reponse pour commande: {cmd}")
                 return ""
 
-            return response.decode("utf-8", errors="replace").strip()
+            texte: str = response.decode("utf-8", errors="replace").strip()
+            return texte
 
-    def _drain_serial_buffer(self):
+    def _drain_serial_buffer(self) -> None:
         """
         Lit et ignore les donnees residuelles dans le buffer serie.
 
@@ -147,7 +151,7 @@ class MoteurRP2040:
         finally:
             self.serial_port.timeout = old_timeout
 
-    def _resynchroniser(self):
+    def _resynchroniser(self) -> None:
         """
         Remet requetes et reponses en phase apres un MOVE reste sans reponse.
 
@@ -175,7 +179,7 @@ class MoteurRP2040:
                 self.serial_port.timeout = old_timeout
         self._needs_drain = False
 
-    def _wait_ready(self):
+    def _wait_ready(self) -> None:
         """
         Verifie que le firmware RP2040 est pret.
 
@@ -263,7 +267,7 @@ class MoteurRP2040:
     # INTERFACE PUBLIQUE
     # =========================================================================
 
-    def definir_direction(self, direction: int):
+    def definir_direction(self, direction: int) -> None:
         """
         Definit la direction de rotation.
 
@@ -278,7 +282,7 @@ class MoteurRP2040:
         vitesse: float = 0.0015,
         use_ramp: bool = True,
         force_direction: int = 0,
-    ):
+    ) -> None:
         """
         Fait tourner la coupole d'un angle donne.
 
@@ -365,7 +369,7 @@ class MoteurRP2040:
         vitesse: float = 0.0015,
         use_ramp: bool = True,
         force_direction: int = 0,
-    ):
+    ) -> None:
         """
         Rotation vers une position absolue.
 
@@ -400,7 +404,7 @@ class MoteurRP2040:
     # CONTROLE D'ARRET
     # =========================================================================
 
-    def request_stop(self):
+    def request_stop(self) -> None:
         """
         Demande l'arret du mouvement en cours.
 
@@ -418,7 +422,7 @@ class MoteurRP2040:
         except Exception as e:
             self.logger.warning(f"Erreur envoi STOP: {e}")
 
-    def clear_stop_request(self):
+    def clear_stop_request(self) -> None:
         """Efface le flag d'arret."""
         self.stop_requested = False
 
@@ -436,7 +440,7 @@ class MoteurRP2040:
         return get_daemon_reader().read_angle(timeout_ms)
 
     @staticmethod
-    def get_daemon_status() -> Optional[dict]:
+    def get_daemon_status() -> Optional[Dict[str, Any]]:
         """Lit le statut complet du demon EMS22A."""
         return get_daemon_reader().read_status()
 
@@ -444,7 +448,7 @@ class MoteurRP2040:
     # FEEDBACK CONTROLLER
     # =========================================================================
 
-    def get_feedback_controller(self):
+    def get_feedback_controller(self) -> "FeedbackController":
         """
         Cree et retourne un FeedbackController pour ce moteur.
 
@@ -482,7 +486,7 @@ class MoteurRP2040:
             allow_large_movement=allow_large_movement,
         )
 
-    def rotation_relative_avec_feedback(self, delta_deg: float, **kwargs) -> Dict[str, Any]:
+    def rotation_relative_avec_feedback(self, delta_deg: float, **kwargs: Any) -> Dict[str, Any]:
         """
         Rotation relative avec feedback via demon.
         """
@@ -493,7 +497,7 @@ class MoteurRP2040:
     # NETTOYAGE
     # =========================================================================
 
-    def nettoyer(self):
+    def nettoyer(self) -> None:
         """Ferme le port serie."""
         if self.serial_port and self.serial_port.is_open:
             self.serial_port.close()
