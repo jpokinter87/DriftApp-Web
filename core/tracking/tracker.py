@@ -455,7 +455,7 @@ class TrackingSession(
         ecoule = self._flip_wait.en_cours(datetime.now(timezone.utc).timestamp())
         return {
             "asiair_site_alert": self._alerte_site_asiair(etat),
-            "asiair_pier": {"pier_east": "east", "pier_west": "west"}.get(pier),
+            "asiair_pier": {"pier_east": "east", "pier_west": "west"}.get(pier or ""),
             "flip_wait": (
                 None
                 if ecoule is None

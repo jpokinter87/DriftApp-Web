@@ -1201,7 +1201,7 @@ class CimierService:
         error_message: str,
         remaining_quiet_s: Optional[float] = None,
     ) -> None:
-        payload = {
+        payload: Dict[str, Any] = {
             "state": state,
             "phase": phase,
             "last_action": last_action,
@@ -1434,7 +1434,7 @@ class CimierService:
         de la veille, qui interroge déjà le capteur toutes les quelques secondes.
         Journalise chaque changement (log et journal de nuit).
         """
-        flags: Dict[str, bool] = {}
+        flags: Dict[str, Any] = {}
         try:
             switches = self._switch_reader.read()
         except SwitchReaderError as exc:
@@ -1842,7 +1842,7 @@ def _build_log_handlers() -> list:
     dans `logs/cimier/` (en dev aussi). Un `logs/` non écrivable n'empêche
     jamais le démarrage : on perd la trace, pas la protection pluie.
     """
-    handlers = [logging.StreamHandler()]
+    handlers: list[logging.Handler] = [logging.StreamHandler()]
     ranger_anciens_logs([LOG_FILE_NAME, LOG_FILE_NAME + ".*"], LOG_SUBDIR)
     if _is_dev_mode_enabled():
         return handlers

@@ -9,7 +9,7 @@ Configuration minimale, sans dépendance GPIO ni core.utils.
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import datetime, tzinfo
 from pathlib import Path
 from typing import Tuple
 from zoneinfo import ZoneInfo
@@ -79,12 +79,14 @@ def get_current_utc_offset(fuseau: str | None = None) -> int:
 
     Gère automatiquement l'heure d'été/hiver via zoneinfo.
     """
+    tz: tzinfo | None
     if fuseau:
         tz = ZoneInfo(fuseau)
     else:
         tz = datetime.now().astimezone().tzinfo
     now = datetime.now(tz)
     off = now.utcoffset()
+    assert off is not None  # datetime aware : utcoffset() est toujours défini
     return int(round(off.total_seconds() / 3600.0))
 
 

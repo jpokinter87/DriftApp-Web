@@ -113,6 +113,7 @@ class AttenteRetournement:
         return None if self._debut is None else maintenant_s - self._debut
 
     def _fin(self, raison: str, maintenant_s: float) -> Decision:
+        assert self._debut is not None  # appelé seulement pendant une attente
         attente_s = maintenant_s - self._debut
         self._debut = None
         return Decision(False, raison, attente_s)

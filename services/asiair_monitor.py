@@ -150,7 +150,7 @@ class Etat:
         return []
 
     def resume(self) -> str:
-        if self.delta_h is None:
+        if self.delta_h is None or self.ra_h is None or self.lst_h is None:
             return "en attente de scope_get_info"
         return (
             f"AD {_hms(self.ra_h)}  temps sidéral {_hms(self.lst_h)}  "

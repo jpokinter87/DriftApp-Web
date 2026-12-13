@@ -27,7 +27,7 @@ core/hardware/power_switch.py (Strategy + Noop + factory).
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any, Dict, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Dict, Optional, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
     from core.config.config_loader import WeatherProviderConfig
@@ -132,14 +132,14 @@ class ShellyRainWeatherProvider:
         self._clock = clock or _time.time
 
         self._state = RAIN_UNREACHABLE
-        self._pending = None
+        self._pending: Optional[str] = None
         self._pending_count = 0
-        self._last_read_ts = None
+        self._last_read_ts: Optional[float] = None
         self._last_error = ""
         # Booléen tel que rendu par le Shelly, avant inversion (None = lecture
         # impossible). Publié et journalisé : c'est lui qui distingue « le
         # capteur dit sec » d'« il dit pluie et notre polarité le retourne ».
-        self._last_shelly_state = None
+        self._last_shelly_state: Optional[bool] = None
 
     @property
     def state(self) -> str:

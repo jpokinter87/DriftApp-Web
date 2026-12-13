@@ -25,6 +25,7 @@ from core.config.config import (
 )
 from core.tracking.dome_flip_wait import (
     COTE_AVANT_MERIDIEN,
+    AttenteRetournement,
     instant_meridien,
     monture_en_avance,
 )
@@ -66,7 +67,7 @@ class TrackingCorrectionsMixin:
 
     # Attente du retournement (v6.24) — posés par TrackingSession, absents = inactif.
     pier_watcher = None
-    _flip_wait = None
+    _flip_wait: Optional[AttenteRetournement] = None
     # Tenue après un retournement en avance (v6.26) : cible figée et début, ou None.
     _cible_avance = None
     _debut_avance = None

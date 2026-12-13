@@ -501,6 +501,7 @@ class TrackingHandler:
         """AD/Déc JNow affichées dans le cartouche Suivi, comme l'ASIAIR.
         Calculées une fois par objet : la précession d'une nuit est invisible
         à l'affichage, et la conversion astropy est trop lente pour la boucle."""
+        assert self._calc is not None  # appelé seulement une fois _calc créé
         cle = (ra_deg, dec_deg)
         if self._jnow_cache is None or self._jnow_cache[0] != cle:
             ra, dec = self._calc.convertir_j2000_vers_jnow_equinoxe(ra_deg, dec_deg, now)

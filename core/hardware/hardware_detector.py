@@ -377,7 +377,7 @@ class HardwareDetector:
         return "\n".join(summary)
 
     @staticmethod
-    def save_detection_report(hardware_info: dict, filepath: Optional[str] = None):
+    def save_detection_report(hardware_info: dict, filepath: Optional[str | Path] = None):
         """Sauvegarde un rapport de détection (défaut : logs/diagnostics/)."""
         try:
             import time

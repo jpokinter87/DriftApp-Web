@@ -42,6 +42,7 @@ class SiteConfig:
         """Offset UTC actuel, DST-aware (calculé dynamiquement)."""
         tz = ZoneInfo(self.fuseau)
         off = datetime.now(tz).utcoffset()
+        assert off is not None  # datetime aware : utcoffset() est toujours défini
         return int(round(off.total_seconds() / 3600.0))
 
     def __str__(self) -> str:

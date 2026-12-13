@@ -27,12 +27,13 @@ EVENEMENT_DUREE_S = 24 * 3600
 
 def relever(ems22: Optional[dict], pico_port: Optional[str], noyau: str, now: float) -> dict:
     """Empreinte du matériel. Un élément vaut True, False ou None (inconnu)."""
-    frais = bool(ems22 and now - float(ems22.get("ts", 0)) < ENCODEUR_MAX_AGE_S)
-    encodeur = frais and str(ems22.get("status", "")).startswith("OK")
+    donnees = ems22 or {}
+    frais = bool(donnees and now - float(donnees.get("ts", 0)) < ENCODEUR_MAX_AGE_S)
+    encodeur = frais and str(donnees.get("status", "")).startswith("OK")
     # Un démon antérieur au 27/11 ne publie pas `gpio_chip` : on ne sait pas.
     # Fichier périmé (démon mort) : le capteur 45°, qu'il lit, est inconnu.
-    if frais and "gpio_chip" in ems22:
-        controleur = ems22["gpio_chip"]
+    if frais and "gpio_chip" in donnees:
+        controleur = donnees["gpio_chip"]
         capteur = controleur is not None
     else:
         controleur = None
@@ -66,8 +67,8 @@ def comparer(reference: Optional[dict], actuelle: dict) -> dict:
 
     pannes = [k for k in ELEMENTS if reference.get(k) is True and actuelle[k] is False]
     if pannes:
-        noms = [ELEMENTS[k] for k in pannes]
-        noms = " et ".join([", ".join(noms[:-1]), noms[-1]]) if len(noms) > 1 else noms[0]
+        liste = [ELEMENTS[k] for k in pannes]
+        noms = " et ".join([", ".join(liste[:-1]), liste[-1]]) if len(liste) > 1 else liste[0]
         verbe = "ne répond plus" if len(pannes) == 1 else "ne répondent plus"
         depuis = " depuis la mise à jour du système" if changements else ""
         return {

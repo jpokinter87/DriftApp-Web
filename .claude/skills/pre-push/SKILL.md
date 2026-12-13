@@ -68,7 +68,7 @@ config (`[tool.mypy]` de `pyproject.toml`) couvre `core/` et `services/` :
 uv run --extra dev mypy
 ```
 
-**Référence actuelle : 117 erreurs.** Le total ne doit jamais monter : plus d'erreurs →
+**Référence actuelle : 105 erreurs.** Le total ne doit jamais monter : plus d'erreurs →
 **stop**, typer le code ajouté. S'il baisse, mettre ce chiffre à jour ici dans le même
 commit. Une fois la référence à 0, toute erreur bloque.
 

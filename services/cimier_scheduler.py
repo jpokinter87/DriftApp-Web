@@ -476,6 +476,7 @@ class CimierScheduler:
             parked_s = (now - self._parked_seen_at).total_seconds()
             return "parked" if parked_s >= self._cfg.close_delay_after_parking_s else None
         self._parked_seen_at = None
+        assert self._close_pending_since is not None  # appelé seulement si fermeture en attente
         waited_s = (now - self._close_pending_since).total_seconds()
         return "parking_timeout" if waited_s >= PARKING_WAIT_TIMEOUT_S else None
 
