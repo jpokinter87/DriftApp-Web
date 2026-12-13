@@ -252,7 +252,7 @@ class FeedbackController:
         tolerance: float,
         max_correction: float,
         iteration: int,
-        position_initiale: float = None,
+        position_initiale: Optional[float] = None,
         allow_large_movement: bool = False,
     ) -> Optional[dict]:
         """

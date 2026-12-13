@@ -88,7 +88,7 @@ class MoteurRP2040:
     # COMMUNICATION SERIE
     # =========================================================================
 
-    def _send_command(self, cmd: str, timeout: float = None) -> str:
+    def _send_command(self, cmd: str, timeout: Optional[float] = None) -> str:
         """
         Envoie une commande au firmware et lit la reponse.
 

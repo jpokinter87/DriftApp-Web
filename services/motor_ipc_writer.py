@@ -110,7 +110,7 @@ class MotorIpcWriter:
         """Envoie `stop` au Motor Service (arrêt général)."""
         return self._send("stop")
 
-    def wait_tracking_stopped(self, timeout_s: float = None) -> bool:
+    def wait_tracking_stopped(self, timeout_s: float | None = None) -> bool:
         """Attend que `motor_service` ait consommé le `tracking_stop`.
 
         `motor_command.json` n'a **qu'un seul slot** et n'est lu qu'à 20 Hz :

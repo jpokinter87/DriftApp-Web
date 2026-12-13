@@ -238,7 +238,9 @@ RAMP_TIME_S: float = resolve_ramp_time_s(_config.get("motor_driver", {}))
 FAST_ACCEL_STEPS_S2: int = fast_accel_steps_s2(FAST_MOTOR_DELAY, RAMP_TIME_S)
 
 
-def motor_delay_for(delta_deg: float, slow: float = None, fast: float = None) -> float:
+def motor_delay_for(
+    delta_deg: float, slow: float | None = None, fast: float | None = None
+) -> float:
     """Délai moteur (s/pas) adapté à l'amplitude d'une rotation.
 
     `slow`/`fast` par défaut : les constantes du module, lues à l'appel.

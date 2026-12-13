@@ -117,7 +117,7 @@ class CimierScheduler:
         weather_provider: WeatherProvider,
         cimier_ipc: CimierIpcManager,
         motor_ipc: MotorIpcWriter,
-        clock: Callable[[], datetime] = None,
+        clock: Optional[Callable[[], datetime]] = None,
         sun_altitude_fn: Callable[..., float] = compute_sun_altitude,
         sun_direction_fn: Callable[..., str] = sun_direction,
         state_file: Optional[Path] = None,

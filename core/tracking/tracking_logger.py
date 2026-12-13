@@ -42,7 +42,9 @@ class TrackingLogger:
         self.logger.warning(f"Direction correction: {direction}")
         self.logger.warning("=" * 40)
 
-    def log_correction_result(self, success: bool, duration: float = None, steps: int = None):
+    def log_correction_result(
+        self, success: bool, duration: float | None = None, steps: int | None = None
+    ):
         """Log du résultat de correction."""
         if success:
             if duration and steps:

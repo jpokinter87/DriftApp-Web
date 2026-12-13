@@ -68,7 +68,7 @@ class TrackingSession(
         logger: TrackingLogger,
         seuil: float = SINGLE_SPEED_CORRECTION_THRESHOLD_DEG,
         intervalle: int = SINGLE_SPEED_CHECK_INTERVAL_S,
-        abaque_file: str = None,
+        abaque_file: Optional[str] = None,
         motor_config=None,
         encoder_config=None,
         goto_callback=None,
@@ -319,7 +319,9 @@ class TrackingSession(
 
         return True, self._format_start_message(objet_name, azimut, altitude, position_cible_init)
 
-    def _start_tracking(self, objet_name: str, now: datetime, initial_interval: int = None):
+    def _start_tracking(
+        self, objet_name: str, now: datetime, initial_interval: Optional[int] = None
+    ):
         """Active le suivi."""
         self.running = True
         self.drift_tracking["start_time"] = datetime.now()

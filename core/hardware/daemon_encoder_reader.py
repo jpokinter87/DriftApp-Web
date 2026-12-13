@@ -86,7 +86,7 @@ class DaemonEncoderReader:
     # Seuil par défaut pour détecter données périmées (ms)
     DEFAULT_MAX_AGE_MS = 500.0
 
-    def read_angle(self, timeout_ms: int = 200, max_age_ms: float = None) -> float:
+    def read_angle(self, timeout_ms: int = 200, max_age_ms: Optional[float] = None) -> float:
         """
         Lit l'angle calibré avec retry, timeout et vérification fraîcheur.
 
