@@ -764,6 +764,20 @@ Section `cameras` de la page Configuration, `enabled=false` par défaut.
   ajouter un scénario réaliste (`running` puis `ok` / `degraded`).
 - **Filtre anti-saut de 30° d'`ems22d`** pouvant se figer (revue du 15/10) : jamais vu sur le
   terrain, décision JP en attente.
+- **Typage mypy, suite** (paliers 1 à 5 livrés en 6.43.11–17 : zéro erreur sur `core/` +
+  `services/`, CI bloquante ; strict sur `ipc_manager`, `motor_ipc_writer`,
+  `moteur_rp2040`, `feedback_controller`, `command_handlers`, `motor_service`,
+  `core.tracking.*`). Reste, par lots ajoutés à l'override strict de `pyproject.toml`
+  (options unitaires : `strict = true` y vaudrait pour tout le dépôt) :
+  (1) **`core/hardware/` et `services/`** : 135 erreurs strictes dans 17 fichiers au
+  13/12, dont `cimier_simulator` 62 (outil de dev, en dernier), `moteur_simule` 14,
+  `weather_provider` 7, `asiair_monitor` 7 ; plus `core/config`, `core/observatoire`,
+  `core/utils` (38) ; (2) **`web/`** : hors de `files` mypy, demande `django-stubs`
+  (et `djangorestframework-stubs`), à mesurer avant de décider ; (3) **interface commune
+  `MoteurRP2040` / `MoteurSimule`** (`Protocol`, comme `EncoderReader` dans
+  `daemon_encoder_reader.py`) pour remplacer `moteur: Any` de
+  `core/tracking/tracking_base.py` et les `Any` de `command_handlers`.
+  Réf. : `docs/superpowers/specs/2026-12-13-typage-mypy-strict.md` et son plan.
 - **Étude : firmware du Pico en Rust** (JP, 13/12/2026, à titre d'étude ; migration
   complète du programme écartée). Pile envisagée : `embassy-rp` + `embassy-usb` (série
   USB), programme PIO de 10 instructions recopié via `pio_asm!`. Protocole série inchangé

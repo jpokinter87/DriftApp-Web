@@ -32,11 +32,7 @@ jamais le défaut ni le comportement) ; garde ajouté qui modifierait un chemin 
 
 Étapes 1 à 5 faites : zéro erreur mypy (CI), et en strict `ipc_manager`,
 `motor_ipc_writer`, `moteur_rp2040`, `feedback_controller` (poussés en 6.43.15–16),
-`command_handlers`, `motor_service`, `core.tracking.*` (**commits locaux non poussés**,
-choix de JP : pas de mise à jour OTA sans changement visible). À livrer avec le
-prochain changement fonctionnel : bump, ligne de CHANGELOG pour le typage strict de
-ces trois lots, push.
+`command_handlers`, `motor_service`, `core.tracking.*` (6.43.17).
 
-Suites possibles, non planifiées : le reste de `core/hardware/` et de `services/`
-(cimier), `web/` (avec `django-stubs`), et une interface commune déclarée pour
-`MoteurRP2040`/`MoteurSimule` (`moteur: Any` dans `tracking_base.py`).
+La suite (reste de `core/hardware/` et `services/`, `web/`, interface commune des
+moteurs) est notée dans `docs/chantiers.md`, section « Plus tard ».
