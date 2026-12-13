@@ -764,6 +764,21 @@ Section `cameras` de la page Configuration, `enabled=false` par défaut.
   ajouter un scénario réaliste (`running` puis `ok` / `degraded`).
 - **Filtre anti-saut de 30° d'`ems22d`** pouvant se figer (revue du 15/10) : jamais vu sur le
   terrain, décision JP en attente.
+- **Étude : firmware du Pico en Rust** (JP, 13/12/2026, à titre d'étude ; migration
+  complète du programme écartée). Pile envisagée : `embassy-rp` + `embassy-usb` (série
+  USB), programme PIO de 10 instructions recopié via `pio_asm!`. Protocole série inchangé
+  (`READY`, `MOVE`/`STOP`/`STATUS`, `OK`/`STOPPED`/`ERROR`/`BUSY`/`IDLE`/`MOVING`) :
+  `moteur_rp2040.py` ne bouge pas. Gains réels : tâches série et moteur séparées, alors
+  qu'aujourd'hui `check_for_stop()` (`firmware/main.py`) lit et jette toute ligne autre
+  que STOP pendant un mouvement (un STATUS reçu alors reste sans réponse) ; pas comptés
+  au lieu d'être estimés par le temps (`_pas_emis`, `firmware/step_generator.py`) ;
+  watchdog. Ces trois points se corrigent aussi en MicroPython en quelques lignes : le gain
+  propre à Rust est surtout l'apprentissage. Contrainte : flash par BOOTSEL + UF2,
+  Serge devant le Pico. Étapes : (1) rampe et analyse des commandes dans une bibliothèque
+  Rust testée par `cargo test`, comparées à la rampe Python (`tests/test_firmware_ramp.py`) ;
+  (2) PIO + série USB sur un Pico de banc ; (3) banc avec le vrai `moteur_rp2040.py`,
+  impulsions vérifiées à l'analyseur logique ; (4) décision, retour arrière = reflasher
+  l'UF2 MicroPython.
 
 ## Écartés (ne pas re-proposer)
 
