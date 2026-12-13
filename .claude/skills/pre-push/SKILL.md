@@ -71,6 +71,8 @@ uv run --extra dev mypy
 **Zéro erreur exigé** (depuis 6.43.14, vérifié aussi par la CI) : toute erreur →
 **stop**, typer le code ajouté. Les attributs et méthodes que les mixins du tracking
 partagent avec `TrackingSession` se déclarent dans `core/tracking/tracking_base.py`.
+Les modules listés dans l'override strict de `pyproject.toml` exigent en plus des
+annotations complètes : un module n'en sort jamais.
 
 ## Étape 3 — Valeurs terrain en dur
 

@@ -536,7 +536,7 @@ wheels = [
 
 [[package]]
 name = "driftapp-web"
-version = "6.43.14"
+version = "6.43.15"
 source = { editable = "." }
 dependencies = [
     { name = "astropy" },

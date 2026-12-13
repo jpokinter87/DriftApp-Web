@@ -1,6 +1,6 @@
 [project]
 name = "driftapp-web"
-version = "6.43.14"
+version = "6.43.15"
 description = "Gestion de coupole d'observatoire astronomique - Interface Web Django"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -97,6 +97,27 @@ module = [
     "lgpio",
 ]
 ignore_missing_imports = true
+
+# Modules passés en strict (palier 5) : la liste ne fait que croître.
+# `strict = true` vaudrait pour tout le dépôt : on liste les options de --strict
+# qui s'appliquent module par module.
+[[tool.mypy.overrides]]
+module = [
+    "services.ipc_manager",
+    "services.motor_ipc_writer",
+]
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+disallow_untyped_calls = true
+disallow_untyped_decorators = true
+disallow_any_generics = true
+disallow_subclassing_any = true
+check_untyped_defs = true
+warn_return_any = true
+warn_unused_ignores = true
+no_implicit_reexport = true
+strict_equality = true
+extra_checks = true
 
 [dependency-groups]
 dev = [

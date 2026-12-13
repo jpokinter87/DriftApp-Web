@@ -38,12 +38,12 @@ class IpcManager:
     de manière atomique et thread-safe.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialise le gestionnaire IPC."""
         self.last_command_id: Optional[str] = None
         self._ensure_command_file_exists()
 
-    def _ensure_command_file_exists(self):
+    def _ensure_command_file_exists(self) -> None:
         """
         Crée le fichier de commande s'il n'existe pas et assure les permissions.
 
@@ -92,7 +92,8 @@ class IpcManager:
             if not text.strip():
                 return None
 
-            return json.loads(text)
+            data: Dict[str, Any] = json.loads(text)
+            return data
 
         except BlockingIOError:
             # Fichier verrouillé en écriture, réessayer plus tard
@@ -133,7 +134,7 @@ class IpcManager:
             return None
         return command
 
-    def write_status(self, status: Dict[str, Any]):
+    def write_status(self, status: Dict[str, Any]) -> None:
         """
         Écrit l'état actuel dans le fichier IPC.
 
@@ -177,7 +178,7 @@ class IpcManager:
         """
         return self.read_command()
 
-    def clear_command(self):
+    def clear_command(self) -> None:
         """
         Efface le fichier de commande après traitement.
 
@@ -233,7 +234,8 @@ class IpcManager:
 
             if not text.strip():
                 return None
-            return json.loads(text)
+            data: Dict[str, Any] = json.loads(text)
+            return data
 
         except BlockingIOError:
             # Fichier verrouillé, réessayer plus tard
