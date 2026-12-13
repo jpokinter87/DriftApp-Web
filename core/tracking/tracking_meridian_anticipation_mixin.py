@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Any, Optional
 
 from core.config.config import (
     FAST_MOTOR_DELAY,
@@ -56,7 +56,7 @@ class TrackingMeridianAnticipationMixin(TrackingSessionBase):
     _anticipation_consumed: bool
     _anticipation_last_scan_at: Optional[datetime]
 
-    def _init_anticipation(self, anticipation_config) -> None:
+    def _init_anticipation(self, anticipation_config: Any) -> None:
         """Initialise l'état d'anticipation à partir de la config.
 
         Appelé depuis TrackingSession.__init__ (après les autres _init_*).

@@ -14,7 +14,7 @@ meridian_catchup.
 
 import time
 from datetime import datetime, timedelta, timezone
-from typing import TYPE_CHECKING, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
 from core.config.config import (
     SINGLE_SPEED_CHECK_INTERVAL_S,
@@ -266,7 +266,9 @@ class TrackingCorrectionsMixin(TrackingSessionBase):
         )
         return self._cible_avance
 
-    def _apply_correction(self, delta_deg: float, motor_delay: float = SINGLE_SPEED_MOTOR_DELAY):
+    def _apply_correction(
+        self, delta_deg: float, motor_delay: float = SINGLE_SPEED_MOTOR_DELAY
+    ) -> None:
         """
         Applique une correction AVEC FEEDBACK si encodeur disponible.
 
@@ -281,7 +283,7 @@ class TrackingCorrectionsMixin(TrackingSessionBase):
         else:
             self._apply_correction_sans_feedback(delta_deg, motor_delay)
 
-    def _apply_correction_avec_feedback(self, delta_deg: float, motor_delay: float):
+    def _apply_correction_avec_feedback(self, delta_deg: float, motor_delay: float) -> None:
         """Applique une correction avec feedback encodeur."""
         try:
             position_cible_logique, angle_cible_encodeur = self._calculer_cibles(delta_deg)
@@ -332,7 +334,7 @@ class TrackingCorrectionsMixin(TrackingSessionBase):
             self.logger.error(f"Erreur critique dans correction feedback: {e}", exc_info=True)
             raise
 
-    def _notify_degraded_mode(self):
+    def _notify_degraded_mode(self) -> None:
         """Notifie l'utilisateur que le système fonctionne en mode dégradé."""
         if not hasattr(self, "_degraded_mode_notified"):
             self._degraded_mode_notified = False
@@ -341,7 +343,7 @@ class TrackingCorrectionsMixin(TrackingSessionBase):
             self.logger.warning("Mode dégradé: correction sans feedback encodeur")
             self._degraded_mode_notified = True
 
-    def _calculer_cibles(self, delta_deg: float) -> tuple:
+    def _calculer_cibles(self, delta_deg: float) -> Tuple[float, float]:
         """Calcule les positions cibles logique et encodeur."""
         position_cible_logique = (self.position_relative + delta_deg) % 360
         angle_cible_encodeur = (position_cible_logique - self.encoder_offset) % 360
@@ -349,7 +351,7 @@ class TrackingCorrectionsMixin(TrackingSessionBase):
 
     def _executer_rotation_feedback(
         self, angle_cible: float, motor_delay: float, allow_large_movement: bool = False
-    ) -> tuple:
+    ) -> Tuple[Dict[str, Any], float]:
         """
         Exécute la rotation avec feedback et mesure la durée.
 
@@ -370,13 +372,13 @@ class TrackingCorrectionsMixin(TrackingSessionBase):
         duration = time.time() - start_time
         return result, duration
 
-    def _finaliser_correction(self, delta_deg: float, position_cible: float):
+    def _finaliser_correction(self, delta_deg: float, position_cible: float) -> None:
         """Met à jour la position et les statistiques."""
         self.position_relative = position_cible
         self.total_corrections += 1
         self.total_movement += abs(delta_deg)
 
-    def _traiter_resultat_feedback(self, result: dict, duration: float):
+    def _traiter_resultat_feedback(self, result: Dict[str, Any], duration: float) -> None:
         """
         Traite le résultat de la correction feedback.
 
@@ -404,7 +406,7 @@ class TrackingCorrectionsMixin(TrackingSessionBase):
 
         self._log_detail_iterations(result)
 
-    def _log_feedback_succes(self, result: dict, duration: float):
+    def _log_feedback_succes(self, result: Dict[str, Any], duration: float) -> None:
         """Log une correction feedback réussie."""
         self.failed_feedback_count = 0
         self.logger.info(
@@ -414,7 +416,7 @@ class TrackingCorrectionsMixin(TrackingSessionBase):
             f"{result['iterations']}/10 iter, {duration:.1f}s)"
         )
 
-    def _log_feedback_timeout_acceptable(self, result: dict, duration: float):
+    def _log_feedback_timeout_acceptable(self, result: Dict[str, Any], duration: float) -> None:
         """
         Log une correction avec timeout mais erreur acceptable.
 
@@ -430,7 +432,7 @@ class TrackingCorrectionsMixin(TrackingSessionBase):
             f"{result['iterations']}/10 iter, {duration:.1f}s, timeout OK)"
         )
 
-    def _log_feedback_echec(self, result: dict, duration: float):
+    def _log_feedback_echec(self, result: Dict[str, Any], duration: float) -> None:
         """Log une correction feedback imprécise."""
         self.failed_feedback_count += 1
         self.logger.warning(
@@ -456,7 +458,7 @@ class TrackingCorrectionsMixin(TrackingSessionBase):
             return True
         return False
 
-    def _log_detail_iterations(self, result: dict):
+    def _log_detail_iterations(self, result: Dict[str, Any]) -> None:
         """Log le détail des itérations en mode debug."""
         if result["iterations"] <= 1:
             return
@@ -471,7 +473,7 @@ class TrackingCorrectionsMixin(TrackingSessionBase):
                 f"(erreur avant: {erreur_avant:+.2f}°, après: {erreur_apres:+.2f}°)"
             )
 
-    def _resync_encoder_offset(self, position_cible_logique: float):
+    def _resync_encoder_offset(self, position_cible_logique: float) -> None:
         """
         Recale la position logique sur la position atteinte après un grand mouvement.
 
@@ -502,7 +504,7 @@ class TrackingCorrectionsMixin(TrackingSessionBase):
 
     def _apply_correction_sans_feedback(
         self, delta_deg: float, motor_delay: float = SINGLE_SPEED_MOTOR_DELAY
-    ):
+    ) -> None:
         """
         Applique une correction SANS feedback (ancienne méthode).
 

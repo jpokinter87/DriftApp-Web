@@ -109,6 +109,7 @@ module = [
     "core.hardware.feedback_controller",
     "services.command_handlers",
     "services.motor_service",
+    "core.tracking.*",
 ]
 disallow_untyped_defs = true
 disallow_incomplete_defs = true

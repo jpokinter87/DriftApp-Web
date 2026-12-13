@@ -15,7 +15,7 @@ L'abaque est basée sur des mesures réelles qui prennent en compte :
 import json
 import logging
 from pathlib import Path
-from typing import Dict, Tuple
+from typing import Any, Dict, List, Tuple
 
 import numpy as np
 import openpyxl
@@ -47,7 +47,7 @@ class AbaqueManager:
         self.logger = logging.getLogger(__name__)
 
         # Données brutes de l'abaque
-        self.data_by_altitude: Dict[float, Dict[str, list]] = {}
+        self.data_by_altitude: Dict[float, Dict[str, List[float]]] = {}
 
         # Interpolateur 2D
         self.interpolator = None
@@ -131,7 +131,7 @@ class AbaqueManager:
             self.logger.error(f"Erreur lors du chargement de l'abaque: {e}")
             return False
 
-    def _compute_statistics(self):
+    def _compute_statistics(self) -> None:
         """Calcule les statistiques sur l'abaque chargée."""
         if not self.data_by_altitude:
             return
@@ -151,7 +151,7 @@ class AbaqueManager:
             all_azimuths.extend(data["az_astre"])
         self.azimuth_range = (min(all_azimuths), max(all_azimuths))
 
-    def _create_interpolator(self):
+    def _create_interpolator(self) -> None:
         """
         Crée l'interpolateur 2D à partir des données de l'abaque.
 
@@ -176,11 +176,11 @@ class AbaqueManager:
 
         self.logger.info(f"Grille créée {len(alt_grid)}x{len(az_grid)} (interpolation manuelle)")
 
-    def _interpolate_circular(self, alt, az):
+    def _interpolate_circular(self, alt: float, az: float) -> float:
         """Interpolation bilinéaire avec gestion angles circulaires."""
         # Trouver indices grille
-        i_alt = np.searchsorted(self._alt_grid, alt) - 1
-        i_az = np.searchsorted(self._az_grid, az) - 1
+        i_alt = int(np.searchsorted(self._alt_grid, alt)) - 1
+        i_az = int(np.searchsorted(self._az_grid, az)) - 1
 
         # Bornes
         i_alt = max(0, min(i_alt, len(self._alt_grid) - 2))
@@ -190,10 +190,11 @@ class AbaqueManager:
         az1, az2 = self._az_grid[i_az], self._az_grid[i_az + 1]
 
         # Récupérer les 4 valeurs
-        def get_val(altitude, azimut):
+        def get_val(altitude: float, azimut: float) -> float:
             data = self._data_dict[altitude]
             idx = list(data["az_astre"]).index(azimut)
-            return data["az_coupole"][idx]
+            valeur: float = data["az_coupole"][idx]
+            return valeur
 
         v11 = get_val(alt1, az1)
         v12 = get_val(alt1, az2)
@@ -201,7 +202,7 @@ class AbaqueManager:
         v22 = get_val(alt2, az2)
 
         # Interpolation avec gestion circularité
-        def interp_angle(angle1, angle2, frac):
+        def interp_angle(angle1: float, angle2: float, frac: float) -> float:
             delta = angle2 - angle1
             if delta > 180:
                 delta -= 360
@@ -220,7 +221,9 @@ class AbaqueManager:
         frac_alt = (alt - alt1) / (alt2 - alt1)
         return interp_angle(v1, v2, frac_alt)
 
-    def get_dome_position(self, altitude_objet: float, azimut_objet: float) -> Tuple[float, Dict]:
+    def get_dome_position(
+        self, altitude_objet: float, azimut_objet: float
+    ) -> Tuple[float, Dict[str, Any]]:
         """
         Retourne la position optimale de la coupole pour un objet donné.
 
@@ -288,7 +291,7 @@ class AbaqueManager:
 
         return nearest_coupole
 
-    def get_diagnostics(self) -> Dict:
+    def get_diagnostics(self) -> Dict[str, Any]:
         """
         Retourne un diagnostic complet de l'abaque.
 
@@ -311,7 +314,7 @@ class AbaqueManager:
             "altitudes_available": sorted(self.data_by_altitude.keys()),
         }
 
-    def export_to_json(self, output_file: str = "data/abaque_export.json"):
+    def export_to_json(self, output_file: str = "data/abaque_export.json") -> bool:
         """
         Exporte l'abaque au format JSON pour sauvegarde/analyse.
 

@@ -139,13 +139,15 @@ class TrackingGotoMixin(TrackingSessionBase):
             return True, ""
         return False, f"Impossible de calculer la position de {objet_name}"
 
-    def _setup_initial_position(self, azimut: float, altitude: float, position_cible: float):
+    def _setup_initial_position(
+        self, azimut: float, altitude: float, position_cible: float
+    ) -> None:
         """Configure la position initiale."""
         self.azimut_initial = azimut
         self.altitude_initiale = altitude
         self.position_relative = position_cible
 
-    def _sync_encoder(self, position_cible: float):
+    def _sync_encoder(self, position_cible: float) -> None:
         """Synchronise l'offset encodeur."""
         if not self.encoder_available:
             return
@@ -172,7 +174,7 @@ class TrackingGotoMixin(TrackingSessionBase):
             self.logger.warning(f"Encodeur: {e}")
             self.encoder_available = False
 
-    def _execute_initial_goto(self, position_cible: float, motor_delay: float):
+    def _execute_initial_goto(self, position_cible: float, motor_delay: float) -> None:
         """
         Exécute le GOTO initial vers la position cible.
 

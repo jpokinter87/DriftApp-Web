@@ -1,7 +1,7 @@
 """Module de gestion du suivi de coupole."""
 
 
-def __getattr__(name):
+def __getattr__(name: str) -> type:
     """
     Import lazy pour éviter l'import d'astropy au chargement du module.
     Permet aux tests d'importer adaptive_tracking sans avoir astropy.

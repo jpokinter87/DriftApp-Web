@@ -14,7 +14,8 @@ Version: 4.5
 import math
 from collections import deque
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
+from typing import Any, Dict
 
 from core.tracking.tracking_base import TrackingSessionBase
 
@@ -27,7 +28,7 @@ class TrackingStateMixin(TrackingSessionBase):
     et de calcul des statistiques de session.
     """
 
-    def _init_tracking_state(self):
+    def _init_tracking_state(self) -> None:
         """Initialise l'état du suivi."""
         # Position relative de la coupole
         self.position_relative = 0.0
@@ -66,7 +67,7 @@ class TrackingStateMixin(TrackingSessionBase):
         self._cached_position_cible = None
         self._position_cible_history = deque(maxlen=5)
 
-    def _init_statistics(self, motor_config):
+    def _init_statistics(self, motor_config: Any) -> None:
         """Initialise les statistiques et paramètres de correction."""
         self.total_corrections = 0
         self.total_movement = 0.0
@@ -79,7 +80,7 @@ class TrackingStateMixin(TrackingSessionBase):
         self._position_log_interval = 30  # secondes
 
         # Distribution du temps par mode (vitesse unique v5.10)
-        self._mode_time_counters = {"continuous": 0}
+        self._mode_time_counters: Dict[str, float] = {"continuous": 0}
         self._mode_time_last_mode = None
         self._mode_time_last_time = None
 
@@ -184,7 +185,9 @@ class TrackingStateMixin(TrackingSessionBase):
     # SESSION DATA LOGGING
     # =========================================================================
 
-    def _log_position_sample(self, azimut: float, altitude: float, dome_position: float, mode: str):
+    def _log_position_sample(
+        self, azimut: float, altitude: float, dome_position: float, mode: str
+    ) -> None:
         """
         Enregistre un échantillon de position pour les graphiques.
 
@@ -213,7 +216,9 @@ class TrackingStateMixin(TrackingSessionBase):
             }
         )
 
-    def _log_goto(self, start_position: float, target_position: float, delta: float, reason: str):
+    def _log_goto(
+        self, start_position: float, target_position: float, delta: float, reason: str
+    ) -> None:
         """
         Enregistre un mouvement GOTO.
 
@@ -233,7 +238,7 @@ class TrackingStateMixin(TrackingSessionBase):
             }
         )
 
-    def _update_mode_time(self, current_mode: str):
+    def _update_mode_time(self, current_mode: str) -> None:
         """
         Met à jour le temps passé en mode unique (v5.10).
 
@@ -251,7 +256,7 @@ class TrackingStateMixin(TrackingSessionBase):
         self._mode_time_counters[mode_key] += elapsed
         self._mode_time_last_time = now
 
-    def _track_correction_direction(self, correction_deg: float):
+    def _track_correction_direction(self, correction_deg: float) -> None:
         """
         Comptabilise la direction des corrections (CW/CCW).
 
@@ -263,7 +268,7 @@ class TrackingStateMixin(TrackingSessionBase):
         else:
             self.counterclockwise_movement += abs(correction_deg)
 
-    def get_session_data(self) -> dict:
+    def get_session_data(self) -> Dict[str, Any]:
         """
         Retourne les données de session pour l'API.
 
@@ -301,7 +306,7 @@ class TrackingStateMixin(TrackingSessionBase):
     # BILAN DE SESSION
     # =========================================================================
 
-    def _log_session_summary(self):
+    def _log_session_summary(self) -> None:
         """Affiche le bilan de la session."""
         if not self.drift_tracking.get("start_time"):
             return
@@ -319,7 +324,7 @@ class TrackingStateMixin(TrackingSessionBase):
 
         self.logger.info("=" * 60)
 
-    def _log_basic_stats(self, duration_hours: float, duration):
+    def _log_basic_stats(self, duration_hours: float, duration: timedelta) -> None:
         """Log les statistiques de base."""
         self.logger.info(f"Objet: {self.objet}")
         self.logger.info("Méthode: ABAQUE")
@@ -327,7 +332,7 @@ class TrackingStateMixin(TrackingSessionBase):
         self.logger.info(f"Corrections appliquées: {self.total_corrections}")
         self.logger.info(f"Mouvement total: {self.total_movement:.1f}°")
 
-    def _log_rate_stats(self, duration_hours: float):
+    def _log_rate_stats(self, duration_hours: float) -> None:
         """Log les statistiques de fréquence."""
         if duration_hours <= 0:
             return
@@ -337,7 +342,7 @@ class TrackingStateMixin(TrackingSessionBase):
         self.logger.info(f"Fréquence: {corrections_per_hour:.1f} corrections/h")
         self.logger.info(f"Mouvement moyen: {movement_per_hour:.1f}°/h")
 
-    def _log_additional_info(self):
+    def _log_additional_info(self) -> None:
         """Log les informations additionnelles."""
         if self.steps_correction_factor != 1.0:
             self.logger.info(f"Facteur de correction: {self.steps_correction_factor:.4f}")

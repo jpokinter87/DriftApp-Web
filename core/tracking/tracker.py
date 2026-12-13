@@ -13,7 +13,7 @@ Architecture Mixin (v4.5):
 
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Tuple, Optional
+from typing import TYPE_CHECKING, Any, Callable, Dict, Tuple, Optional
 
 from core.config.config import (
     SINGLE_SPEED_CHECK_INTERVAL_S,
@@ -34,6 +34,10 @@ from core.tracking.tracking_corrections_mixin import TrackingCorrectionsMixin
 from core.tracking.tracking_meridian_anticipation_mixin import (
     TrackingMeridianAnticipationMixin,
 )
+
+if TYPE_CHECKING:
+    from core.hardware.asiair_watcher import AsiairPierWatcher
+    from core.hardware.asiair_client import EtatMonture
 
 # v6.30 : écart de temps sidéral ASIAIR / site au-delà duquel le dashboard alerte.
 # Site correct : environ +30 s (23 et 26/10) ; site du téléphone : −12 min (27/10).
@@ -69,13 +73,13 @@ class TrackingSession(
         seuil: float = SINGLE_SPEED_CORRECTION_THRESHOLD_DEG,
         intervalle: int = SINGLE_SPEED_CHECK_INTERVAL_S,
         abaque_file: Optional[str] = None,
-        motor_config=None,
-        encoder_config=None,
-        goto_callback=None,
-        meridian_anticipation_config=None,
-        pier_watcher=None,
+        motor_config: Any = None,
+        encoder_config: Any = None,
+        goto_callback: Optional[Callable[..., Any]] = None,
+        meridian_anticipation_config: Any = None,
+        pier_watcher: Optional["AsiairPierWatcher"] = None,
         flip_max_wait_minutes: float = 30.0,
-    ):
+    ) -> None:
         """
         Initialise une session de suivi.
 
@@ -137,7 +141,7 @@ class TrackingSession(
     # INITIALISATION (méthodes privées)
     # =========================================================================
 
-    def _init_encoder(self, encoder_config):
+    def _init_encoder(self, encoder_config: Any) -> None:
         """Initialise et vérifie l'encodeur."""
         encoder_enabled = encoder_config.enabled if encoder_config else False
         self.encoder_available = False
@@ -165,7 +169,7 @@ class TrackingSession(
         if not self.encoder_available:
             self.logger.info("Mode position logicielle (relatif)")
 
-    def _init_abaque(self, abaque_file):
+    def _init_abaque(self, abaque_file: Optional[str]) -> None:
         """Charge le fichier d'abaque."""
         if abaque_file is None:
             raise ValueError("abaque_file requis")
@@ -191,6 +195,7 @@ class TrackingSession(
             Tuple (azimut, altitude) en degrés
         """
         if self.is_planet:
+            assert self.objet is not None  # is_planet n'est vrai qu'une fois l'objet posé
             planet_pos = self._ephemerides.get_planet_position(
                 self.objet.capitalize(), now, self.calc.latitude, self.calc.longitude
             )
@@ -205,7 +210,7 @@ class TrackingSession(
 
     def _calculate_target_position(
         self, azimut_objet: float, altitude_objet: float
-    ) -> Tuple[float, dict]:
+    ) -> Tuple[float, Dict[str, Any]]:
         """
         Calcule la position cible de la coupole par interpolation de l'abaque.
 
@@ -322,7 +327,7 @@ class TrackingSession(
 
     def _start_tracking(
         self, objet_name: str, now: datetime, initial_interval: Optional[int] = None
-    ):
+    ) -> None:
         """Active le suivi."""
         self.running = True
         self.drift_tracking["start_time"] = datetime.now()
@@ -334,7 +339,7 @@ class TrackingSession(
             objet_name, f"{self.ra_deg:.2f}°", f"{self.dec_deg:.2f}°"
         )
 
-    def _check_session_milestone(self):
+    def _check_session_milestone(self) -> None:
         """Émet un log session_health toutes les 5 minutes pendant le tracking."""
         if not self.running or not hasattr(self, "_last_milestone_time"):
             return
@@ -355,7 +360,9 @@ class TrackingSession(
         )
         self._last_milestone_time = now
 
-    def _log_start(self, objet_name: str, azimut: float, altitude: float, position_cible: float):
+    def _log_start(
+        self, objet_name: str, azimut: float, altitude: float, position_cible: float
+    ) -> None:
         """Log le démarrage du suivi."""
         self.logger.info(
             f"Méthode: ABAQUE | Az={azimut:.1f}° Alt={altitude:.1f}° | "
@@ -378,7 +385,7 @@ class TrackingSession(
     # STATUT
     # =========================================================================
 
-    def get_status(self) -> dict:
+    def get_status(self) -> Dict[str, Any]:
         """
         Retourne l'état actuel du suivi.
 
@@ -400,6 +407,7 @@ class TrackingSession(
 
     def _calculate_remaining_time(self, now: datetime) -> int:
         """Calcule le temps restant avant prochaine correction."""
+        assert self.next_correction_time is not None  # posé par _start_tracking
         remaining = int((self.next_correction_time - now).total_seconds())
         return max(0, remaining)
 
@@ -409,8 +417,8 @@ class TrackingSession(
         altitude: float,
         position_cible: float,
         remaining: int,
-        infos: dict,
-    ) -> dict:
+        infos: Dict[str, Any],
+    ) -> Dict[str, Any]:
         """Construit le dictionnaire de statut."""
         # Lisser la position cible (Mixin TrackingStateMixin)
         position_cible_lissee = self._smooth_position_cible(position_cible)
@@ -441,7 +449,7 @@ class TrackingSession(
             **self._flip_wait_status(),
         }
 
-    def _flip_wait_status(self) -> dict:
+    def _flip_wait_status(self) -> Dict[str, Any]:
         """Côté du pied ASIAIR, attente du retournement en cours (v6.24) et
         cible tenue après un retournement en avance (v6.26)."""
         if self._flip_wait is None or self.pier_watcher is None:
@@ -467,7 +475,7 @@ class TrackingSession(
             ),
         }
 
-    def _alerte_site_asiair(self, etat) -> Optional[dict]:
+    def _alerte_site_asiair(self, etat: Optional["EtatMonture"]) -> Optional[Dict[str, Any]]:
         """Temps sidéral de la monture comparé à celui du site, à l'heure de la lecture
         (v6.30). Un écart signale un site (ou une heure) faux dans l'ASIAIR : son
         retournement est décalé d'autant. Spec 2026-10-27-alerte-site-asiair.md."""
@@ -550,7 +558,7 @@ class TrackingSession(
         except Exception as e:
             self.logger.warning(f"Erreur sauvegarde session: {e}")
 
-    def _finalize_stop(self):
+    def _finalize_stop(self) -> None:
         """Finalise l'arrêt du suivi."""
         self.running = False
         self.logger.info("Suivi arrêté")
