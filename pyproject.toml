@@ -107,6 +107,7 @@ module = [
     "services.motor_ipc_writer",
     "core.hardware.moteur_rp2040",
     "core.hardware.feedback_controller",
+    "services.command_handlers",
 ]
 disallow_untyped_defs = true
 disallow_incomplete_defs = true

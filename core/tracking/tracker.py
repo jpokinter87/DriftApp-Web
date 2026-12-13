@@ -496,7 +496,7 @@ class TrackingSession(
     # ARRÊT DU SUIVI
     # =========================================================================
 
-    def stop(self):
+    def stop(self) -> None:
         """Arrête le suivi, sauvegarde la session et affiche un bilan."""
         try:
             self._log_session_summary()  # Mixin TrackingStateMixin
@@ -507,7 +507,7 @@ class TrackingSession(
         self._save_session_to_file()  # Sauvegarde automatique — toujours exécuté
         self._finalize_stop()
 
-    def _save_session_to_file(self):
+    def _save_session_to_file(self) -> None:
         """
         Sauvegarde la session de tracking dans un fichier JSON.
 

@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 
 
 def _get_motor_speed(
-    config=None, speed: Optional[float] = None, delta: Optional[float] = None
+    config: Any = None, speed: Optional[float] = None, delta: Optional[float] = None
 ) -> float:
     """
     Retourne la vitesse moteur (v6.18 : selon l'amplitude du déplacement).
@@ -58,7 +58,7 @@ def _get_motor_speed(
     return motor_delay_for(delta)
 
 
-def _sync_simulation_position(simulation_mode: bool, current_status: Dict[str, Any]):
+def _sync_simulation_position(simulation_mode: bool, current_status: Dict[str, Any]) -> None:
     """
     Synchronise la position simulée avec le status actuel.
 
@@ -74,7 +74,7 @@ def _sync_simulation_position(simulation_mode: bool, current_status: Dict[str, A
         set_simulated_position(current_pos)
 
 
-def _validate_angle(angle) -> Tuple[bool, str]:
+def _validate_angle(angle: Any) -> Tuple[bool, str]:
     """
     Valide qu'un angle est utilisable pour une commande moteur.
 
@@ -96,13 +96,13 @@ class GotoHandler:
 
     def __init__(
         self,
-        moteur,
-        daemon_reader,
-        feedback_controller,
-        config,
+        moteur: Any,
+        daemon_reader: Any,
+        feedback_controller: Any,
+        config: Any,
         simulation_mode: bool,
-        status_callback: Callable,
-    ):
+        status_callback: Callable[..., Any],
+    ) -> None:
         """
         Args:
             moteur: Instance du moteur (réel ou simulé)
@@ -281,8 +281,13 @@ class JogHandler:
     """Handler pour les commandes JOG (déplacement relatif)."""
 
     def __init__(
-        self, moteur, daemon_reader, config, simulation_mode: bool, status_callback: Callable
-    ):
+        self,
+        moteur: Any,
+        daemon_reader: Any,
+        config: Any,
+        simulation_mode: bool,
+        status_callback: Callable[..., Any],
+    ) -> None:
         self.moteur = moteur
         self.daemon_reader = daemon_reader
         self.config = config
@@ -347,13 +352,13 @@ class ContinuousHandler:
 
     def __init__(
         self,
-        moteur,
-        daemon_reader,
-        config,
+        moteur: Any,
+        daemon_reader: Any,
+        config: Any,
         simulation_mode: bool,
-        status_callback: Callable,
+        status_callback: Callable[..., Any],
         status_lock: Optional[threading.Lock] = None,
-    ):
+    ) -> None:
         self.moteur = moteur
         self.daemon_reader = daemon_reader
         self.config = config
@@ -363,7 +368,7 @@ class ContinuousHandler:
         self.thread: Optional[threading.Thread] = None
         self.stop_flag = threading.Event()
 
-    def start(self, direction: str, current_status: Dict[str, Any]):
+    def start(self, direction: str, current_status: Dict[str, Any]) -> None:
         """Démarre un mouvement continu dans une direction."""
         logger.info(f"Mouvement continu {direction.upper()}")
 
@@ -387,7 +392,7 @@ class ContinuousHandler:
         )
         self.thread.start()
 
-    def stop(self):
+    def stop(self) -> None:
         """Arrête le mouvement continu."""
         if self.thread and self.thread.is_alive():
             self.stop_flag.set()
@@ -400,7 +405,7 @@ class ContinuousHandler:
 
             self.thread = None
 
-    def _movement_loop(self, direction: str, current_status: Dict[str, Any]):
+    def _movement_loop(self, direction: str, current_status: Dict[str, Any]) -> None:
         """Boucle de mouvement continu (daemon thread)."""
         step_interval = 0.1
 
@@ -472,14 +477,14 @@ class TrackingHandler:
 
     def __init__(
         self,
-        moteur,
-        feedback_controller,
-        config,
+        moteur: Any,
+        feedback_controller: Any,
+        config: Any,
         simulation_mode: bool,
-        status_callback: Callable,
-        log_callback: Callable,
+        status_callback: Callable[..., Any],
+        log_callback: Callable[..., Any],
         rotate_log: Optional[Callable[[str], Any]] = None,
-    ):
+    ) -> None:
         self.moteur = moteur
         self.feedback_controller = feedback_controller
         self.config = config
@@ -494,10 +499,10 @@ class TrackingHandler:
         self._consecutive_errors = 0
         self._calc: Optional[AstronomicalCalculations] = None
         # AD/Déc JNow du cartouche Suivi (6.38.1) : ((ra, dec) J2000, (ra, dec) JNow).
-        self._jnow_cache: Optional[tuple] = None
+        self._jnow_cache: Optional[Tuple[Tuple[float, float], Tuple[float, float]]] = None
         self.pier_watcher: Optional[AsiairPierWatcher] = None
 
-    def _jnow(self, ra_deg: float, dec_deg: float, now: datetime) -> tuple:
+    def _jnow(self, ra_deg: float, dec_deg: float, now: datetime) -> Tuple[float, float]:
         """AD/Déc JNow affichées dans le cartouche Suivi, comme l'ASIAIR.
         Calculées une fois par objet : la précession d'une nuit est invisible
         à l'affichage, et la conversion astropy est trop lente pour la boucle."""
@@ -535,7 +540,7 @@ class TrackingHandler:
         current_status: Dict[str, Any],
         skip_goto: bool = False,
         coords: Optional[Tuple[float, float]] = None,
-    ):
+    ) -> None:
         """
         Démarre le suivi d'un objet céleste.
 
@@ -570,7 +575,7 @@ class TrackingHandler:
         self.log_callback(f"Initialisation du suivi de {object_name}...", "info")
 
         # Callback pour recevoir les infos du GOTO initial
-        def on_goto_info(goto_info: Dict[str, Any]):
+        def on_goto_info(goto_info: Dict[str, Any]) -> None:
             """Callback appelé avec les infos du GOTO initial."""
             current_status["goto_info"] = goto_info
             self.status_callback(current_status)
@@ -643,7 +648,7 @@ class TrackingHandler:
 
         self.status_callback(current_status)
 
-    def stop(self, current_status: Dict[str, Any]):
+    def stop(self, current_status: Dict[str, Any]) -> None:
         """Arrête le suivi en cours."""
         logger.info("Arrêt du suivi")
 
@@ -675,7 +680,7 @@ class TrackingHandler:
         current_status["mode"] = "idle"
         self.status_callback(current_status)
 
-    def update(self, current_status: Dict[str, Any]):
+    def update(self, current_status: Dict[str, Any]) -> None:
         """Met à jour le suivi (appelé périodiquement)."""
         if not self.active or not self.session:
             return

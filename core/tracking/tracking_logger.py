@@ -9,7 +9,7 @@ from datetime import datetime
 class TrackingLogger:
     """Logger formaté pour le suivi et les corrections."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.logger = logging.getLogger(__name__)
         self.session_start = datetime.now()
 
