@@ -17,7 +17,7 @@ from core.hardware.daemon_encoder_reader import StaleDataError
 
 if TYPE_CHECKING:
     from core.hardware.moteur_rp2040 import MoteurRP2040
-    from core.hardware.daemon_encoder_reader import DaemonEncoderReader
+    from core.hardware.daemon_encoder_reader import EncoderReader
 
 
 class FeedbackController:
@@ -45,7 +45,7 @@ class FeedbackController:
     def __init__(
         self,
         moteur: "MoteurRP2040",
-        daemon_reader: "DaemonEncoderReader",
+        daemon_reader: "EncoderReader",
         protection_threshold: Optional[float] = None,
     ):
         """
@@ -53,7 +53,7 @@ class FeedbackController:
 
         Args:
             moteur: Instance de MoteurRP2040 (ou MoteurSimule) pour le contrôle moteur
-            daemon_reader: Instance de DaemonEncoderReader pour la lecture position
+            daemon_reader: Lecteur encodeur (réel ou simulé) pour la lecture position
             protection_threshold: Seuil de protection contre mouvements anormaux (°)
                                   Si non fourni, utilise DEFAULT_PROTECTION_THRESHOLD (20.0°)
         """

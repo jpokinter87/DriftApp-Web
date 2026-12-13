@@ -24,12 +24,14 @@ class SerialSimulator:
     firmware RP2040 defini en Phase 1.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.is_open = True
         self.timeout = 2.0
         self._response_buffer: deque[bytes] = deque()
         self._lock = threading.Lock()
-        self._pending_move = None  # (steps, sim_duration) pour delai simule
+        self._pending_move: tuple[int, float] | None = (
+            None  # (steps, sim_duration) pour delai simule
+        )
         # Le firmware envoie READY au demarrage
         self._response_buffer.append(b"READY\n")
 

@@ -108,6 +108,7 @@ module = [
     "core.hardware.moteur_rp2040",
     "core.hardware.feedback_controller",
     "services.command_handlers",
+    "services.motor_service",
 ]
 disallow_untyped_defs = true
 disallow_incomplete_defs = true

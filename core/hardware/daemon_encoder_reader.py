@@ -15,7 +15,7 @@ import socket
 import threading
 import time
 from pathlib import Path
-from typing import Optional
+from typing import Any, Dict, Optional, Protocol
 
 DAEMON_JSON = Path("/dev/shm/ems22_position.json")
 # Port TCP local du démon (cf. ems22d_calibrated.TCP_PORT)
@@ -270,12 +270,28 @@ class DaemonEncoderReader:
 # GESTION INSTANCE GLOBALE
 # =============================================================================
 
+
+class EncoderReader(Protocol):
+    """Ce que le code attend d'un lecteur encodeur : `DaemonEncoderReader` en
+    production, `SimulatedDaemonReader` (services/simulation.py) en dev."""
+
+    def is_available(self) -> bool: ...
+    def read_raw(self) -> Optional[Dict[str, Any]]: ...
+    def read_angle(self, timeout_ms: int = 200) -> float: ...
+    def read_status(self) -> Optional[Dict[str, Any]]: ...
+    def read_fast(self, num_samples: int = 2, delay_ms: int = 10) -> float: ...
+    def read_stable(
+        self, num_samples: int = 3, delay_ms: int = 10, stabilization_ms: int = 50
+    ) -> float: ...
+    def force_calibration(self) -> bool: ...
+
+
 # Instance globale du lecteur daemon (lazy initialization, thread-safe)
-_daemon_reader: Optional[DaemonEncoderReader] = None
+_daemon_reader: Optional[EncoderReader] = None
 _daemon_reader_lock = threading.Lock()
 
 
-def get_daemon_reader() -> DaemonEncoderReader:
+def get_daemon_reader() -> EncoderReader:
     """
     Retourne l'instance globale du lecteur daemon.
 
@@ -283,7 +299,7 @@ def get_daemon_reader() -> DaemonEncoderReader:
     à la première utilisation.
 
     Returns:
-        DaemonEncoderReader: Instance partagée du lecteur
+        EncoderReader: Instance partagée du lecteur (réel ou simulé)
     """
     global _daemon_reader
     if _daemon_reader is None:
@@ -293,7 +309,7 @@ def get_daemon_reader() -> DaemonEncoderReader:
     return _daemon_reader
 
 
-def set_daemon_reader(reader: DaemonEncoderReader):
+def set_daemon_reader(reader: EncoderReader) -> None:
     """
     Injecte un lecteur daemon personnalisé.
 
@@ -301,7 +317,7 @@ def set_daemon_reader(reader: DaemonEncoderReader):
     remplacer le lecteur par défaut.
 
     Args:
-        reader: Instance de DaemonEncoderReader à utiliser
+        reader: Lecteur à utiliser (DaemonEncoderReader ou équivalent)
     """
     global _daemon_reader
     _daemon_reader = reader

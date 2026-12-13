@@ -32,7 +32,7 @@ class SimulatedDaemonReader:
     réel de l'encodeur EMS22A sur bus I2C.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.logger = logging.getLogger(__name__)
 
     def is_available(self) -> bool:

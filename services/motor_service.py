@@ -27,7 +27,8 @@ import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Any, Optional
+from types import FrameType
+from typing import Deque, Dict, Any, Optional
 
 # Import conditionnel pour sdnotify (Raspberry Pi uniquement)
 try:
@@ -42,7 +43,11 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from core.config import config as core_config
 from core.config.config_loader import ConfigLoader
-from core.hardware.daemon_encoder_reader import get_daemon_reader, set_daemon_reader
+from core.hardware.daemon_encoder_reader import (
+    EncoderReader,
+    get_daemon_reader,
+    set_daemon_reader,
+)
 from core.hardware.moteur_rp2040 import MoteurRP2040
 from core.hardware.serial_simulator import SerialSimulator
 from core.hardware.hardware_detector import HardwareDetector
@@ -74,7 +79,7 @@ MAX_LOG_FILES_SAFETY = 200
 _CALIBRATION_NOT_SEEN = object()
 
 
-def cleanup_old_logs(prefix: str = "motor_service_"):
+def cleanup_old_logs(prefix: str = "motor_service_") -> None:
     """Supprime les fichiers de log plus anciens que MAX_LOG_AGE_DAYS."""
     cutoff = time.time() - (MAX_LOG_AGE_DAYS * 86400)
     log_files = sorted(
@@ -198,11 +203,11 @@ class MotorService:
     # juge le service « périmé » si motor_status.json a plus de 10 s.
     STATUS_REFRESH_INTERVAL = 3.0
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialise le service moteur."""
         self.running = False
         self._last_status_write = 0.0
-        self._watchdog_thread = None
+        self._watchdog_thread: Optional[threading.Thread] = None
 
         # Initialiser le notifier systemd (si disponible)
         self._init_systemd_notifier()
@@ -240,7 +245,7 @@ class MotorService:
         self._last_seen_calibration_at = _CALIBRATION_NOT_SEEN
 
         # Logs de suivi pour l'interface web (deque avec taille max automatique)
-        self.recent_tracking_logs = deque(maxlen=20)
+        self.recent_tracking_logs: Deque[Dict[str, str]] = deque(maxlen=20)
 
         mode_str = "SIMULATION" if self.simulation_mode else "PRODUCTION"
         logger.info(f"Motor Service initialisé en mode {mode_str}")
@@ -254,14 +259,14 @@ class MotorService:
             f"accel={core_config.FAST_ACCEL_STEPS_S2}"
         )
 
-    def _init_hardware(self):
+    def _init_hardware(self) -> None:
         """Initialise le matériel (moteur RP2040 et encodeur)."""
         if self.simulation_mode:
             logger.info("MODE SIMULATION ACTIVÉ - RP2040 (simulation serie)")
             serial_sim = SerialSimulator()
             self.moteur = MoteurRP2040(self.config.motor, serial_sim)
             # Injecter le lecteur simulé comme instance globale
-            self.daemon_reader = SimulatedDaemonReader()
+            self.daemon_reader: EncoderReader = SimulatedDaemonReader()
             set_daemon_reader(self.daemon_reader)
             self.feedback_controller = FeedbackController(
                 self.moteur,
@@ -287,7 +292,7 @@ class MotorService:
         # que le veilleur STOP, sinon un STOP n'interrompt pas une correction.
         self.moteur.feedback_controller = self.feedback_controller
 
-    def _open_serial_port(self):
+    def _open_serial_port(self) -> Optional[Any]:
         """
         Ouvre le port serie pour le RP2040.
 
@@ -312,7 +317,7 @@ class MotorService:
             logger.warning(f"Erreur ouverture port serie {cfg.port}: {e}")
             return None
 
-    def _init_managers(self):
+    def _init_managers(self) -> None:
         """Initialise les gestionnaires."""
         self.ipc = IpcManager()
         perimee = self.ipc.ignorer_commande_en_attente()
@@ -322,7 +327,7 @@ class MotorService:
                 f"type={perimee.get('command', perimee.get('type'))}"
             )
 
-    def _init_handlers(self):
+    def _init_handlers(self) -> None:
         """Initialise les handlers de commandes."""
         self.goto_handler = GotoHandler(
             self.moteur,
@@ -353,7 +358,7 @@ class MotorService:
             rotate_log=rotate_log_for_tracking,
         )
 
-    def _cleanup_on_startup(self):
+    def _cleanup_on_startup(self) -> None:
         """
         Nettoie l'état IPC au démarrage pour éviter les états "fantômes".
 
@@ -366,7 +371,7 @@ class MotorService:
         self.ipc.write_status(self.current_status)
         logger.info("État IPC initialisé (cleanup au démarrage)")
 
-    def _init_systemd_notifier(self):
+    def _init_systemd_notifier(self) -> None:
         """
         Initialise le notifier systemd pour le watchdog.
 
@@ -383,7 +388,7 @@ class MotorService:
             self._watchdog_enabled = False
             logger.debug("sdnotify non disponible - watchdog désactivé")
 
-    def _notify_systemd(self, message: str):
+    def _notify_systemd(self, message: str) -> None:
         """
         Envoie une notification à systemd (si disponible).
 
@@ -399,7 +404,7 @@ class MotorService:
             except Exception as e:
                 logger.debug(f"Erreur notification systemd: {e}")
 
-    def _start_watchdog_thread(self):
+    def _start_watchdog_thread(self) -> None:
         """
         Démarre un thread dédié pour le heartbeat watchdog systemd.
 
@@ -410,7 +415,7 @@ class MotorService:
         if not self._watchdog_enabled:
             return
 
-        def _watchdog_loop():
+        def _watchdog_loop() -> None:
             while self.running:
                 self._notify_systemd("WATCHDOG=1")
                 time.sleep(self.WATCHDOG_INTERVAL)
@@ -421,7 +426,7 @@ class MotorService:
         self._watchdog_thread.start()
         logger.info("Thread watchdog démarré (heartbeat indépendant)")
 
-    def _start_stop_watcher_thread(self):
+    def _start_stop_watcher_thread(self) -> None:
         """
         Démarre le veilleur STOP.
 
@@ -433,7 +438,7 @@ class MotorService:
         que la boucle ait pu traiter le STOP.
         """
 
-        def _stop_watcher_loop():
+        def _stop_watcher_loop() -> None:
             while self.running:
                 command = self.ipc.peek_command()
                 if (
@@ -482,7 +487,7 @@ class MotorService:
             self.current_status["calibration"]["status"] = "running"
         self._write_status()
 
-        def status_cb(state: str, payload: dict):
+        def status_cb(state: str, payload: Dict[str, Any]) -> None:
             """Callback transmis à CalibrationRoutine pour propager les jalons."""
             with self.status_lock:
                 self.current_status["calibration"].update(payload)
@@ -585,23 +590,23 @@ class MotorService:
         ts = payload.get("last_calibration_at") if isinstance(payload, dict) else None
         return ts if isinstance(ts, str) else None
 
-    def _run_boot_calibration(self):
+    def _run_boot_calibration(self) -> None:
         """Exécute la routine de calibration au boot avant d'accepter des commandes."""
         self._execute_calibration_routine(trigger_label="boot_calibration")
 
-    def _write_status(self, status: Optional[Dict[str, Any]] = None):
+    def _write_status(self, status: Optional[Dict[str, Any]] = None) -> None:
         """Écrit l'état via IPC."""
         if status is None:
             status = self.current_status
         self.ipc.write_status(status)
         self._last_status_write = time.time()
 
-    def _refresh_status_if_quiet(self, now: float):
+    def _refresh_status_if_quiet(self, now: float) -> None:
         """Réécrit le statut si rien ne l'a fait depuis STATUS_REFRESH_INTERVAL."""
         if now - self._last_status_write >= self.STATUS_REFRESH_INTERVAL:
             self._write_status()
 
-    def _add_tracking_log(self, message: str, log_type: str = "info"):
+    def _add_tracking_log(self, message: str, log_type: str = "info") -> None:
         """Ajoute un log de suivi pour l'interface web."""
         log_entry = {"time": datetime.now().isoformat(), "message": message, "type": log_type}
         self.recent_tracking_logs.append(log_entry)
@@ -654,7 +659,7 @@ class MotorService:
         self._write_status()
         logger.info(f"live_recalibration | switch 45° franchi → calibration ok (ts={ts})")
 
-    def _check_error_recovery(self):
+    def _check_error_recovery(self) -> None:
         """
         Vérifie si un état 'error' doit être remis à 'idle'.
 
@@ -683,7 +688,7 @@ class MotorService:
     # COMMANDES
     # =========================================================================
 
-    def handle_stop(self):
+    def handle_stop(self) -> None:
         """Arrête immédiatement tout mouvement."""
         logger.info("STOP demandé")
 
@@ -698,7 +703,7 @@ class MotorService:
         self.current_status["tracking_object"] = None
         self._write_status()
 
-    def process_command(self, command: Dict[str, Any]):
+    def process_command(self, command: Dict[str, Any]) -> None:
         """Traite une commande reçue."""
         cmd_type = command.get("command", command.get("type"))
 
@@ -800,7 +805,7 @@ class MotorService:
     # BOUCLE PRINCIPALE
     # =========================================================================
 
-    def run(self):
+    def run(self) -> None:
         """Boucle principale du service."""
         self.running = True
         logger.info("Motor Service démarré - En attente de commandes...")
@@ -913,7 +918,7 @@ class MotorService:
 
         self.cleanup()
 
-    def cleanup(self):
+    def cleanup(self) -> None:
         """Nettoie les ressources à l'arrêt."""
         self.running = False
         logger.info("Nettoyage des ressources...")
@@ -939,7 +944,7 @@ class MotorService:
 
         logger.info("Motor Service arrêté proprement")
 
-    def signal_handler(self, signum, frame):
+    def signal_handler(self, signum: int, frame: Optional[FrameType]) -> None:
         """Gestionnaire de signaux pour arrêt propre."""
         logger.info(f"Signal {signum} reçu - Arrêt en cours...")
         self.running = False
@@ -950,7 +955,7 @@ class MotorService:
             self.moteur.request_stop()
 
 
-def main():
+def main() -> None:
     """Point d'entrée principal."""
     # Chantier A : garantir un config.json valide + publier le rapport.
     from core.config.config_resilience import ensure_config_ready
