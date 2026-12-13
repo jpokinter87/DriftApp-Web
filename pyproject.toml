@@ -1,6 +1,6 @@
 [project]
 name = "driftapp-web"
-version = "6.43.10"
+version = "6.43.11"
 description = "Gestion de coupole d'observatoire astronomique - Interface Web Django"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -54,6 +54,7 @@ dev = [
     "pytest-cov>=4.0.0",
     "pytest-xdist>=3.0.0",
     "ruff>=0.1.0",
+    "mypy>=1.10.0",
 ]
 
 [project.scripts]
@@ -76,6 +77,26 @@ target-version = "py311"
 # Imports après la mise en place de sys.path / django.setup(), volontaires.
 "scripts/diagnostics/*" = ["E402"]
 "tests/*" = ["E402"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["core", "services"]
+# core/config/config_resilience.py serait vu sous deux noms de module sans cela.
+explicit_package_bases = true
+
+# Bibliothèques sans annotations ou matériel absent en dev.
+[[tool.mypy.overrides]]
+module = [
+    "astropy.*",
+    "astroquery.*",
+    "openpyxl.*",
+    "serial.*",
+    "sdnotify",
+    "RPi.*",
+    "gpiod",
+    "lgpio",
+]
+ignore_missing_imports = true
 
 [dependency-groups]
 dev = [

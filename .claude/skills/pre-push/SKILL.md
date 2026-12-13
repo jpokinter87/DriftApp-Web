@@ -57,8 +57,20 @@ uv run --extra dev ruff check <fichiers .py modifiés>
 
 Corriger les erreurs de lint sur ces fichiers (ou justifier proprement une exception
 ciblée). `ruff` est le seul formateur du projet (black retiré en 6.21.14) ; le dépôt est
-entièrement propre et la CI vérifie `ruff format --check .` + `ruff check .`. Il n'y a
-**pas de mypy** dans ce projet → ne pas l'ajouter.
+entièrement propre et la CI vérifie `ruff format --check .` + `ruff check .`.
+
+## Étape 2 bis — Typage (mypy, cliquet)
+
+Chantier en cours : `docs/superpowers/plans/2026-12-13-typage-mypy-strict.md`. La
+config (`[tool.mypy]` de `pyproject.toml`) couvre `core/` et `services/` :
+
+```bash
+uv run --extra dev mypy
+```
+
+**Référence actuelle : 129 erreurs.** Le total ne doit jamais monter : plus d'erreurs →
+**stop**, typer le code ajouté. S'il baisse, mettre ce chiffre à jour ici dans le même
+commit. Une fois la référence à 0, toute erreur bloque.
 
 ## Étape 3 — Valeurs terrain en dur
 
