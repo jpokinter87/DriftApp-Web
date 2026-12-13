@@ -49,6 +49,17 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   sens de passage donnent donc 1,3° d'écart. Le balayage passe toujours en montant : la
   « dérive » mesurée en descendant (1,95° ici, 1,6° le 07/12) est sans doute surestimée
   d'environ 1,3°.
+- **Nuit du 12 au 13/12 (zip `logs/terrain/2026-12-12.zip`, Pi en 6.43.10 depuis 16:54:09,
+  −0,1 → −5,4 °C)** : ✅ **6.43.9 validé** : aucun `switch_overshoot` après la MAJ (le dernier
+  date du boot de 08:45, encore en 6.43.8). Parking automatique 07:18:39 (`type=park`, GOTO
+  +27,4°), capteur franchi en montant à 07:18:57 (écart +1,10° après 8,5 h), « GOTO précis du
+  premier coup : erreur=-0.21° » à 07:18:58, `park | capteur 45° franchi pendant le GOTO` ;
+  cimier fermé à 07:21:02 (23,2 s), `automation_close_confirmed` à 07:21:39. Le parking est
+  validé : reste seulement la partie antigel. L'Uni+ est resté joignable toute la nuit
+  (batteries 11,27 V au plus bas à 07:16), donc `antifreeze_suspended` et
+  `return_abandoned` ne sont toujours pas exercés. Fronts parasites à 329–336° encore
+  filtrés (04:12, 04:31, 04:37, 05:41). Retournement de monture 05:41:54 (`pier_east`) :
+  coupole +75,9° en 53 s.
 - **Terrain** : batteries trop justes par grand froid (12,24 → 11,22 V en 13 h, recharge
   diurne insuffisante) ; Serge envisage `interval_s` 3 → 15 min (conseillé : 6). Le 04/12,
   même pente avec et sans antigel : la consommation de fond domine probablement.
@@ -85,53 +96,6 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   Suivi ; sur une cible faible (MWP 1…) → nom SIMBAD (branche jamais vue en vrai : SIMBAD
   était en panne le 03/12) ; le Pi atteint bien `simbad.cds.unistra.fr`.
 
-### Protection antigel du cimier (6.39.0)
-- **Ouvert le** 03/12/2026. Case « Protection antigel » (décochée par défaut) ; cimier
-  ouvert et ≤ 3 °C : impulsion 1,5 s vers la fermeture, 3 min plus tard retour en butée
-  haute, etc. Spec/plan : `docs/superpowers/{specs,plans}/2026-12-03-protection-antigel-cimier.md`.
-- **À valider** : la section `cimier.antifreeze` arrive dans le `config.json` du Pi ;
-  case décochée, `antifreeze … would_pulse` une fois par nuit froide dans le journal ;
-  cochée, le cimier quitte bien la butée haute en 1,5 s (sinon `cimier_stalled` →
-  allonger `pulse_s`) et y revient au créneau suivant ; régler `threshold_c`,
-  `pulse_s`, `interval_s` ; consommation des batteries sur une nuit froide.
-- **Nuit du 04 au 05/12 (zip `logs/terrain/2026-12-04.zip`, −1,5 °C)** : ✅ section
-  présente, `would_pulse` case décochée (17:04), case cochée à chaud (17:35), 130
-  impulsions sans un seul `cimier_stalled`, fermeture du matin normale (22,0 s à 06:49,
-  contre 9 calages le 01/12 à −4 °C). Serge a réduit `pulse_s` à 0,8 s (redémarrage à
-  17:40) : le cimier retombe en butée haute sous son poids, 85 retours sur 129 en `noop
-  already_open` → un mouvement toutes les 6 min. Batteries 12,50 → 11,45 V, même pente
-  que le 01/12 sans antigel. **6.41.5** : `pulse_s`/`interval_s` relus à chaud,
-  impulsion immédiate si le cimier est retombé (`antifreeze_fell_back`).
-- **Reste à valider** : nuit à `pulse_s` 1,5 s (le cimier ne retombe plus ?), une
-  impulsion toutes les 3 min en cas de retombée (`antifreeze_fell_back` suivi d'un
-  `antifreeze_pulse` à la même seconde), réglage changé en séance
-  (`antifreeze_setting_changed`) ; moteur entraîné hors tension par le poids : sans
-  gravité à cette vitesse a priori, à surveiller.
-- **Nuit du 06 au 07/12 (zip `logs/terrain/2026-12-07.zip`, −0,4 à −2,2 °C)** : ✅ case
-  cochée toute la nuit, `pulse_s` 1,5 s : 176 impulsions, 122 retours, 0
-  `cimier_stalled` ; fermeture du matin normale (24,4 s à 07:15:49, −2,2 °C). Le cimier
-  retombe encore seul en butée haute environ une fois sur trois (51
-  `antifreeze_fell_back`). Batteries 12,34 → 11,35 V, même pente que le 04/12.
-  Impulsions 50 s et 63 s après les ouvertures de début de suivi (17:53:56, 01:22:10)
-  → corrigé en 6.43.6. Impulsion à 07:13:35 pendant l'attente du parking avant la
-  fermeture du matin → **6.43.7** : rien tant que `close_pending`. Un `fell_back` noté
-  `t_c=None` (07:13:23), sonde revenue à 07:13:35.
-- **07/12, 16:59 → 17:06 (zip `logs/terrain/2026-12-07.zip`, +0,2 °C)** : l'impulsion
-  partait 2 s puis 7 s après l'arrivée en butée haute d'une ouverture manuelle
-  (16:59:30 → 16:59:32, 17:02:30 → 17:02:37). Serge avait l'impression que le cimier
-  repartait avant d'arriver en haut, et il a décoché la case. Cause : une commande
-  normale remettait le décollement à zéro sans repousser le créneau. **6.43.6** :
-  `start_delay_s` (600 s) après toute commande normale ; état « ENTROUVERT » au repos
-  entre les butées.
-- **À valider (6.43.6 / 6.43.7)** : ouverture manuelle sous 3 °C, case cochée → premier
-  `antifreeze_pulse` au moins 10 min après le `cycle_end action=open` ; le badge affiche
-  ENTROUVERT pendant le décollement ; aucun `antifreeze_*` entre
-  `automation_close_triggered` et `automation_close_confirmed`.
-- **Nuit du 07 au 08/12 (zip `logs/terrain/2026-12-07_nuit.zip`, −3,5 °C)** : Pi resté en
-  **6.43.5** (6.43.6/6.43.7 poussées pendant la session, pas installées : leurs points
-  restent à valider). Case cochée : 133 impulsions, 0 `cimier_stalled` jusqu'à la perte
-  de l'Uni+ à 05:50:03 (voir « Antigel sans butées… » ci-dessous).
-
 ### Dashboard réorganisé, croquis de Serge (6.38.0) et colonne gauche fixe (6.38.1)
 - **Ouvert le** 02/12/2026. Caméras à droite de Cimier + Supervision ; Supervision en
   trois blocs avec icône (batteries, températures, pluie). 6.38.1 : cartouche Suivi
@@ -165,7 +129,7 @@ Code livré et poussé, jamais vu fonctionner sur le Pi (ou une partie seulement
   Serge : `http://192.168.1.84/rpc/Temperature.GetStatus?id=100`), information seule.
   À valider : pastille « Int. » avec une valeur plausible coupole sous tension, « Int.
   hors tension » coupole coupée ; `indoor_t_c` dans les relevés `temperature` du zip.
-- **Suite** : anti-gel du cimier → chantier « Protection antigel du cimier (6.39.0) ».
+- **Suite** : anti-gel du cimier, livré en 6.39.0 et validé sur le terrain le 13/12/2026.
 
 ### Bascule de la coupole sur le côté du pied ASIAIR
 - **Ouvert le** 21/10/2026. Livré en 6.24.0 (monture en retard : la coupole attend le
@@ -465,16 +429,6 @@ zénith. Rejeu `preuve_01` §2 : ΔHA −0,4 s, |ΔAz| max 0,007°.
 - **Reste à valider** : au prochain passage au méridien, `meridian_transit delta` du log
   doit être proche de 0 (+83 s le 27/10) et la règle 6.24 (attente du côté du pied
   ASIAIR) toujours respectée, avec une attente un peu plus courte. Puis clore.
-
-### Corrections de suivi : tolérance sous le seuil (6.33.31)
-
-Audit croisé du 29/11 (m1, point 1), décision JP du 29/11 (option A) : la tolérance
-d'arrivée des corrections de suivi passe de 0,5° à 0,25°
-(`SINGLE_SPEED_CORRECTION_TOLERANCE_DEG`), sous le seuil de 0,3°. Avant, un écart de
-0,3 à 0,5° lançait une correction « réussie » sans aucun pas (52/106 la nuit du 27/10)
-et la coupole traînait de 0,3 à 0,8°. Le GOTO initial garde 0,5°.
-- **Reste à valider** : sur une nuit de suivi, plus de corrections en `0 iter`, écart
-  ENC/cible sous 0,3°, et pas d'aller-retour du moteur autour de la cible. Puis clore.
 
 ### Caméras Tapo sur le dashboard (6.34.0)
 
