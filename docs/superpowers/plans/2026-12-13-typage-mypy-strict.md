@@ -27,3 +27,16 @@ Risques : changer une signature publique en l'annotant (on n'en change que le ty
 jamais le défaut ni le comportement) ; garde ajouté qui modifierait un chemin d'exécution
 (chaque garde reproduit le comportement actuel, ou lève là où l'ancien code aurait levé
 `TypeError`).
+
+## État au 13/12/2026
+
+Étapes 1 à 5 faites : zéro erreur mypy (CI), et en strict `ipc_manager`,
+`motor_ipc_writer`, `moteur_rp2040`, `feedback_controller` (poussés en 6.43.15–16),
+`command_handlers`, `motor_service`, `core.tracking.*` (**commits locaux non poussés**,
+choix de JP : pas de mise à jour OTA sans changement visible). À livrer avec le
+prochain changement fonctionnel : bump, ligne de CHANGELOG pour le typage strict de
+ces trois lots, push.
+
+Suites possibles, non planifiées : le reste de `core/hardware/` et de `services/`
+(cimier), `web/` (avec `django-stubs`), et une interface commune déclarée pour
+`MoteurRP2040`/`MoteurSimule` (`moteur: Any` dans `tracking_base.py`).
