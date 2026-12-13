@@ -35,6 +35,9 @@ jobs:
       - name: Lint
         run: uv run --extra dev --frozen ruff check .
 
+      - name: Typage
+        run: uv run --extra dev --frozen mypy
+
       # Une seule exécution, couverture comprise (elle tournait deux fois).
       - name: Tests et couverture
         run: >-

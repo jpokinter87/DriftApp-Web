@@ -1481,7 +1481,8 @@ class CimierService:
     def _rain_watch_tick(self) -> None:
         """Un tour de veille pluie : rafraîchit l'armement, lit, publie, décide."""
         self._refresh_rain_armed_from_config()
-        provider = self._weather_provider
+        # read_now hors du Protocol : la veille ne tourne que si _rain_enabled (hasattr).
+        provider: Any = self._weather_provider
         state = provider.read_now()
 
         if state != self._last_rain_state:

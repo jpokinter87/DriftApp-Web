@@ -68,9 +68,9 @@ config (`[tool.mypy]` de `pyproject.toml`) couvre `core/` et `services/` :
 uv run --extra dev mypy
 ```
 
-**Référence actuelle : 105 erreurs.** Le total ne doit jamais monter : plus d'erreurs →
-**stop**, typer le code ajouté. S'il baisse, mettre ce chiffre à jour ici dans le même
-commit. Une fois la référence à 0, toute erreur bloque.
+**Zéro erreur exigé** (depuis 6.43.14, vérifié aussi par la CI) : toute erreur →
+**stop**, typer le code ajouté. Les attributs et méthodes que les mixins du tracking
+partagent avec `TrackingSession` se déclarent dans `core/tracking/tracking_base.py`.
 
 ## Étape 3 — Valeurs terrain en dur
 

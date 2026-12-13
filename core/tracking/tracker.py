@@ -200,6 +200,7 @@ class TrackingSession(
             # En cas d'erreur, utiliser les dernières valeurs connues
 
         # Cas standard (étoiles fixes ou fallback planète)
+        assert self.ra_deg is not None and self.dec_deg is not None  # posées au démarrage
         return self.calc.calculer_coords_horizontales(self.ra_deg, self.dec_deg, now)
 
     def _calculate_target_position(
@@ -443,7 +444,7 @@ class TrackingSession(
     def _flip_wait_status(self) -> dict:
         """Côté du pied ASIAIR, attente du retournement en cours (v6.24) et
         cible tenue après un retournement en avance (v6.26)."""
-        if self._flip_wait is None:
+        if self._flip_wait is None or self.pier_watcher is None:
             return {
                 "asiair_pier": None,
                 "flip_wait": None,

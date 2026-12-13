@@ -14,7 +14,7 @@ meridian_catchup.
 
 import time
 from datetime import datetime, timedelta, timezone
-from typing import Optional, Tuple
+from typing import TYPE_CHECKING, Optional, Tuple
 
 from core.config.config import (
     SINGLE_SPEED_CHECK_INTERVAL_S,
@@ -29,10 +29,14 @@ from core.tracking.dome_flip_wait import (
     instant_meridien,
     monture_en_avance,
 )
+from core.tracking.tracking_base import TrackingSessionBase
 from core.utils.angle_utils import shortest_angular_distance
 
+if TYPE_CHECKING:
+    from core.hardware.asiair_watcher import AsiairPierWatcher
 
-class TrackingCorrectionsMixin:
+
+class TrackingCorrectionsMixin(TrackingSessionBase):
     """
     Mixin pour la logique de correction.
 
@@ -66,7 +70,7 @@ class TrackingCorrectionsMixin:
     MARGE_APRES_MERIDIEN_S = 30.0
 
     # Attente du retournement (v6.24) — posés par TrackingSession, absents = inactif.
-    pier_watcher = None
+    pier_watcher: Optional["AsiairPierWatcher"] = None
     _flip_wait: Optional[AttenteRetournement] = None
     # Tenue après un retournement en avance (v6.26) : cible figée et début, ou None.
     _cible_avance = None
@@ -194,11 +198,12 @@ class TrackingCorrectionsMixin:
 
     def _attendre_retournement(self, azimut: float, now: datetime) -> bool:
         """True si la correction doit attendre le retournement de la monture (v6.24)."""
-        if self._flip_wait is None:
+        if self._flip_wait is None or self.pier_watcher is None:
             return False
         etat = self.pier_watcher.etat_frais()
         decision = self._flip_wait.evaluer(etat, azimut, now.timestamp())
         if decision.evenement == "start":
+            assert etat is not None  # « start » exige monture_en_retard(etat)
             self.logger.info(
                 f"dome_flip_wait_start | pier={etat.pier} delta_h={etat.delta_h:+.3f} "
                 f"az={azimut:.1f} max_min={self._flip_wait.max_wait_s / 60:.0f}"
@@ -214,7 +219,7 @@ class TrackingCorrectionsMixin:
     def _cible_monture_en_avance(self, azimut: float, now: datetime) -> Optional[float]:
         """Cible tenue tant que la monture, retournée avant le méridien, attend que
         l'objet le passe (v6.26) ; None sinon."""
-        if self._flip_wait is None:
+        if self._flip_wait is None or self.pier_watcher is None:
             return None
         etat = self.pier_watcher.etat_frais()
 
@@ -248,6 +253,7 @@ class TrackingCorrectionsMixin:
                 self._avance_hors_fenetre = True
             return None
 
+        assert etat is not None  # garanti par monture_en_avance(etat)
         az_m, alt_m = self._calculate_current_coords(
             meridien + timedelta(seconds=self.MARGE_APRES_MERIDIEN_S)
         )

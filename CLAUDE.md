@@ -94,6 +94,7 @@ core/
 │
 ├── tracking/
 │   ├── tracker.py              # TrackingSession (classe principale)
+│   ├── tracking_base.py        # Attributs/méthodes partagés par les mixins (typage mypy)
 │   ├── tracking_state_mixin.py # Etat & statistiques
 │   ├── tracking_goto_mixin.py  # GOTO initial & sync
 │   ├── tracking_corrections_mixin.py # Corrections periodiques (vitesse unique v5.10)

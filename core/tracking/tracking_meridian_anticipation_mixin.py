@@ -35,6 +35,7 @@ from core.tracking.meridian_anticipation import (
     SlewSchedule,
     build_lookahead_trajectory,
 )
+from core.tracking.tracking_base import TrackingSessionBase
 from core.utils.angle_utils import shortest_angular_distance
 
 _LOOKAHEAD_DURATION_SEC = 3600
@@ -42,7 +43,7 @@ _LOOKAHEAD_SAMPLING_SEC = 10
 _RESCAN_INTERVAL_SEC = 300
 
 
-class TrackingMeridianAnticipationMixin:
+class TrackingMeridianAnticipationMixin(TrackingSessionBase):
     """Orchestration de l'anticipation méridien dans TrackingSession.
 
     Ne manipule pas le hardware directement — utilise `self.moteur`,
@@ -102,6 +103,7 @@ class TrackingMeridianAnticipationMixin:
             dome_speed = 360.0 / (steps_per_rev * FAST_MOTOR_DELAY)
 
             anchor = datetime.now(timezone.utc)
+            assert self.ra_deg is not None and self.dec_deg is not None  # posées au démarrage
             trajectory = build_lookahead_trajectory(
                 self.calc,
                 self.abaque_manager,

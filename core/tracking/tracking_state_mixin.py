@@ -16,8 +16,10 @@ from collections import deque
 import time
 from datetime import datetime
 
+from core.tracking.tracking_base import TrackingSessionBase
 
-class TrackingStateMixin:
+
+class TrackingStateMixin(TrackingSessionBase):
     """
     Mixin pour la gestion de l'état et des statistiques.
 

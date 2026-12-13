@@ -10,7 +10,7 @@ import platform
 import subprocess
 import time
 from pathlib import Path
-from typing import Tuple, Optional
+from typing import Any, Tuple, Optional
 
 from core.utils.log_paths import logs_subdir
 
@@ -172,7 +172,7 @@ class HardwareDetector:
         Returns:
             Dict avec les informations SPI
         """
-        spi_info = {"spi_available": False, "spi_devices": []}
+        spi_info: dict[str, Any] = {"spi_available": False, "spi_devices": []}
 
         # Vérifier les devices SPI
         spi_paths = ["/dev/spidev0.0", "/dev/spidev0.1", "/dev/spidev1.0", "/dev/spidev1.1"]

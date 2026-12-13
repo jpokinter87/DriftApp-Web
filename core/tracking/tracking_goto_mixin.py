@@ -18,10 +18,11 @@ from typing import Optional, Tuple
 from core.hardware.daemon_encoder_reader import get_daemon_reader
 from core.observatoire import PlanetaryEphemerides
 from core.observatoire.catalogue import GestionnaireCatalogue
+from core.tracking.tracking_base import TrackingSessionBase
 from core.utils.angle_utils import shortest_angular_distance
 
 
-class TrackingGotoMixin:
+class TrackingGotoMixin(TrackingSessionBase):
     """
     Mixin pour la logique GOTO initial.
 
