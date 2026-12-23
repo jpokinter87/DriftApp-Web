@@ -19,6 +19,11 @@ La machine de dev est à 800 km du Pi : on ne lance **rien** sur le Pi, on ne li
 que Serge a envoyé. S'il faut une commande ou une mesure sur place, passer par
 `/diag-terrain`.
 
+Résultat attendu : chaque affirmation de Serge est confirmée, infirmée ou déclarée
+invérifiable, avec l'heure et la ligne de log ; chaque anomalie a une cause classée, ou la
+donnée manquante est nommée. Les sections ci-dessous décrivent les sources et leurs pièges :
+l'ordre de l'enquête est libre, et toute autre piste utile est bienvenue.
+
 ## 1. Ranger le zip et les captures
 
 Le zip va dans `logs/terrain/AAAA-MM-JJ.zip` (date du **soir** de la nuit ; dossier
@@ -45,7 +50,7 @@ Si JP a déjà collé des captures dans la conversation, les lire sur place : ri
 python3 scripts/diagnostics/chronologie_nuit.py logs/terrain/2026-10-23.zip > <scratchpad>/nuit.txt
 ```
 
-- Lire d'abord la **synthèse** : nuits présentes, version installée (« Mises à jour »),
+- La **synthèse** donne : nuits présentes, version installée (« Mises à jour »),
   objets suivis, redémarrages de services, avertissements et erreurs, journal de nuit
   présent ou non.
 - Par défaut, le script prend la dernière nuit où un suivi a démarré. Utiliser

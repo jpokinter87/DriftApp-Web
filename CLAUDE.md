@@ -36,7 +36,7 @@ DJANGO_PORT=8080 ./start_dev.sh start   # Équivalent via env var
 cd web && uv run python manage.py runserver 0.0.0.0:8000
 
 # Tests
-uv run pytest -v                                    # Tous les tests (1900+)
+uv run pytest -v                                    # Tous les tests
 uv run pytest tests/test_moteur_rp2040.py -v       # Tests moteur RP2040
 uv run pytest tests/ -k "not astropy" -v           # Sans astropy
 
@@ -73,80 +73,15 @@ Motor Service ──► USB serie ──► Pi Pico (PIO 8ns) ──► DM860T
 
 ---
 
-## Structure du Code
+## Repères dans le code
 
-### core/ - Logique Metier
-
-```
-core/
-├── config/
-│   ├── config.py               # Constantes, get_motor_config(), get_site_config()
-│   └── config_loader.py        # ConfigLoader, dataclasses (DriftAppConfig, MotorDriverConfig...)
-│
-├── hardware/
-│   ├── moteur_rp2040.py        # MoteurRP2040 (serie USB vers Pi Pico) — v5.3
-│   ├── serial_simulator.py     # Simulateur serie pour dev sans Pico — v5.3
-│   ├── daemon_encoder_reader.py # Lecteur encodeur IPC (v4.6)
-│   ├── feedback_controller.py  # Boucle fermee iterative
-│   ├── motor_config_parser.py  # Parser config dict → dataclass
-│   ├── hardware_detector.py    # Detection auto Pi 4/5
-│   └── moteur_simule.py        # Simulation realiste
-│
-├── tracking/
-│   ├── tracker.py              # TrackingSession (classe principale)
-│   ├── tracking_base.py        # Attributs/méthodes partagés par les mixins (typage mypy)
-│   ├── tracking_state_mixin.py # Etat & statistiques
-│   ├── tracking_goto_mixin.py  # GOTO initial & sync
-│   ├── tracking_corrections_mixin.py # Corrections periodiques (vitesse unique v5.10)
-│   └── abaque_manager.py       # Interpolation 2D (Loi_coupole.xlsx)
-│
-├── observatoire/
-│   ├── calculations.py         # Conversions J2000→JNow, coords horizontales
-│   ├── ephemerides.py          # Positions planetes (astropy)
-│   ├── catalogue.py            # Recherche objets celestes
-│   └── identification.py       # Nom d'un objet d'apres sa position (OpenNGC, SIMBAD)
-│
-└── utils/
-    └── angle_utils.py          # normalize_360(), shortest_angular_distance()
-```
-
-### services/ - Motor Service
-
-```
-services/
-├── motor_service.py      # Service principal, boucle 20 Hz, watchdog systemd
-├── command_handlers.py   # 4 handlers: GOTO, JOG, Continuous, Tracking
-├── ipc_manager.py        # Lecture/ecriture JSON avec verrous fcntl
-├── asiair_monitor.py     # Journal permanent de l'ASIAIR (service asiair_monitor, v6.25)
-└── simulation.py         # SimulatedDaemonReader pour dev
-```
-
-### web/ - Interface Django
-
-```
-web/
-├── driftapp_web/         # Config Django (settings.py, urls.py)
-├── hardware/             # API: /api/hardware/{goto,jog,stop,continuous,encoder,status}
-├── tracking/             # API: /api/tracking/{start,stop,status,objects,search,asiair}
-├── planning/             # API: /api/planning/{selection,plan,save} + page /planification/ (AstroPlan)
-├── health/               # API: /api/health/{diagnostic,system,update/check,update/apply}
-├── session/              # API: /api/session/{current,history,save,delete}
-├── common/               # MotorServiceClient (singleton IPC)
-├── templates/            # 3 pages HTML (dashboard, system, session)
-└── static/               # CSS, JS (boussole canvas, Chart.js)
-```
-
-### firmware/ - Firmware RP2040 (v5.3)
-
-```
-firmware/
-├── main.py              # Boucle serie MOVE/STOP/STATUS via USB CDC
-├── step_generator.py    # Programme PIO assembleur + classe StepGenerator
-├── ramp.py              # Rampe S-curve (portée de l'ancien acceleration_ramp.py, retiré)
-└── README.md            # Guide flash MicroPython + branchements
-```
-
-**Note V3** : `firmware/cimier/` supprimé (pivot tout-Shelly v6.7). Le cimier n'utilise plus de Pico W — Contrôleur autonome STEP+DM556T piloté par 4 Shellys (24V/Uni+/MOT/UPDN). Voir section « Architecture cimier V3 » ci-dessous.
+- `core/` logique métier (config, hardware, tracking, observatoire), `services/` Motor Service
+  et cimier, `web/` Django, `firmware/` RP2040 (flash et branchements : `firmware/README.md`).
+- Le cimier n'utilise plus de Pico W depuis la v6.7 : voir « Architecture cimier V3 ».
+- `TrackingSession` est composée de mixins ; leurs attributs partagés se déclarent dans
+  `core/tracking/tracking_base.py`.
+- L'encodeur se lit par le singleton `get_daemon_reader()`.
+- En dev, `MoteurRP2040` reçoit un `SerialSimulator` à la place du port série.
 
 ---
 
@@ -188,44 +123,13 @@ GEM (`gem_delay_minutes`, v5.6.2).
 
 ---
 
-## Optimisations Cles
+## Comportement des mouvements
 
-### GOTO (v4.4)
-- **Grands mouvements (> 3°)**: Rotation directe fluide + correction finale feedback
-- **Petits mouvements (≤ 3°)**: Boucle feedback pour precision
-- **JOG (boutons)**: Toujours rotation directe (fluidite maximale)
-
-### Rampe d'Acceleration (v4.5)
-```python
-# Activation: moteur.rotation(angle, use_ramp=True)  # defaut
-# Phases: warm-up (10 pas) → acceleration (500 pas) → croisiere → deceleration (500 pas)
-# Courbe: Sigmoide (pas lineaire) pour fluidite
-```
-
-### DaemonEncoderReader (v4.6)
-```python
-from core.hardware.daemon_encoder_reader import get_daemon_reader
-reader = get_daemon_reader()  # Singleton global
-angle = reader.read_angle()   # Lecture avec timeout
-```
-
-### Pilotage RP2040 (v5.3)
-```python
-# MoteurRP2040 a la meme interface que MoteurCoupole
-from core.hardware.moteur_rp2040 import MoteurRP2040
-from core.hardware.serial_simulator import SerialSimulator
-
-# En dev (simulation) :
-moteur = MoteurRP2040(config_moteur, SerialSimulator())
-
-# En production (Pi Pico branche) :
-import serial
-moteur = MoteurRP2040(config_moteur, serial.Serial("/dev/ttyACM0", 115200))
-
-# Memes methodes que MoteurCoupole :
-moteur.rotation(45.0, vitesse=0.002, use_ramp=True)  # → MOVE serie
-moteur.request_stop()                                  # → STOP serie
-```
+- **GOTO > 3°** : rotation directe fluide, puis correction finale par feedback.
+- **GOTO ≤ 3°** : boucle feedback, pour la précision.
+- **JOG (boutons)** : toujours rotation directe, pour la fluidité.
+- Rampe sigmoïde par défaut (`use_ramp=True`) : 10 pas de mise en route, 500 d'accélération,
+  500 de décélération.
 
 ---
 
@@ -237,36 +141,6 @@ moteur.request_stop()                                  # → STOP serie
 | `data/Loi_coupole.xlsx` | Abaque 275 points mesures (interpolation 2D) |
 | `ems22d.service` | Service systemd encodeur |
 | `motor_service.service` | Service systemd moteur (watchdog 30s) |
-
----
-
-## Patterns de Design
-
-### Mixins (Composition)
-```python
-class TrackingSession(TrackingStateMixin, TrackingGotoMixin, TrackingCorrectionsMixin):
-    # Separe responsabilites: etat, GOTO, corrections
-```
-
-### Singleton Lazy (Daemon Reader)
-```python
-_daemon_reader = None
-def get_daemon_reader():
-    global _daemon_reader
-    if _daemon_reader is None:
-        _daemon_reader = DaemonEncoderReader()
-    return _daemon_reader
-```
-
-### Vitesse Unique (v5.10)
-```python
-from core.config.config import (
-    SINGLE_SPEED_MOTOR_DELAY,           # 0.00026 s/pas
-    SINGLE_SPEED_CHECK_INTERVAL_S,      # 30 s
-    SINGLE_SPEED_CORRECTION_THRESHOLD_DEG,  # 0.3°
-)
-# Plus de mode adaptatif : toutes les corrections utilisent ces constantes.
-```
 
 ---
 
@@ -283,29 +157,10 @@ from core.config.config import (
 
 ## Tests
 
-```bash
-# Tous les tests (1900+)
-uv run pytest -v
-
-# Tests rapides (sans astropy)
-uv run pytest tests/test_angle_utils.py tests/test_config.py \
-    tests/test_moteur_rp2040.py tests/test_config_loader.py \
-    tests/test_feedback_controller.py tests/test_ipc_manager.py tests/test_simulation.py -v
-
-# Tests RP2040 (unitaires + integration)
-uv run pytest tests/test_moteur_rp2040.py tests/test_integration_rp2040.py -v
-
-# Tests avec astropy
-uv run pytest tests/test_calculations.py tests/test_command_handlers.py -v
-
-# Test specifique
-uv run pytest tests/test_moteur_rp2040.py::TestForceDirection -v
-```
-
-**Notes**:
-- Mocks GPIO/hardware (fonctionne sans Raspberry Pi)
-- SerialSimulator pour tests RP2040 sans Pi Pico physique
-- Scripts diagnostics dans `scripts/diagnostics/` (non collectes par pytest)
+- Les commandes sont plus haut. Matériel simulé : tout tourne sans Raspberry Pi ni Pico.
+- `scripts/diagnostics/` n'est pas collecté par pytest.
+- La CI exige `uv lock --check`, `ruff format --check .`, `ruff check .`, `mypy` et la suite
+  complète, avec `uv run --extra dev`.
 
 ---
 
