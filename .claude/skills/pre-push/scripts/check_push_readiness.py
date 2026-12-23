@@ -163,14 +163,15 @@ def main() -> int:
     print()
 
     py = changed_python(all_files)
-    print("--- Format + lint (cible ruff = fichiers Python modifiés) ---")
+    print("--- Format + lint ---")
     if py:
         joined = " ".join(py)
         print(f"  uv run --extra dev ruff format {joined}")
         print(f"  uv run --extra dev ruff check {joined}")
     else:
-        print("  Aucun fichier Python modifié → étape format/lint sans objet.")
-    print("  (Ne JAMAIS lancer ruff repo-wide : reformaterait du code non concerné.)")
+        print("  Aucun fichier Python modifié.")
+    print("  Contrôle final sur tout le dépôt, comme en CI :")
+    print("  uv run --extra dev ruff format --check . && uv run --extra dev ruff check .")
     print()
 
     tests, shared = map_tests(repo, all_files)
