@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Schémas DriftApp</title>
+<meta name="claude:search" content="Schémas de fonctionnement de DriftApp : une vue générale (navigateur, services, fichiers d'échange, matériel) et treize vues détaillées : démarrage, choix de l'objet, suivi, méridien, mouvements de la coupole, cimier, nuit automatique, pluie et gel, caméras et ASIAIR, état de santé, historique des nuits, configuration, mises à jour. Page sombre à lire, avec sommaire.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+  Page autonome : ouvrir dans un navigateur, aucune connexion nécessaire.
+  Chaque schéma est une liste de blocs et de flèches (en bas du fichier) :
+    bloc   [id, x, y, largeur, hauteur, genre, titre, ...lignes]
+    flèche [départ, arrivée, texte, options]   ex. "a.r" = bord droit du bloc a (t r b l)
+      options : fo/to = décalage le long du bord, m = position du coude,
+                lx/ly = position du texte, c = "ko" (rouge) ou "dim" (pointillé)
+-->
+<style>
+:root{color-scheme:dark;--bg:#1a1612;--panel:#241e18;--box:#2d261e;--line:#5a4d3e;--ink:#e8e4df;--soft:#b5a595;
+--amber:#e8b870;--blue:#8ab8e6;--green:#6fdc9a;--violet:#c9a0f5;--red:#ff7b87}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:108px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.55;font-family:"IBM Plex Sans","SF Pro Text",system-ui,sans-serif}
+header,section{max-width:1280px;margin:auto;padding:32px max(16px,2.5vw)}
+section{padding-top:24px;padding-bottom:40px}
+h1{font-size:36px;line-height:1.1;margin:0 0 12px}
+h2{font-size:26px;line-height:1.2;margin:0 0 8px;color:var(--amber)}
+p{max-width:75ch;margin:0 0 14px}
+nav{position:sticky;top:0;z-index:2;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto}
+nav div{display:flex;flex-wrap:wrap;gap:0 4px;max-width:1280px;margin:auto;padding:0 max(8px,2vw)}
+nav a{flex:none;padding:10px 12px;min-height:44px;color:var(--ink);text-decoration:none;font-size:15px}
+nav a:hover,nav a:focus-visible{color:var(--amber)}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;padding:0;margin:0;list-style:none;font-size:15px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px;border:2px solid;margin-right:7px;vertical-align:-2px}
+figure{margin:0;background:var(--panel);border-radius:10px;overflow-x:auto}
+svg{display:block;width:100%;min-width:980px;height:auto}
+.notes{margin:14px 0 0;padding-left:20px;max-width:85ch}.notes li{margin-bottom:5px}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88em;overflow-wrap:anywhere}
+.src{margin:12px 0 0;font-size:14px;color:var(--soft);max-width:none}
+@media(max-width:900px){html{scroll-padding-top:64px}nav div{flex-wrap:nowrap}}
+@media print{nav{display:none}section{break-inside:avoid}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+<h1>Comment fonctionne DriftApp</h1>
+<p>Une vue générale, puis treize vues, une par fonction, du démarrage aux mises à jour. Établi d'après le code de la version 6.43.18. Les durées et seuils sont ceux du code et de <code>data/config.template.json</code> ; le <code>config.json</code> du Pi peut en changer certains.</p>
+<ul class="key">
+<li><i style="color:var(--blue)"></i>Programme</li>
+<li><i style="color:var(--violet)"></i>Fichier</li>
+<li><i style="color:var(--green)"></i>Matériel, mouvement réel</li>
+<li><i style="color:var(--amber)"></i>Décision</li>
+<li><i style="color:var(--red)"></i>Arrêt ou anomalie</li>
+</ul>
+</header>
+<nav aria-label="Sommaire"><div>
+<a href="#general">Vue générale</a><a href="#demarrage">Démarrage</a><a href="#cible">Choix de l'objet</a><a href="#suivi">Suivi</a><a href="#meridien">Méridien</a><a href="#mouvement">Mouvements</a><a href="#cimier">Cimier</a><a href="#nuit">Nuit automatique</a><a href="#protections">Pluie et gel</a><a href="#distance">Caméras et ASIAIR</a><a href="#sante">État de santé</a><a href="#historique">Historique</a><a href="#config">Configuration</a><a href="#maj">Mises à jour</a>
+</div></nav>
+
+<section id="general">
+<h2>Vue générale : des programmes séparés qui se parlent par fichiers</h2>
+<p>L'interface web ne touche jamais au moteur. Elle dépose une commande dans un fichier en mémoire (<code>/dev/shm</code>), le service concerné la lit, agit, puis publie son état dans un autre fichier.</p>
+<figure><svg data-v="general"></svg></figure>
+<ul class="notes">
+<li>Si l'interface plante, le suivi et le cimier continuent : ce sont d'autres programmes.</li>
+<li>Chaque fichier de commande ne contient qu'un ordre à la fois : le dernier écrit remplace le précédent.</li>
+<li>Le service cimier commande aussi la coupole (parking du matin, pluie, +1° à l'ouverture), par le même fichier que l'interface.</li>
+</ul>
+<p class="src">Code : <code>web/</code>, <code>services/motor_service.py</code>, <code>services/cimier_service.py</code>, <code>services/asiair_monitor.py</code>, <code>ems22d_calibrated.py</code></p>
+</section>
+
+<section id="demarrage">
+<h2>Démarrage et extinction : la coupole retrouve d'abord ses 45°</h2>
+<p>Au démarrage, l'encodeur ne sait pas où est la coupole. Un petit balayage autour du capteur 45° le recale avant tout ordre.</p>
+<figure><svg data-v="demarrage"></svg></figure>
+<ul class="notes">
+<li>Le balayage suffit parce que la coupole est garée près de 45° en fin de nuit.</li>
+<li>Si la calibration échoue, le GOTO est verrouillé ; le suivi et les boutons manuels restent possibles. Amener la coupole sur le capteur 45° suffit à recaler l'encodeur.</li>
+<li>Le contrôle du matériel compare avec le dernier état où tout marchait. Il sert surtout après une mise à jour du système du Pi.</li>
+</ul>
+<p class="src">Code : <code>*.service</code>, <code>scripts/kiosk.sh</code>, <code>core/hardware/calibration_routine.py</code>, <code>hardware_fingerprint.py</code>, <code>scripts/shutdown_pi.sh</code></p>
+</section>
+
+<section id="cible">
+<h2>Choix de l'objet : trois façons de le désigner</h2>
+<p>Un nom, des coordonnées ou la position de la monture mènent au même résultat : un objet choisi, prêt pour le suivi ou pour la planification.</p>
+<figure><svg data-v="cible"></svg></figure>
+<ul class="notes">
+<li>Le suivi calcule en J2000. L'écran affiche les coordonnées du jour (JNow), comme l'ASIAIR.</li>
+<li>Si le cimier est en erreur, le suivi ne démarre pas.</li>
+<li>Sans objet proche connu, les coordonnées servent de nom.</li>
+<li>AstroPlan doit être en version 0.26.0 ou plus récente.</li>
+</ul>
+<p class="src">Code : <code>web/tracking/views.py</code>, <code>core/observatoire/catalogue.py</code>, <code>identification.py</code>, <code>web/planning/views.py</code>, <code>core/astroplan_client.py</code></p>
+</section>
+
+<section id="suivi">
+<h2>Suivi d'un objet : une vérification toutes les 30 secondes</h2>
+<p>La position voulue de la coupole vient de l'abaque mesuré sur place. La coupole ne bouge que si l'écart atteint 0,3°.</p>
+<figure><svg data-v="suivi"></svg></figure>
+<ul class="notes">
+<li>Le GOTO initial n'a lieu que si l'encodeur est calibré et l'écart dépasse le seuil <code>suivi.seuil_correction_deg</code>. Il est sauté si l'opérateur a choisi de garder la position actuelle.</li>
+<li>Sans encodeur, la correction se fait en comptant les pas, sans vérification.</li>
+</ul>
+<p class="src">Code : <code>core/tracking/tracker.py</code>, <code>tracking_goto_mixin.py</code>, <code>tracking_corrections_mixin.py</code>, <code>abaque_manager.py</code></p>
+</section>
+
+<section id="meridien">
+<h2>Passage au méridien : quand faire basculer la coupole</h2>
+<p>Au méridien, la monture se retourne et l'ouverture doit passer de l'autre côté. Il y a deux méthodes, selon que la coupole écoute ou non l'ASIAIR (<code>asiair.dome_flip_on_pierside</code>). L'une exclut l'autre.</p>
+<figure><svg data-v="meridien"></svg></figure>
+<ul class="notes">
+<li>L'anticipation ne s'applique pas aux planètes.</li>
+<li>Si la monture se retourne plus de 30 min avant le passage, la coupole ne la suit pas tout de suite : elle reste sur l'abaque.</li>
+<li>Si l'ASIAIR est muet depuis plus de 30 s, la coupole n'attend plus et suit l'abaque.</li>
+</ul>
+<p class="src">Code : <code>core/tracking/dome_flip_wait.py</code>, <code>meridian_anticipation.py</code>, <code>core/hardware/asiair_watcher.py</code></p>
+</section>
+
+<section id="mouvement">
+<h2>Mouvements de la coupole : direct pour la fluidité, vérifié pour la précision</h2>
+<p>Chaque commande choisit son chemin selon le besoin. Tous les mouvements finissent au Pico, qui génère les impulsions du moteur.</p>
+<figure><svg data-v="mouvement"></svg></figure>
+<ul class="notes">
+<li>GOTO, JOG, mouvement continu et parking arrêtent d'abord le suivi : la commande manuelle a toujours la main.</li>
+<li>STOP est surveillé à part, 20 fois par seconde, même pendant qu'un mouvement occupe le service.</li>
+<li>Une fois l'encodeur calibré, le capteur 45° n'est cru qu'à moins de 3° de 45°. Ailleurs, le signal est ignoré.</li>
+<li>Le même balayage du capteur 45° est fait à chaque démarrage du Motor Service.</li>
+</ul>
+<p class="src">Code : <code>services/command_handlers.py</code>, <code>core/hardware/feedback_controller.py</code>, <code>calibration_routine.py</code>, <code>moteur_rp2040.py</code>, <code>firmware/</code></p>
+</section>
+
+<section id="cimier">
+<h2>Cycle du cimier : quoi qu'il arrive, le courant est coupé à la fin</h2>
+<p>Ouverture et fermeture suivent les mêmes étapes ; seuls changent le sens du moteur et la butée attendue.</p>
+<figure><svg data-v="cimier"></svg></figure>
+<ul class="notes">
+<li>Le Shelly du moteur a sa propre minuterie (28 s) : il coupe même si le Pi ne répond plus.</li>
+<li>Une commande reçue pendant un cycle ou le repos est ignorée, sauf STOP pendant le cycle. Rien n'est mis en file d'attente.</li>
+</ul>
+<p class="src">Code : <code>services/cimier_service.py</code> (<code>_run_cycle</code>, <code>_poll_target_switch</code>), <code>core/hardware/motor_shelly.py</code>, <code>shelly_switch_reader.py</code></p>
+</section>
+
+<section id="nuit">
+<h2>Nuit automatique : le soleil ouvre le soir et ferme le matin</h2>
+<p>Le service cimier calcule la hauteur du soleil toutes les minutes. L'opérateur, lui, choisit et lance le suivi.</p>
+<figure><svg data-v="nuit"></svg></figure>
+<ul class="notes">
+<li>Mode automatique : ouverture et fermeture. Mode semi : fermeture seulement. Mode manuel : rien.</li>
+<li>Relancer un suivi ou passer en manuel annule la fermeture en attente.</li>
+<li>La fermeture attend la coupole à 45° car les Shelly du cimier peuvent n'être alimentés que là, quand la batterie est vide.</li>
+</ul>
+<p class="src">Code : <code>services/cimier_scheduler.py</code>, <code>services/session_close_sequence.py</code></p>
+</section>
+
+<section id="protections">
+<h2>Pluie et gel : deux protections à cocher</h2>
+<p>Case décochée, la protection observe et note dans le journal de nuit ce qu'elle aurait fait, sans rien commander.</p>
+<figure><svg data-v="protections"></svg></figure>
+<ul class="notes">
+<li>Un capteur de pluie injoignable ne ferme pas un cimier ouvert, mais bloque l'ouverture automatique si la protection est cochée.</li>
+<li>Sous la pluie, le cimier se ferme sans attendre que la coupole soit garée.</li>
+<li>Après une ouverture ou une fermeture normale, l'antigel attend 10 min avant sa première impulsion. Il s'efface devant la pluie et la fermeture du matin.</li>
+</ul>
+<p class="src">Code : <code>services/cimier_service.py</code> (<code>_rain_watch_tick</code>, <code>_antifreeze_tick</code>), <code>core/hardware/weather_provider.py</code></p>
+</section>
+
+<section id="distance">
+<h2>Caméras et ASIAIR : voir sans rien commander</h2>
+<p>Deux fonctions de lecture seule : les images du site, et le journal de ce que fait la monture.</p>
+<figure><svg data-v="distance"></svg></figure>
+<ul class="notes">
+<li>Les images s'arrêtent quand l'onglet du navigateur est caché.</li>
+<li>La lecture du côté du pied pendant le suivi (vue Méridien) est faite à part, par le Motor Service.</li>
+</ul>
+<p class="src">Code : <code>web/cameras/views.py</code>, <code>core/hardware/camera_snapshot.py</code>, <code>services/asiair_monitor.py</code></p>
+</section>
+
+<section id="sante">
+<h2>État de santé : peut-on ouvrir ce soir ?</h2>
+<p>La pastille « prêt » du dashboard résume ce qui répond. À côté, les tensions, la température et la dernière erreur du cimier.</p>
+<figure><svg data-v="sante"></svg></figure>
+<ul class="notes">
+<li>La pastille informe, elle ne bloque aucune commande.</li>
+<li>Les batteries s'affichent « hors tension » quand le boîtier du cimier n'est pas alimenté : ce n'est pas une panne.</li>
+<li>La sonde intérieure est donnée pour information, sans couleur d'alerte.</li>
+</ul>
+<p class="src">Code : <code>web/static/js/dashboard.js</code>, <code>services/cimier_service.py</code> (<code>_health_check</code>, <code>_record_alert</code>), <code>core/hardware/voltage_monitor.py</code>, <code>temperature_monitor.py</code></p>
+</section>
+
+<section id="historique">
+<h2>Historique : retrouver ce qui s'est passé une nuit</h2>
+<p>Chaque programme écrit son propre journal. La page Session les relit, et le bouton « Logs » les rassemble dans un zip.</p>
+<figure><svg data-v="historique"></svg></figure>
+<ul class="notes">
+<li>Une nuit va de midi à midi, pour ne pas être coupée en deux à minuit.</li>
+<li>Les sessions de suivi sont dans <code>data/</code> : elles ne font pas partie du zip.</li>
+</ul>
+<p class="src">Code : <code>services/night_journal.py</code>, <code>web/session/</code>, <code>web/health/logs_zip.py</code>, <code>scripts/diagnostics/chronologie_nuit.py</code></p>
+</section>
+
+<section id="config">
+<h2>Configuration : les réglages du site ne se perdent pas</h2>
+<p><code>config.json</code> est propre au Pi : les mises à jour ne le remplacent pas. Un modèle, livré avec chaque version, dit quels réglages doivent exister.</p>
+<figure><svg data-v="config"></svg></figure>
+<ul class="notes">
+<li>Une nouvelle valeur par défaut dans le modèle ne remplace jamais un réglage existant : il faut le changer à la main.</li>
+<li>Un message sur le dashboard signale toute réparation ou tout ajout.</li>
+</ul>
+<p class="src">Code : <code>core/config/config_resilience.py</code>, <code>web/configuration/views.py</code>, <code>scripts/restart_services.sh</code></p>
+</section>
+
+<section id="maj">
+<h2>Mises à jour : cinq étapes, lancées depuis le dashboard</h2>
+<p>La vérification se fait à l'ouverture du dashboard. Rien ne s'installe sans confirmation.</p>
+<figure><svg data-v="maj"></svg></figure>
+<ul class="notes">
+<li>La mise à jour arrête un suivi en cours et fait bouger la coupole : à faire hors observation.</li>
+<li>Elle n'est proposée que si le numéro de version a augmenté.</li>
+<li>Un service qui ne redémarre pas à l'étape 5 est aussi signalé dans le bilan.</li>
+<li><code>config.json</code> n'est pas touché par le téléchargement. Ses nouveaux réglages sont ajoutés au redémarrage (vue Configuration).</li>
+</ul>
+<p class="src">Code : <code>web/health/update_checker.py</code>, <code>scripts/update_driftapp.sh</code></p>
+</section>
+
+<script>
+{
+const P='blue',F='violet',M='green',D='amber',K='red';
+const V={
+general:{h:800,alt:"Navigateur, Django, fichiers d'échange, services et matériel, de haut en bas",n:[
+ ['nav',410,20,480,62,P,"Navigateur","écran tactile de la coupole ou PC à distance"],
+ ['dj',270,150,760,66,P,"Django (port 8000)","pages, commandes, configuration, mises à jour"],
+ ['ext',1070,20,150,92,M,"Réseau","caméras","ASIAIR (cible)","AstroPlan"],
+ ['ems',20,300,200,60,F,"ems22_position","angle de la coupole"],
+ ['ms',290,300,180,60,F,"motor_status","état, suivi"],
+ ['mc',510,300,180,60,F,"motor_command","ordre coupole"],
+ ['cc',750,300,180,60,F,"cimier_command","ordre cimier"],
+ ['cs',970,300,180,60,F,"cimier_status","état, pluie, tensions"],
+ ['enc',20,480,200,76,P,"Démon encodeur","ems22d","recale à 45°"],
+ ['mot',340,480,280,76,P,"Motor Service","suivi, GOTO, JOG, parking","calcule et commande"],
+ ['cim',760,480,250,76,P,"Service cimier","cycles, nuit automatique","pluie, gel"],
+ ['asm',1060,480,160,76,P,"Surveillance","ASIAIR","lecture seule"],
+ ['hen',20,650,200,76,M,"Encodeur EMS22A","et capteur 45°"],
+ ['pico',340,650,280,76,M,"Pi Pico → DM860T → moteur","fait tourner la coupole"],
+ ['she',760,650,250,76,M,"Modules Shelly","24 V, moteur, sens, butées","pluie, températures"],
+ ['asi',1060,650,160,76,M,"ASIAIR","monture"]],
+ e:[
+ ['nav.b','dj.t',"état lu chaque seconde, commandes",{both:1,lx:790,ly:120}],
+ ['dj.r','ext.b',"",{to:0}],
+ ['ems.t','dj.l',"",{}],
+ ['ms.t','dj.b',"",{to:-270}],['dj.b','mc.t',"commande",{fo:-50,lx:648,ly:262}],
+ ['dj.b','cc.t',"commande",{fo:190,lx:888,ly:262}],['cs.t','dj.b',"",{to:340,m:258}],
+ ['enc.t','ems.b',"50 fois/s",{lx:165,ly:425}],
+ ['ems.r','mot.l',"",{m:255}],
+ ['mot.t','ms.b',"publie",{fo:-100,lx:345,ly:425}],['mc.b','mot.t',"lit 20 fois/s",{fo:-50,to:70,lx:497,ly:425}],
+ ['cc.b','cim.t',"lit",{to:-45,lx:862,ly:425}],['cim.t','cs.b',"publie",{fo:90,to:-55,m:400,lx:1032,ly:425}],
+ ['cim.l','mc.b',"parking, +1°",{to:40,lx:705,ly:455}],
+ ['hen.t','enc.b',"SPI, GPIO",{lx:170,ly:605}],['mot.b','pico.t',"USB série",{lx:528,ly:605,fo:0}],
+ ['cim.b','she.t',"Wi-Fi",{both:1,lx:915,ly:622}],['asi.t','asm.b',"toutes les 5 s",{lx:1190,ly:605}],
+ ['asi.l','mot.b',"côté du pied (si option active)",{path:"M1060 700 H1036 V590 H580 V558",lx:700,ly:580,c:'dim'}],
+ ['pico.b','hen.b',"la coupole tourne, l'encodeur le mesure",{path:"M480 726 V764 H120 V728",lx:300,ly:785}]]},
+
+suivi:{h:650,alt:"Démarrage du suivi puis boucle de correction",n:[
+ ['go',30,30,190,66,D,"Démarrer le suivi","bouton du dashboard"],
+ ['cat',300,30,270,66,P,"Trouver l'objet","catalogue, SIMBAD, ASIAIR","ou coordonnées saisies"],
+ ['g0',650,30,250,66,M,"GOTO initial","amène la coupole en place"],
+ ['w',980,180,230,76,P,"Attendre 30 s","puis vérifier de nouveau"],
+ ['pos',680,180,230,76,P,"Où est l'objet ?","azimut et hauteur","à cet instant"],
+ ['aba',40,180,250,76,P,"Où mettre la coupole ?","abaque de 275 points","mesurés sur place"],
+ ['mer',370,180,240,76,D,"Méridien ?","attendre ou basculer","(vue suivante)"],
+ ['ec',70,350,190,80,D,"Écart ≥ 0,3° ?","plus court chemin"],
+ ['rot',370,350,240,80,P,"Rotation vérifiée","10 essais au plus","tolérance 0,25°"],
+ ['mot',680,350,230,80,M,"Pico → moteur","rapide si ≥ 3°"],
+ ['enc',525,510,240,70,M,"Encodeur","lit l'angle atteint"],
+ ['bad',70,520,250,80,K,"Arrêt du suivi","après 3 échecs de suite"]],
+ e:[['go.r','cat.l',""],['cat.r','g0.l',""],['g0.r','w.t',"suivi actif",{lx:1150,ly:130}],
+ ['w.l','pos.r',""],['pos.l','mer.r',""],['mer.l','aba.r',""],['aba.b','ec.t',"",{}],
+ ['ec.r','rot.l',"oui",{lx:315,ly:380}],
+ ['ec.b','w.b',"non : rien à faire",{path:"M165 430 V475 H1150 V258",lx:250,ly:466}],
+ ['rot.r','mot.l',"pas"],['mot.b','enc.r',"",{}],['enc.l','rot.b',"pas encore",{to:-50,lx:445,ly:570}],
+ ['rot.t','w.b',"cible atteinte",{fo:60,path:"M550 350 V305 H1050 V258",lx:800,ly:296}],
+ ['rot.b','bad.r',"échec",{fo:-90,c:'ko',lx:365,ly:595}]]},
+
+meridien:{h:740,alt:"Deux méthodes de bascule de la coupole au méridien",n:[
+ ['q',460,20,320,70,D,"La coupole écoute l'ASIAIR ?","réglage dome_flip_on_pierside"],
+ ['r',690,150,330,66,P,"Lire le côté du pied","toutes les 5 s"],
+ ['s',690,280,330,66,D,"Monture et objet du même côté ?","avant ou après le méridien"],
+ ['late',440,420,240,82,D,"Objet passé, monture","pas encore retournée","→ la coupole attend"],
+ ['same',735,420,240,82,P,"Suivi normal"],
+ ['early',1000,420,220,82,D,"Monture retournée","avant le passage","→ basculer tout de suite"],
+ ['end',440,580,240,100,P,"Fin de l'attente","monture retournée","ou 30 min écoulées","ou ASIAIR muet"],
+ ['fl',735,580,240,100,M,"Bascule de la coupole","la cible change de côté","rotation rapide"],
+ ['hold',1000,580,220,100,P,"Si en avance : tenir","la position jusqu'au","passage de l'objet"],
+ ['p',30,150,330,66,P,"Simuler l'heure à venir","refait toutes les 5 min"],
+ ['f',30,280,330,66,D,"Grand saut prévu ?","dans la trajectoire de la coupole"],
+ ['c',30,420,330,82,P,"Calculer l'heure de départ","partir en avance pour partager","le retard avant et après le saut"],
+ ['sl',30,580,330,100,M,"Bascule anticipée","une seule fois, sens imposé","puis suivi normal"]],
+ e:[['q.l','p.t',"non",{lx:320,ly:44}],['q.r','r.t',"oui",{lx:825,ly:44}],
+ ['p.b','f.t',""],['f.b','c.t',"oui",{lx:222,ly:388}],['c.b','sl.t',"à l'heure dite",{lx:262,ly:546}],
+ ['f.r','p.r',"non",{path:"M360 313 H400 V183 H362",lx:420,ly:252}],
+ ['r.b','s.t',""],['s.l','late.t',"non",{lx:612,ly:304}],['s.b','same.t',"oui",{lx:878,ly:388}],['s.r','early.t',"non",{lx:1072,ly:304}],
+ ['late.b','end.t',""],['end.r','fl.l',""],['early.b','fl.t',"",{fo:-60,path:"M1040 502 V540 H855 V578"}],['fl.r','hold.l',""]]},
+
+mouvement:{h:760,alt:"Chemins des commandes de mouvement jusqu'au moteur",n:[
+ ['c1',20,30,190,62,D,"GOTO de plus de 3°"],['c2',20,150,190,62,D,"GOTO de 3° ou moins"],
+ ['c3',20,270,190,62,D,"JOG, continu","boutons manuels"],['c4',20,430,190,62,D,"Parking","vers 45°"],['c5',20,650,190,62,K,"STOP"],
+ ['dir',310,30,230,62,P,"Rotation directe","fluide, avec rampe"],
+ ['chk',630,30,230,62,D,"Écart > 0,5° ?","lu sur l'encodeur"],
+ ['fb',630,150,230,62,P,"Rotation vérifiée","tourner, mesurer, corriger"],
+ ['jog',310,270,230,62,P,"Rotation directe seule","sans correction finale"],
+ ['pg',310,430,230,62,P,"GOTO 45°","comme ci-dessus"],
+ ['cap',630,430,230,62,D,"Capteur 45° franchi ?","pendant le GOTO"],
+ ['bal',630,560,230,62,P,"Balayage","−4° puis +8°"],
+ ['rec',960,430,250,62,M,"Encodeur recalé à 45°","coupole prête à charger"],
+ ['stp',310,650,230,62,P,"Veilleur STOP","lit 20 fois/s"],
+ ['pic',960,250,250,100,M,"Pi Pico","génère les impulsions","rampe de départ et d'arrêt","→ driver DM860T → moteur"],
+ ['ok',960,30,250,62,M,"Arrivée"]],
+ e:[['c1.r','dir.l',""],['dir.r','chk.l',""],['chk.r','ok.l',"non",{lx:910,ly:52}],['chk.b','fb.t',"oui",{lx:772,ly:126}],
+ ['fb.r','ok.b',"atteint",{to:0,lx:1050,ly:172}],['c2.r','fb.l',""],['c3.r','jog.l',""],
+ ['fb.b','pic.l',"",{to:-20,m:0,path:"M745 212 V280 H958"}],['jog.r','pic.l',"impulsions demandées",{to:1,lx:720,ly:322}],
+ ['c4.r','pg.l',""],['pg.r','cap.l',""],['cap.r','rec.l',"oui",{lx:910,ly:452}],['cap.b','bal.t',"non",{lx:775,ly:531}],['bal.r','rec.b',"capteur trouvé",{lx:985,ly:582}],
+ ['c5.r','stp.l',"",{c:'ko'}],['stp.r','pic.r',"arrêt doux, tout de suite",{path:"M540 681 H1232 V300 H1212",c:'ko',lx:760,ly:671}]]},
+
+cimier:{h:680,alt:"Étapes d'un cycle du cimier et causes d'arrêt",n:[
+ ['cmd',20,30,190,76,D,"Ouvrir ou fermer","bouton, programme","ou pluie"],
+ ['pre',300,30,220,76,D,"Lire les butées","avant de mettre","le courant"],
+ ['noop',620,20,260,44,P,"Déjà en place : rien à faire"],
+ ['err',620,76,260,44,K,"Butées muettes ou incohérentes"],
+ ['on',300,190,220,76,M,"24 V : marche","puis 2 s d'attente","(réveil des Shelly)"],
+ ['off0',620,190,190,76,M,"Moteur : arrêt","par précaution"],
+ ['sens',900,190,270,76,M,"Choisir le sens","haut ou bas","puis 0,3 s d'attente"],
+ ['run',900,340,270,76,M,"Moteur : marche","minuterie du Shelly : 28 s"],
+ ['poll',540,340,270,76,D,"Butée atteinte ?","sinon, relire 0,5 s plus tard"],
+ ['cut',90,340,310,76,M,"Moteur arrêté, puis 24 V coupé","toujours exécuté"],
+ ['rest',90,520,310,66,P,"Repos de 10 s","puis prêt pour un nouvel ordre"],
+ ['bad',540,490,630,130,K,"Arrêt avant la butée","butée de départ toujours enfoncée après 5 s : cimier bloqué","butées injoignables pendant 3 s","26 s écoulées sans arriver, ou les deux butées à la fois","STOP demandé (ce n'est pas une erreur)"]],
+ e:[['cmd.r','pre.l',""],['pre.r','noop.l',"",{fo:-15,to:0}],['pre.r','err.l',"",{fo:20,to:0,c:'ko'}],
+ ['pre.b','on.t',"course à faire",{lx:470,ly:153}],['on.r','off0.l',""],['off0.r','sens.l',""],['sens.b','run.t',""],
+ ['run.l','poll.r',""],['poll.l','cut.r',"oui",{lx:470,ly:367}],['cut.b','rest.t',""],
+ ['poll.b','bad.t',"anomalie ou STOP",{to:-180,c:'ko',lx:745,ly:458}],['bad.l','cut.b',"",{to:110,c:'ko',path:"M540 555 H460 V400 H402"}]]},
+
+protections:{h:800,alt:"Logique de la protection pluie et de la protection antigel",n:[
+ ['p1',30,30,300,66,M,"Capteur de pluie","lu toutes les 5 s"],
+ ['p2',30,160,300,66,D,"Mouillé ?","une seule lecture suffit"],
+ ['p3',30,290,300,66,D,"Cimier confirmé fermé ?","inconnu compte pour ouvert"],
+ ['p4',30,420,300,66,D,"Protection cochée ?"],
+ ['p5',30,550,300,96,K,"Fermeture d'urgence","arrêt du suivi, parking 45°","et fermeture du cimier"],
+ ['p6',30,710,300,66,P,"Pas de réouverture automatique","jusqu'à une ouverture manuelle"],
+ ['p7',420,160,170,66,P,"Rien à faire"],
+ ['p8',420,420,170,66,P,"Journal seul","« aurait fermé »"],
+ ['g1',690,30,330,66,M,"Sonde extérieure","température ≤ 3 °C"],
+ ['g2',690,160,330,66,D,"Cimier ouvert ?","fermé : rien à faire"],
+ ['g3',690,290,330,66,D,"Protection cochée ?"],
+ ['g4',690,420,330,66,M,"Impulsion vers la fermeture","1,5 s de moteur : décolle le cimier"],
+ ['g5',690,550,330,96,M,"3 min plus tard : retour","jusqu'à la butée haute","sauf si la case a été décochée"],
+ ['g7',1080,290,150,66,P,"Journal seul","« aurait bougé »"],
+ ['g8',690,710,330,66,K,"Antigel suspendu","jusqu'au prochain ordre normal"]],
+ e:[['p1.b','p2.t',""],['p2.b','p3.t',"oui",{lx:200,ly:263}],['p3.b','p4.t',"non",{lx:202,ly:393}],['p4.b','p5.t',"oui",{lx:200,ly:523}],['p5.b','p6.t',""],
+ ['p2.r','p7.l',"non",{lx:375,ly:184}],['p3.r','p7.b',"oui",{lx:375,ly:315}],['p4.r','p8.l',"non",{lx:375,ly:444}],
+ ['p5.r','p3.r',"toujours pas fermé : nouvel essai après 5 min",{path:"M330 600 H630 V340 H332",c:'dim',lx:480,ly:625}],
+ ['g1.b','g2.t',""],['g2.b','g3.t',"oui",{lx:875,ly:263}],['g3.b','g4.t',"oui",{lx:875,ly:393}],['g4.b','g5.t',""],['g3.r','g7.l',"non",{lx:1050,ly:312}],
+ ['g5.r','g4.r',"3 min, recommence",{path:"M1020 598 H1060 V453 H1022",lx:1135,ly:530}],
+ ['g5.b','g8.t',"butées injoignables",{c:'ko',lx:945,ly:683}]]},
+
+demarrage:{h:730,alt:"Démarrage du Pi, calibration à 45° et extinction",n:[
+ ['a',20,30,190,70,M,"Mise sous tension"],
+ ['b',290,30,230,70,D,"Heure d'internet reçue ?","attente de 90 s au plus"],
+ ['c',600,30,250,70,P,"Démon encodeur","commence à lire l'angle"],
+ ['d',930,30,280,70,P,"Motor Service","n'exécute pas encore d'ordre"],
+ ['dj',290,180,230,76,P,"Django, service cimier","et surveillance ASIAIR"],
+ ['sw',600,180,250,76,D,"Capteur 45° trouvé ?","3 min au plus"],
+ ['cal',930,180,280,76,M,"Balayage : la coupole bouge","−4° puis +8°"],
+ ['hw',20,330,190,88,D,"Matériel comme avant ?","encodeur, capteur 45°,","Pico, système"],
+ ['ki',290,330,230,88,P,"Firefox en plein écran","attend Django 5 min au plus"],
+ ['ok',600,330,250,88,P,"Encodeur calibré","prêt à recevoir des ordres"],
+ ['deg',930,330,280,88,K,"Calibration incomplète","« Calibrer maintenant »","ou « Forcer à 45° »"],
+ ['al',20,480,190,66,K,"Bandeau rouge","ne pas lancer de nuit"],
+ ['ref',455,480,250,60,K,"Extinction refusée","la raison est affichée"],
+ ['off',20,630,190,70,D,"Éteindre le Pi","bouton du dashboard"],
+ ['q1',290,630,250,70,D,"Coupole au repos ?"],
+ ['q2',620,630,250,70,D,"Cimier confirmé fermé ?","lu sur sa butée"],
+ ['pow',960,630,250,70,P,"Arrêt propre","3 s plus tard"]],
+ e:[['a.r','b.l',""],['b.r','c.l',""],['c.r','d.l',""],['b.b','dj.t',""],['dj.b','ki.t',""],['ki.l','hw.r',""],
+ ['hw.b','al.t',"élément muet",{c:'ko',lx:115,ly:455}],['d.b','cal.t',""],['cal.l','sw.r',""],
+ ['sw.b','ok.t',"oui",{lx:700,ly:300}],['sw.b','deg.t',"non",{fo:80,m:293,lx:940,ly:285,c:'ko'}],
+ ['off.r','q1.l',""],['q1.r','q2.l',"oui",{lx:580,ly:657}],['q2.r','pow.l',"oui",{lx:914,ly:657}],
+ ['q1.t','ref.b',"non",{to:-60,c:'ko',lx:455,ly:577}],['q2.t','ref.b',"non",{to:60,c:'ko',lx:705,ly:577}]]},
+
+cible:{h:720,alt:"Désigner un objet puis le suivre ou le planifier",n:[
+ ['n',20,30,260,70,D,"Taper un nom","M31, NGC 7000, Jupiter…"],
+ ['m',350,30,260,70,D,"Saisir AD et déclinaison"],
+ ['a',680,30,260,70,D,"Bouton ASIAIR","là où pointe la monture"],
+ ['cat',20,180,260,88,P,"Chercher l'objet","planètes, catalogue local,","puis SIMBAD"],
+ ['id',350,180,260,88,P,"Donner un nom","objet connu le plus proche :","OpenNGC, local, puis SIMBAD"],
+ ['conv',680,180,260,88,P,"Convertir en J2000","l'ASIAIR donne les","coordonnées du jour"],
+ ['old',1010,180,210,88,K,"AstroPlan inutilisable","absent, muet ou ancien :","l'onglet dit quoi faire"],
+ ['bad',20,330,230,70,K,"Introuvable","saisir ses coordonnées"],
+ ['sel',350,330,260,70,P,"Objet choisi","position, heure du méridien"],
+ ['pl',680,330,260,70,D,"Onglet Planification","nuit en cours, 1 à 4 cibles"],
+ ['ap',1010,330,210,70,P,"AstroPlan","son site, son matériel"],
+ ['cim',20,480,260,70,M,"Ouvrir le cimier","en parallèle, s'il est fermé"],
+ ['go',350,480,260,70,D,"Démarrer le suivi"],
+ ['sv',680,480,260,70,D,"Enregistrer dans AstroPlan","remplace celle du même nom"],
+ ['so',1010,480,210,70,P,"Soirée proposée","autour de l'objet"],
+ ['trk',350,620,260,70,M,"GOTO initial et suivi","(vue Suivi)"]],
+ e:[['n.b','cat.t',""],['m.b','id.t',""],['a.b','conv.t',""],['conv.l','id.r',""],['id.b','sel.t',""],
+ ['cat.b','bad.t',"rien trouvé",{fo:-15,c:'ko',lx:135,ly:305}],['cat.r','sel.l',"",{m:315}],
+ ['sel.b','go.t',""],['go.l','cim.r',""],['go.b','trk.t',""],
+ ['sel.r','pl.l',""],['pl.r','ap.l',""],['ap.t','old.b',"",{c:'ko'}],['ap.b','so.t',""],['so.l','sv.r',""]]},
+
+distance:{h:620,alt:"Images des caméras et surveillance de la monture",n:[
+ ['nav',20,30,280,70,D,"Dashboard ouvert","demande une image toutes les 3 s"],
+ ['q',20,180,280,70,D,"Image de moins de 3 s ?","gardée par Django"],
+ ['re',380,180,240,70,P,"Image envoyée","la même pour tous les écrans"],
+ ['cap',20,330,280,88,P,"Prendre une image","ouvrir le flux, lire, refermer","en HD pour le plein écran"],
+ ['cam',20,500,280,70,M,"3 caméras Tapo","ciel, cimier, accès"],
+ ['er',380,490,240,88,K,"Image indisponible","la cause est affichée,","nouvel essai 3 s plus tard"],
+ ['asi',700,30,280,70,M,"ASIAIR","position et suivi de la monture"],
+ ['mon',700,180,280,70,P,"Surveillance ASIAIR","lit toutes les 5 s, jour et nuit"],
+ ['cut',1040,180,180,70,K,"ASIAIR éteint","réessai toutes les 10 s"],
+ ['all',680,340,250,88,F,"Journal complet","tout ce qui est reçu","14 nuits gardées"],
+ ['chg',970,340,250,88,D,"Événement utile ?","côté du pied, méridien,","suivi de la monture"],
+ ['lis',970,500,250,70,F,"Journal lisible","asiair_monitor.log"]],
+ e:[['nav.b','q.t',""],['q.r','re.l',"oui",{lx:340,ly:207}],['q.b','cap.t',"non",{lx:182,ly:295}],
+ ['cap.b','cam.t',"Wi-Fi",{both:1,lx:192,ly:463}],['cap.r','re.b',"image",{fo:-15,lx:410,ly:351}],['cap.r','er.l',"échec",{fo:20,c:'ko',m:340,lx:372,ly:470}],
+ ['asi.b','mon.t',"",{both:1}],['mon.r','cut.l',"",{c:'ko'}],['mon.b','all.t',""],['mon.b','chg.t',""],['chg.b','lis.t',"oui",{lx:1117,ly:468}]]},
+
+sante:{h:770,alt:"Pastille prêt, mesures et alerte du cimier",n:[
+ ['s1',20,30,270,60,P,"Motor Service","présent et sans erreur"],
+ ['s2',20,115,270,60,M,"Encodeur","présent, position non figée"],
+ ['s3',20,200,270,60,P,"Service cimier","donne des nouvelles"],
+ ['s4',20,285,270,60,M,"Butées et 24 V du cimier","sondés toutes les 60 s au repos"],
+ ['s5',20,390,270,60,M,"Capteur de pluie"],
+ ['t',420,150,250,76,D,"Tout répond ?"],
+ ['ok',800,80,330,60,P,"✓ PRÊT — tout répond","vert"],
+ ['no',800,230,330,60,K,"✗ Injoignable","rouge, avec la liste de ce qui manque"],
+ ['t2',420,382,250,76,D,"Il répond ?"],
+ ['am',800,390,330,60,D,"✓ PRÊT — capteur de pluie muet","ambre : n'empêche pas d'ouvrir"],
+ ['v',20,530,270,76,M,"Tensions, température","lues toutes les 60 s au repos"],
+ ['z',420,530,250,76,D,"Quelle zone ?","comparer aux seuils"],
+ ['c',800,520,420,96,P,"Couleur de l'affichage","batteries : vert dès 12,4 V, rouge sous 12,0 V","extérieur : ambre à 3 °C ou moins","rouge à 0 °C ou moins"],
+ ['e',20,680,270,60,K,"Erreur d'un cycle du cimier"],
+ ['f',420,680,250,60,F,"Gardée sur le disque","survit à un redémarrage"],
+ ['b',800,680,330,60,K,"Bandeau d'alerte","jusqu'au bouton « J'ai vu »"]],
+ e:[['s1.r','t.l',"",{to:-24,m:370}],['s2.r','t.l',"",{to:-8,m:345}],['s3.r','t.l',"",{to:8,m:345}],['s4.r','t.l',"",{to:24,m:370}],
+ ['t.r','ok.l',"oui",{fo:-15,lx:765,ly:102}],['t.r','no.l',"non",{fo:15,c:'ko',lx:765,ly:252}],
+ ['s5.r','t2.l',""],['t2.r','am.l',"non",{lx:735,ly:412}],['v.r','z.l',""],['z.r','c.l',""],['e.r','f.l',""],['f.r','b.l',""]]},
+
+historique:{h:610,alt:"Qui écrit quel journal et qui le relit",n:[
+ ['w1',20,30,270,70,P,"Service cimier","pluie, décisions, cycles, mesures"],
+ ['w2',330,30,270,70,P,"Motor Service","à la fin de chaque suivi"],
+ ['w3',640,30,270,70,P,"Surveillance ASIAIR"],
+ ['w4',950,30,270,70,P,"Tous les programmes"],
+ ['f1',20,170,270,88,F,"Journal de nuit","logs/nuits","30 jours gardés"],
+ ['f2',330,170,270,88,F,"Sessions de suivi","data/sessions","7 jours gardés"],
+ ['f3',640,170,270,88,F,"Journal de la monture","logs/asiair","14 nuits gardées"],
+ ['f4',950,170,270,88,F,"Journaux techniques","logs/moteur, cimier,","encodeur, web"],
+ ['r1',20,360,270,70,P,"Frise de la nuit","page Session"],
+ ['r2',330,360,270,70,P,"Graphiques, historique","page Session"],
+ ['r3',640,360,580,70,P,"Bouton « Logs »","zip de tout le dossier logs, sans rien effacer"],
+ ['an',640,510,580,70,P,"Relecture de la nuit","tous les journaux fusionnés dans une seule chronologie"]],
+ e:[['w1.b','f1.t',""],['w2.b','f2.t',""],['w3.b','f3.t',""],['w4.b','f4.t',""],
+ ['f1.b','r1.t',"",{fo:-40,to:-40}],['f2.b','r1.t',"",{fo:-60,to:60,m:325}],['f2.b','r2.t',"",{fo:30,to:30}],
+ ['f1.b','r3.t',"",{fo:90,to:-230,m:292}],['f3.b','r3.t',"",{to:-155}],['f4.b','r3.t',"",{to:155}],
+ ['r3.b','an.t',"envoyé après la nuit",{lx:1010,ly:475}]]},
+
+config:{h:720,alt:"Lecture de la configuration au démarrage et modification depuis la page",n:[
+ ['st',60,30,280,66,D,"Un service démarre"],
+ ['q1',60,150,280,88,D,"config.json lisible ?"],
+ ['bad',420,150,230,88,K,"Copie de secours reprise","sans copie : le modèle,","et tout est à renseigner"],
+ ['q2',60,310,280,76,D,"Mêmes réglages que le modèle ?","les noms, pas les valeurs"],
+ ['mg',60,460,280,88,P,"Compléter config.json","réglages ajoutés ou retirés,","valeurs existantes gardées"],
+ ['use',60,620,280,70,P,"Service réglé","copie de secours mise à jour"],
+ ['pg',740,30,260,66,D,"Page Configuration","modifier, enregistrer"],
+ ['chk',740,150,260,88,D,"Valeurs du bon type ?"],
+ ['ref',1060,150,160,88,K,"Refusé","champ en cause","indiqué"],
+ ['wr',740,310,260,76,F,"config.json enregistré","avec sa copie de secours"],
+ ['im',1060,304,160,88,P,"Tout de suite","caméras, AstroPlan,","bouton ASIAIR"],
+ ['rs',740,460,260,88,D,"Redémarrer les services","bouton à confirmer :","la coupole bouge (45°)"]],
+ e:[['st.b','q1.t',""],['q1.r','bad.l',"non",{c:'ko',lx:380,ly:187}],['q1.b','q2.t',"oui",{lx:220,ly:280}],['bad.b','q2.r',""],
+ ['q2.b','mg.t',"non",{lx:220,ly:430}],['mg.b','use.t',""],['q2.l','use.l',"oui",{path:"M60 348 H28 V655 H58",lx:28,ly:500}],
+ ['pg.b','chk.t',""],['chk.r','ref.l',"",{c:'ko'}],['chk.b','wr.t',"oui",{lx:870,ly:280}],['wr.r','im.l',""],['wr.b','rs.t',"le reste",{lx:870,ly:430}],
+ ['rs.b','use.r',"encodeur, moteur, cimier, ASIAIR",{lx:600,ly:646}]]},
+
+maj:{h:620,alt:"Vérification puis cinq étapes de mise à jour",n:[
+ ['a',20,30,250,70,D,"Dashboard ouvert","ou bouton de vérification"],
+ ['b',350,30,270,70,D,"Version plus récente ?","comparaison avec GitHub"],
+ ['n',720,30,240,70,P,"Déjà à jour"],
+ ['g',20,170,250,70,K,"GitHub injoignable","signalé dans le journal affiché"],
+ ['c',350,170,270,70,D,"Installer ?","fenêtre avec les nouveautés"],
+ ['l',720,170,240,70,P,"Plus tard","rien ne change"],
+ ['s1',20,320,215,96,P,"1. Arrêter","moteur, encodeur,","cimier, ASIAIR"],
+ ['s2',266,320,215,96,P,"2. Télécharger","la nouvelle version"],
+ ['s3',512,320,215,96,P,"3. Bibliothèques","mises au niveau attendu"],
+ ['s4',758,320,215,96,P,"4. Services du Pi","fichiers de démarrage","et autorisations"],
+ ['s5',1004,320,215,96,P,"5. Redémarrer","les quatre services,","puis Django"],
+ ['f',266,500,215,88,K,"Échec","les services repartent","sur l'ancienne version"],
+ ['w',512,500,461,88,K,"Problème non bloquant","la mise à jour continue,","le bilan final le signale"],
+ ['fin',1004,500,215,88,M,"Nouvelle version","la coupole se recale à 45°"]],
+ e:[['a.r','b.l',""],['b.r','n.l',"non",{lx:670,ly:57}],['b.b','c.t',"oui",{lx:510,ly:140}],['b.b','g.t',"",{path:"M385 100 V135 H145 V168",c:'ko'}],
+ ['c.r','l.l',"non",{lx:670,ly:197}],['c.b','s1.t',"oui",{m:280,lx:300,ly:272}],['s1.r','s2.l',""],['s2.r','s3.l',""],['s3.r','s4.l',""],['s4.r','s5.l',""],
+ ['s2.b','f.t',"",{c:'ko'}],['s3.b','w.t',"",{to:-123,c:'ko'}],['s4.b','w.t',"",{to:123,c:'ko'}],['s5.b','fin.t',""]]},
+
+nuit:{h:800,alt:"Déroulé d'une nuit automatique et fermeture du matin",n:[
+ ['a',20,480,210,86,D,"15 min avant","que le soleil","atteigne −6°"],
+ ['b',280,480,190,86,P,"Arrêter le suivi","et attendre","la confirmation"],
+ ['c',520,480,190,86,M,"Garer la coupole","à 45°"],
+ ['d',760,480,210,86,D,"Immobile depuis 20 s ?","ou 4 min d'attente","au maximum"],
+ ['e',1020,480,200,86,M,"Fermer le cimier"],
+ ['f',1020,660,200,76,D,"Fermé ?","confirmé par la butée"],
+ ['g',620,660,290,76,P,"Nouvel ordre toutes les 5 min","pendant 12 h au plus"],
+ ['h',280,660,190,76,P,"Nuit terminée"]],
+ e:[['a.r','b.l',""],['b.r','c.l',""],['c.r','d.l',""],['d.r','e.l',""],['e.b','f.t',""],
+ ['f.l','g.r',"non",{lx:965,ly:688}],['g.t','e.b',"",{path:"M765 660 V612 H1060 V568"}],
+ ['f.b','h.b',"oui",{path:"M1120 736 V770 H375 V738",lx:965,ly:762}]],
+ x:nuit}
+};
+
+function nuit(){
+ // Échelle horizontale schématique (pas des heures réelles) : 0 = coucher, 1000 = lever.
+ const T=(x,y,s,a='start',c='ink',z=14,w=400)=>`<text x="${x}" y="${y}" text-anchor="${a}" fill="var(--${c})" font-size="${z}" font-weight="${w}">${s}</text>`;
+ const bar=(x,y,w,c,s)=>`<rect x="${x}" y="${y}" width="${w}" height="38" rx="5" fill="var(--box)" stroke="var(--${c})" stroke-width="1.6"/>${s?T(x+w/2,y+24,s,'middle'):''}`;
+ let s=`<path d="M170 40 C360 190 860 190 1220 40" fill="none" stroke="var(--amber)" stroke-width="3"/>`
+ +`<path d="M170 60 H1220" stroke="var(--line)" stroke-dasharray="3 5"/>`+T(160,64,'horizon','end','soft',13)
+ +T(20,120,'Soleil','start','amber',16,600)
+ +T(20,254,'Cimier','start','ink',16,600)+T(20,314,'Coupole','start','ink',16,600)+T(20,374,'Suivi','start','ink',16,600);
+ s+=bar(170,230,180,P,'fermé')+bar(350,230,740,M,'ouvert')+bar(1090,230,130,P,'fermé');
+ s+=bar(170,290,180,P,'garée à 45°')+bar(350,290,90,D,'+1°')+bar(440,290,560,M,"suit l'objet")+bar(1000,290,220,P,'parking 45°');
+ s+=bar(440,350,560,M,"lancé par l'opérateur");
+ s+=`<g stroke="var(--amber)" stroke-width="1.6" stroke-dasharray="5 4"><path d="M350 121 V400"/><path d="M1000 110 V400"/></g>`
+ +`<circle cx="350" cy="121" r="6" fill="var(--amber)"/><circle cx="1000" cy="110" r="6" fill="var(--amber)"/>`
+ +T(362,190,'soleil à −12° : ouverture','start','amber',14,600)+T(1012,190,'fin de nuit : fermeture','start','amber',14,600)
+ +T(20,440,'Fermeture du matin, en détail','start','ink',17,600)+T(1220,440,'échelle de temps schématique','end','soft',13);
+ return s;
+}
+
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function draw(svg){
+ const v=V[svg.dataset.v],W=1240,B={};
+ v.n.forEach(n=>B[n[0]]=n);
+ const id=svg.dataset.v;
+ const pt=(ref,o=0,gap=0)=>{const[k,s]=ref.split('.'),[,x,y,w,h]=B[k];
+  return s=='t'?[x+w/2+o,y-gap]:s=='b'?[x+w/2+o,y+h+gap]:s=='l'?[x-gap,y+h/2+o]:[x+w+gap,y+h/2+o]};
+ let out=`<defs>`+['soft','red'].map(c=>`<marker id="${id}-${c}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--${c})"/></marker>`).join('')+`</defs>`;
+ if(v.x)out+=v.x();
+ const lab=[];
+ v.e.forEach(([a,b,t,o={}])=>{
+  const c=o.c=='ko'?'red':'soft',[x1,y1]=pt(a,o.fo),[x2,y2]=pt(b,o.to,2);
+  const ha='lr'.includes(a.split('.')[1]),hb='lr'.includes(b.split('.')[1]);
+  let d=o.path;
+  if(!d){d=`M${x1} ${y1}`;
+   if(ha&&hb){const m=o.m||(x1+x2)/2;d+=y1==y2?`H${x2}`:`H${m}V${y2}H${x2}`}
+   else if(!ha&&!hb){const m=o.m||(y1+y2)/2;d+=x1==x2?`V${y2}`:`V${m}H${x2}V${y2}`}
+   else d+=ha?`H${x2}V${y2}`:`V${y2}H${x2}`}
+  out+=`<path d="${d}" fill="none" stroke="var(--${c})" stroke-width="1.7" stroke-linejoin="round"${o.c=='dim'?' stroke-dasharray="6 5"':''} marker-end="url(#${id}-${c})"${o.both?` marker-start="url(#${id}-${c})"`:''}/>`;
+  if(t)lab.push([o.lx||(x1+x2)/2,o.ly||(y1+y2)/2-8,t,c]);
+ });
+ v.n.forEach(([,x,y,w,h,k,t,...L])=>{
+  const y0=y+h/2-L.length*8.5+5;
+  out+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="var(--box)" stroke="var(--${k})" stroke-width="1.8"/>`
+  +`<text x="${x+w/2}" y="${y0}" text-anchor="middle" fill="var(--ink)" font-size="15" font-weight="600">${esc(t)}</text>`
+  +L.map((l,i)=>`<text x="${x+w/2}" y="${y0+18+i*17}" text-anchor="middle" fill="var(--soft)" font-size="13">${esc(l)}</text>`).join('');
+ });
+ lab.forEach(([x,y,t,c])=>out+=`<text x="${x}" y="${y}" text-anchor="middle" font-size="13" fill="var(--${c=='red'?'red':'ink'})" stroke="var(--panel)" stroke-width="5" paint-order="stroke">${esc(t)}</text>`);
+ svg.setAttribute('viewBox',`0 0 ${W} ${v.h}`);svg.setAttribute('role','img');svg.setAttribute('aria-label',v.alt);
+ svg.innerHTML=out;
+}
+document.querySelectorAll('svg[data-v]').forEach(draw);
+}
+</script>
+</body>
+</html>
